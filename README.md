@@ -1,12 +1,17 @@
-# دیدراه · DIDRAH — version 1
+# دیدراه · ماژول برند و راهبرد
 
-A Persian, right-to-left decision-support application for the bootcamp **Brand & Strategy** module. It takes an organization's brief and evidence files, checks whether the evidence is sufficient, separates facts from hypotheses, proposes distinct strategic options, records a **human** decision, and produces a versioned, evidence-linked strategy report.
+A Persian, right-to-left prototype of the **brand and strategy module** for [Didrah](https://didrah.com), "an agentic operating layer for FMCG distribution", built for the bootcamp brief «ماژول برند و استراتژی | دیدراه».
 
-This is not a chatbot. Model calls are bounded tasks inside a workflow. Their output is verified in code before it is stored, and the things the brief says must never be left to a model are enforced by deterministic rules on the server: numbers, approval, sufficiency, project scope and change tracking.
+Didrah answers a sales manager's operational question with a claim and its evidence. This module takes the same discipline one level up, to the strategic question a CEO asks:
 
-> **Data notice.** The two sample cases (گلاب سپیده, چای کوهسار) are **synthetic substitute data** written for this prototype. They are not the official training package (آوای دشت / پاکان), which was not available, and they are not real market evidence.
+1. **Operational layer, «پرسش از داده»:** five closed question families on invoice and campaign data. Each is a **named run** (a parameterized SQL template) that passes Didrah's five stages (sources → run → shape check → quantifier → governance). It returns Didrah's answer shape: claim, evidence, confidence, action, risk, data gap.
+2. **Strategic layer (the brief):** documents plus operational answers → findings (fact, hypothesis, insight) → three distinct options → a **human** decision → a versioned, evidence-linked report. Changing an input flags the outputs that depend on it.
 
-![Analysis workspace](docs/screenshots/05-analysis.png)
+In both layers, every number is computed by code. The model may only cite computed figures, and its output is verified before it's stored. See [docs/DIDRAH_CONTEXT.md](docs/DIDRAH_CONTEXT.md).
+
+> **Data notice.** All sample data is **synthetic** and written for this prototype. It is not the official training package and not real market data. The project is a work in progress: the brief is our framework, and Didrah's site is direction, not a specification.
+
+![Focus card from operational data](docs/screenshots/04b-focus.png)
 
 ## Quick start
 
@@ -17,28 +22,20 @@ npm install
 ```
 
 ```bash
-npm run seed
+npm run demo
 ```
 
-```bash
-npm start
-```
-
-Open http://localhost:8787. To start again from the two sample cases:
-
-```bash
-npm run seed:reset
-```
+Open http://localhost:8787. `npm run demo` resets the database to the two sample cases and starts the server. To keep your data between runs, use `npm start` instead.
 
 ### Model modes
 
 | Mode | When | What runs |
 | --- | --- | --- |
-| `anthropic` | `ANTHROPIC_API_KEY` is set | Real Claude calls (default model `claude-opus-5-5`) with structured JSON output, then code verification |
-| `scripted` | no key (default) | Model steps replay **recorded outputs** for the two sample cases from `data/scripted/`. Every rule, check and verification still runs for real. The header shows «خروجی ضبط‌شده مدل». |
-| `none` | `DIDRAH_LLM=none` | Model tasks are refused; ingestion, checks and rules still work |
+| `anthropic` | `ANTHROPIC_API_KEY` is set | Claude (default `claude-opus-5-5`) for document extraction, strategic analysis, options, critique, and routing free-text questions to a named run |
+| `scripted` | no key (default) | Model steps replay **recorded outputs** for the two sample cases; free-text questions are routed by a keyword rule. All SQL runs, rules and verification run for real. The header shows «خروجی ضبط‌شده مدل». |
+| `none` | `DIDRAH_LLM=none` | Model tasks are refused; ingestion, named runs and rules still work |
 
-Copy `.env.example` to `.env` to set a key. No secrets are committed. A project you create yourself needs `anthropic` mode for its analysis, because recordings exist only for the sample cases.
+Copy `.env.example` to `.env` to set a key. No secrets are committed.
 
 ## Tests
 
@@ -46,58 +43,68 @@ Copy `.env.example` to `.env` to set a key. No secrets are committed. A project 
 npm test
 ```
 
-This runs 10 rule unit tests and the 8 acceptance tests (AT-01 … AT-08). Each acceptance test starts the real server on a new database, uploads the sample files through the API, and drives the workflow over HTTP. Results are written to `docs/evaluation/RESULTS-<mode>.md` and shown on the app's «آزمون‌های پذیرش» screen.
+This runs **26 tests**:
+
+- 10 rule unit tests.
+- The brief's 8 acceptance tests (AT-01 … AT-08).
+- 8 operational tests (X-01 … X-08). These cover the closed list, an independent recomputation of promotion pull-forward from the raw CSV, Toman→Rial, data gaps and confidence, governance rejection, the answer shape, project scope, and strategy findings citing operational answers.
+
+All tests drive the real server over HTTP on a fresh database. Results are written to `docs/evaluation/RESULTS-scripted.md` and shown on the «آزمون‌های پذیرش» screen.
 
 ```bash
 npm run test:ui
 ```
 
-This browser smoke test needs Playwright and Chromium. It walks the normal case from start to finish, checks that the problematic case stops, checks phone width, and saves the screenshots in `docs/screenshots/`.
+This browser walk-through needs Playwright and Chromium, and it saves the screenshots in `docs/screenshots/`.
 
-With an API key, the following runs the acceptance tests against the live model:
+To regenerate the synthetic invoice data (it's seeded, so the output is identical every time):
 
 ```bash
-npm run test:live
+npm run data
 ```
 
-## What is in version 1
+## Operational data format
 
-| Brief requirement | Where |
+```
+invoice_id,date,customer_id,channel,region,distributor,sku,qty|بطری,unit_price|ریال,discount_pct,promo_id
+F000001,1402/01/03,C001,زنجیره‌ای,کرج,پخش البرز,golab,168,1803000,0,
+```
+
+```
+promo_id,name,type,mechanic,sku,channels,start,end,discount_pct,budget|تومان
+P2,یکی بخر دوتا ببر گلاب دوآتیشه,promo,bogo,golab,زنجیره‌ای؛سوپرمارکت,1403/08/01,1403/08/21,50,120000000
+```
+
+Dates are Jalali. Money columns declare their currency after `|`. Toman is converted to Rial, and a money column without a currency is accepted but can't support money claims.
+
+## Documentation
+
+| Document | Contents |
 | --- | --- |
-| Five tracks in data model and UI; one end to end | `server/tracks.js`; the brand track is live, the other four are labeled templates with examples |
-| 8-stage workflow, reversible | Stepper and tabs; every stage can be revisited; brief changes create versions |
-| 7 screens | Projects, Brief, Evidence, Analysis, Options, Report & decision, History (`web/app.js`) |
-| Evidence provenance | Upload requires source and date; every finding links to a document and a quote found in it |
-| Missing / conflicting data | `rules.sufficiency`, `rules.detectConflicts`; analysis stops and questions are generated |
-| Human decision and approval | `rules.checkTransition`: only a named human; blocked while a conflict is open |
-| Change → review flags | `rules.impacted`: audience change marks positioning, architecture, messaging and visual brief *needs review*; nothing is rewritten |
-| Instructions inside files | `rules.scanInjection` and the extraction task flag them; files are always data |
-| Project isolation | Every SQL query filters by `project_id`; cross-project reads return 403 |
-| Numeric checks | `rules.numericChecks`: units, period continuity, column definitions and totals; findings may only cite rule-computed metrics |
-| Persistence | SQLite (`data/didrah.sqlite`) |
-| Report | 9-section report with an executive view; standalone HTML export |
-
-See [docs/DESIGN.md](docs/DESIGN.md), [docs/EVALUATION.md](docs/EVALUATION.md), [docs/DEMO_SCRIPTS.md](docs/DEMO_SCRIPTS.md) and the presenter guide [docs/DEMO_DAY_GUIDE.md](docs/DEMO_DAY_GUIDE.md).
+| [DIDRAH_CONTEXT.md](docs/DIDRAH_CONTEXT.md) | What Didrah is, how the brief and this repo relate to it, open questions |
+| [DESIGN.md](docs/DESIGN.md) | Components, named runs, data model, workflow and state rules, tool choices |
+| [EVALUATION.md](docs/EVALUATION.md) | Test data, planted errors and outcomes, all scenarios, rubric, limitations |
+| [DEMO_SCRIPTS.md](docs/DEMO_SCRIPTS.md) | Click-by-click normal and problematic demos |
+| [DEMO_DAY_GUIDE.md](docs/DEMO_DAY_GUIDE.md) | Presenter guide: talk track, Q&A, checklist |
+| [DIDRAH_AGENT_SPEC.md](docs/DIDRAH_AGENT_SPEC.md) | The brief (structured English version) |
 
 ## Project layout
 
 ```
 server/
   index.js            HTTP server (static files + JSON API)
-  routes.js           API: projects, brief versions, evidence, runs, decisions, outputs, comments, report
-  rules.js            deterministic rules (no model calls)
-  ingest.js           txt / csv / pdf parsing
+  routes.js           API: projects, briefs, evidence, ask/named runs, analysis, decisions, outputs, report
+  runs.js             operational layer: SQL templates, five stages, answer shape, closed list
+  rules.js            deterministic rules for the strategic layer (no model calls)
+  jalali.js           Jalali calendar arithmetic
+  ingest.js           txt / csv / pdf / invoice / campaign parsing
   report.js           report template
-  db.js               SQLite schema and project-scoped queries
-  tracks.js           the five tracks
-  agents/
-    coordinator.js    bounded tasks + verification of model output
-    llm.js            Claude SDK call / recorded outputs / off
-    schemas.js        JSON schemas for structured output
+  db.js               SQLite schema; every query scoped by project
+  agents/             coordinator, model access, JSON schemas
 web/                  Persian RTL client (no build step)
-data/cases/           synthetic sample files (uploaded through the API by the seed script)
+data/cases/           synthetic sample files, uploaded through the API by the seed script
 data/scripted/        recorded model outputs for the sample cases
-scripts/seed.js       loads the sample cases through the normal upload path
-tests/                unit, acceptance and browser tests
-docs/                 design, evaluation, demo scripts, brief, screenshots
+scripts/              seed, invoice data generator, PDF text helper
+tests/                unit, acceptance, operational and browser tests
+docs/                 design, evaluation, demos, context, brief, screenshots
 ```

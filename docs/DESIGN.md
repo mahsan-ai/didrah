@@ -13,6 +13,8 @@ The brief asks for "a coordinator with several bounded tasks" and for "calculati
 | Which outputs a change affects | |
 | Which project's data a request can see | |
 
+See also [DIDRAH_CONTEXT.md](DIDRAH_CONTEXT.md) for how this maps to Didrah's published execution path.
+
 ## Components
 
 ```mermaid
@@ -26,6 +28,9 @@ flowchart TB
   LLM -->|anthropic| CLAUDE["Claude API · structured output"]
   LLM -->|scripted| REC["data/scripted · recorded outputs"]
   CO -->|verify before storing| RULES
+  API --> RUNS["runs.js · named runs on invoices"]
+  RUNS -->|":pid-bound SQL templates"| DB
+  RUNS -->|metrics| CO
   API --> DB[("SQLite · every row has project_id")]
   CO --> DB
 ```
@@ -44,6 +49,28 @@ flowchart TB
 | Report | template | approved data | 9-section HTML | no model call |
 
 Rejected items are kept on the run record and shown in the UI («رد شده در راستی‌آزمایی»), so a reviewer can see what the model proposed and why it was dropped.
+
+## Operational layer: named runs (server/runs.js)
+
+Five question families, closed on purpose:
+
+| Family | Question | SQL templates | Main computation |
+| --- | --- | --- | --- |
+| `trend` | Which brand/SKU declined most, where? | `coverage`, `trend` | Last 6 months vs previous 6, by SKU × channel × region; only segments with ≥5 % of volume |
+| `promo` | Which promotion mechanic actually worked? | `campaigns`, `weekly` | 8-week baseline, uplift during, 4 weeks after; net effect and **pull-forward share** |
+| `campaign` | Campaign performance against budget | `campaigns`, `weekly` | Incremental net revenue per rial of budget (Toman converted ×10) |
+| `customers` | Distributor and customer concentration | `distributors`, `churn` | Top-1/top-3 share, HHI, customers active before but not in the last 6 months |
+| `focus` | What should I focus on this week? | none (reads published answers) | Ranks issues by money at stake per month, with a fixed rule; each item links to its answer |
+
+Every run records five stages (`sources → run → shape → quantify → governance`). Governance checks include declared currency, a long enough window, enough baseline weeks, and links to published answers. A failed stage means the answer is stored as **not published**, with its reasons, and produces no metrics.
+
+**Answer shape.** `claim`, `evidence[]`, `confidence {level, reasons[]}`, `action`, `risk`, `data_gap[]`. Claims, actions and risks are filled from templates with computed values. They are not generated text.
+
+**Confidence rule.** It starts at high and drops one level for each reason: the window overlaps a detected data gap, the campaign windows overlap on the same SKU and channel, or the worst segment has few rows. Two or more reasons give low.
+
+**Routing.** A free-text question is mapped to one family and its parameters: by Claude with an enum-constrained schema in `anthropic` mode, otherwise by a keyword rule. Unknown families or parameters are refused, and the run is recorded as out of scope.
+
+**Ingestion.** Invoice CSVs need `invoice_id, date, sku, qty`, and campaign CSVs need `promo_id, start, end, sku`. Money columns declare currency in the header (`unit_price|ریال`, `budget|تومان`). Dates are Jalali (`YYYY/MM/DD`); `server/jalali.js` converts them to day and week indexes (33-year leap rule). Data gaps are found automatically: a distributor with no invoices in a month between its first and last active month.
 
 ## Data model
 
@@ -76,6 +103,9 @@ erDiagram
 | OutputVersion (`outputs`) | key, version, status, brief version, decision, dependencies |
 | ChangeEvent (`changes`) | fields, before, after, reason, affected outputs, flagged outputs |
 | Audit (`audit`), AgentRun (`agent_runs`) | who did what; every model or rule task with mode and rejected items |
+| InvoiceLine (`invoice_lines`) | date (Jalali), day, week, month, customer, channel, region, distributor, SKU, qty, unit price in rial, discount, promo |
+| Campaign (`campaigns`) | id, name, type (promo / media), mechanic, SKU, channels, start/end, discount, budget in rial |
+| NamedRun (`named_runs`) | family, question, router, parameters, stages, templates with SQL, answer, metrics, status (published / rejected) |
 
 Workflow progress, evidence sufficiency and approval status are three separate fields, as the brief proposes.
 
@@ -111,7 +141,7 @@ A brief change creates a new brief version and marks the transitive dependents *
 | Choice | Why |
 | --- | --- |
 | Node.js 22 with no web framework | One runtime for server and tests; `node:sqlite` and `node:test` are built in, so setup is `npm install` and nothing else |
-| SQLite | A single file that persists across restarts (AT-08); every query is scoped by `project_id` (AT-06) |
+| SQLite | A single file that persists across restarts (AT-08); every query is scoped by `project_id` (AT-06); real SQL templates for named runs, refused at the data layer if they lack `project_id = :pid` |
 | Vanilla JS client, no build | Easy to run on any laptop on demo day; RTL and Persian fonts handled in CSS |
 | Claude via the official `@anthropic-ai/sdk` with JSON-schema structured output | Output arrives in the exact shape the verifier expects; malformed output fails loudly |
 | Recorded outputs (scripted mode) | The demo and the tests are repeatable without a key and give the same result every run; the UI labels this mode |

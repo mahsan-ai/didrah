@@ -17,8 +17,11 @@ Open http://localhost:8787. The header badge says which model mode is active. Wi
 | # | Click | What the audience should see |
 | --- | --- | --- |
 | 1 | Projects → «گلاب سپیده» | Problem statement; stepper at stage 3; «کافی با تعارض باز» |
-| 2 | Tab «شواهد» | 8 files, each with source and date; sufficiency checklist all green; numeric check for E-06: 6 of 6 |
+| 2 | Tab «شواهد» | 10 files, each with source and date; sufficiency checklist all green; numeric check for E-06: 6 of 6; E-09 invoices show the پخش خزر gap |
 | 3 | Click chip **E-08** | Highlighted instruction inside the distributor note; banner says it is data only |
+| 3b | Tab «نمای مدیر» | The «امروز روی چه تمرکز کنم؟» card: 3 ranked issues from invoice data, confidence «کم» with reasons |
+| 3c | Tab «پرسش از داده» → type «قیمت دلار هفته بعد چقدر می‌شود؟» | Refused: outside the closed list. Nothing guessed |
+| 3d | «اثر سازوکار پروموشن» → choose P2 → «اجرا» | Claim: +۷۴٪ during the promotion, ۵۸٪ pulled forward. Weekly chart with baseline. Open «مسیر اجرا» to show the five stages and the SQL template |
 | 4 | Tab «نمای مدیر» → «اجرای تحلیل، گزینه‌ها و نقد» | Agent log grows: extractor, analyst, option builder, critic. Rule steps are blue and model steps are yellow |
 | 5 | Tab «تحلیل» | Facts, hypothesis and insight are separated. Each number is tagged «اعداد با قاعده محاسبه شده». Click an **E-04** chip and the quote is highlighted in the file |
 | 6 | Conflict panel | 11 % (E-05) vs 14 % (E-07). Click «معتبر: E-05» |
@@ -35,8 +38,9 @@ Open http://localhost:8787. The header badge says which model mode is active. Wi
 | # | Click | What the audience should see |
 | --- | --- | --- |
 | 1 | Projects → «چای کوهسار» | Stage 3 in red; «ناکافی؛ تحلیل متوقف» |
-| 2 | Overview | 7 questions instead of an analysis (audience, feedback, competitors, messaging, table, provenance, conflicting annual sales) |
+| 2 | Overview | 8 questions instead of an analysis (audience, feedback, competitors, messaging, table, currency of the invoice prices, provenance, conflicting annual sales) |
 | 3 | Tab «شواهد» | Numeric check 0 of 4: missing months 07–09, mixed units, missing definition, total off by 340 |
+| 3b | Tab «پرسش از داده» | Every operational answer «منتشر نشد»: no currency on the price column, only 2 months of data |
 | 4 | Tabs «تحلیل» / «گزینه‌ها» / «گزارش» | All locked, with the reason |
 
 ## C. Optional proof points

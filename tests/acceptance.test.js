@@ -36,12 +36,15 @@ const { createServer } = require('../server');
 const { seed } = require('../scripts/seed');
 
 const RESULTS = [];
+const OPEN = new Set();
 let current = null;
 const obs = (s) => current.obs.push(s);
 function at(id, title, cond, fn) {
   test(`${id} ${title}`, async () => {
     current = { id, title, cond, obs: [], pass: false }; RESULTS.push(current);
-    await fn(); current.pass = true;
+    try { await fn(); current.pass = true; }
+    catch (e) { current.obs.push('خطا: ' + e.message.split('\n')[0]); throw e; }
+    finally { for (const a of [...OPEN]) await a.close(); }
   });
 }
 
@@ -54,8 +57,10 @@ async function boot(dbFile) {
     const j = await r.json(); return { status: r.status, body: j };
   };
   const ok = async (method, url, body) => { const r = await call(method, url, body); assert.equal(r.status, 200, `${method} ${url} → ${r.status} ${JSON.stringify(r.body).slice(0, 200)}`); return r.body; };
-  const close = () => new Promise((r) => { s.close(() => { s.db.close(); r(); }); });
-  return { call, ok, close, db: s.db };
+  const app = { call, ok, db: s.db };
+  app.close = () => new Promise((r) => { if (!OPEN.has(app)) return r(); OPEN.delete(app); s.closeAllConnections && s.closeAllConnections(); s.close(() => { s.db.close(); r(); }); });
+  OPEN.add(app);
+  return app;
 }
 async function fresh() {
   const f = path.join(os.tmpdir(), `didrah-test-${process.pid}-${Math.random().toString(36).slice(2)}.sqlite`);
@@ -69,7 +74,7 @@ at('AT-01', 'داده کافی', 'فایل ← گزارش ← تصمیم ثبت�
   const app = await fresh(); const { ok, P1 } = app;
   let b = await ok('GET', `/api/projects/${P1}`);
   obs(`${b.evidence.length} سند از طریق API بارگذاری شد؛ کفایت: ${b.sufficiency.overall}`);
-  assert.equal(b.evidence.length, 8);
+  assert.equal(b.evidence.length, 10);
   assert.ok(b.sufficiency.canAnalyze);
   const r = await ok('POST', `/api/projects/${P1}/run/all`, { who: 'ارزیاب' });
   assert.ok(r.result.ok); b = r.bundle;
@@ -192,7 +197,7 @@ at('AT-06', 'دو پروژه جدا', 'فایل‌ها و پاسخ‌های پر
   assert.ok(s2.length > 0 && s2.every((e) => e.project_id === P2)); obs(`جست‌وجوی «فروش» در کوهسار: ${s2.length} نتیجه، همه از کوهسار`);
   const b1 = await ok('GET', `/api/projects/${P1}`);
   for (const e of b1.evidence) { const r = await call('GET', `/api/projects/${P2}/evidence/${e.id}`); assert.equal(r.status, 403); }
-  obs(`هر ۸ سند سپیده از مسیر کوهسار: ۴۰۳`);
+  obs(`هر ${b1.evidence.length} سند سپیده از مسیر کوهسار: ۴۰۳`);
   await ok('POST', `/api/projects/${P1}/run/all`, {});
   const b2 = await ok('GET', `/api/projects/${P2}`);
   assert.equal(b2.findings.length, 0); assert.equal(b2.options.length, 0);
@@ -238,6 +243,105 @@ at('AT-08', 'ماندگاری بازبینی', 'نظرها و وضعیت تأی�
   assert.ok(b.conflicts[0].resolution);
   obs('پس از بازگشایی: وضعیت تأییدشده، نظر بازبین، تصمیم و حل تعارض حفظ شده بود');
   await app.close();
+});
+
+
+// ---------- Additional scenarios for the operational layer (not in the brief's list) ----------
+const J = require('../server/jalali');
+const { parseCsv } = require('../server/ingest');
+const latest = (b, fam) => b.namedRuns.find((r) => r.family === fam && Object.keys(r.data.params || {}).length === 0);
+
+at('X-01', 'فهرست بسته پرسش‌ها', 'پرسش خارج از پنج خانواده پاسخ داده نشود و ثبت شود', async () => {
+  const app = await fresh(); const { ok, P1 } = app;
+  const r = await ok('POST', `/api/projects/${P1}/ask`, { question: 'قیمت دلار هفته بعد چقدر می‌شود؟' });
+  assert.equal(r.run.status, 'rejected'); assert.equal(r.run.data.answer, null);
+  obs('«قیمت دلار هفته بعد» ← منتشر نشد: ' + r.run.data.rejection[0]);
+  const q = await ok('POST', `/api/projects/${P1}/ask`, { question: 'اثر یکی بخر دوتا ببر چه بود؟' });
+  assert.equal(q.run.status, 'published'); assert.equal(q.run.data.params.promo_id, 'P2');
+  obs('«اثر یکی بخر دوتا ببر» ← خانواده پروموشن با پارامتر P2، منتشر شد');
+  const bad = await app.call('POST', `/api/projects/${P1}/named`, { family: 'forecast' });
+  assert.equal(bad.status, 400); obs('خانواده ناموجود «forecast» از API: ۴۰۰');
+});
+
+at('X-02', 'پیش‌خرید پروموشن، بازمحاسبه مستقل', 'اثر خالص و سهم پیش‌خرید با محاسبه مستقل از فایل خام برابر باشد', async () => {
+  const app = await fresh(); const { ok, P1 } = app;
+  const b = await ok('GET', `/api/projects/${P1}`);
+  const pr = latest(b, 'promo'); assert.equal(pr.status, 'published');
+  const m = Object.fromEntries(pr.data.metrics.map((x) => [x.id, x]));
+  // independent: parse the raw CSV here and recompute P2 with plain loops
+  const rows = parseCsv(fs.readFileSync(path.join(ROOT, 'data/cases/sepideh/09-invoices.csv'), 'utf8')); const h = rows[0].map((x) => x.split('|')[0]);
+  const I = (k) => h.indexOf(k); const ws = J.week(J.toDay('1403/08/01')), we = J.week(J.toDay('1403/08/21'));
+  const wq = {}; rows.slice(1).forEach((r) => { if (r[I('sku')] !== 'golab' || !['زنجیره‌ای', 'سوپرمارکت'].includes(r[I('channel')])) return; const w = J.week(J.toDay(r[I('date')])); wq[w] = (wq[w] || 0) + Number(r[I('qty')]); });
+  const avg = (a, z) => { let t = 0; for (let w = a; w <= z; w++) t += wq[w] || 0; return t / (z - a + 1); };
+  const bq = avg(ws - 8, ws - 1), dq = avg(ws, we), pq = avg(we + 1, we + 4); const dur = we - ws + 1;
+  const extra = (dq - bq) * dur, post = (pq - bq) * 4, pull = Math.min(1, -post / extra);
+  assert.ok(Math.abs(m['E-09.run.promo.P2.pullforward'].value - pull) < 1e-9);
+  assert.ok(Math.abs(m['E-09.run.promo.P2.net'].value - (extra + post)) < 1e-6);
+  assert.ok(pull >= 0.3, 'pull-forward should be detected');
+  obs(`P2: سهم پیش‌خرید مستقل ${(pull * 100).toFixed(1)}٪ = ${m['E-09.run.promo.P2.pullforward'].text}؛ خالص ${Math.round(extra + post)} بطری = ${m['E-09.run.promo.P2.net'].text}`);
+  assert.ok(m['E-09.run.promo.P1.pullforward'].value < 0.1); obs('P1 (تخفیف درصدی): بدون پیش‌خرید معنادار');
+});
+
+at('X-03', 'ریال و تومان', 'بودجه به تومان به ریال تبدیل شود و بازده با ریال محاسبه شود', async () => {
+  const app = await fresh(); const { ok, P1 } = app;
+  const b = await ok('GET', `/api/projects/${P1}`);
+  const camp = b.evidence.find((e) => e.kind === 'campaigns'); assert.equal(camp.data.campaigns.currency, 'تومان'); assert.equal(camp.data.campaigns.factor, 10);
+  const c1 = app.db.raw.prepare("SELECT budget_rial FROM campaigns WHERE project_id = ? AND promo_id = 'C1'").get(P1);
+  assert.equal(c1.budget_rial, 400000000 * 10); obs('بودجه C1: ۴۰۰٬۰۰۰٬۰۰۰ تومان ← ۴٬۰۰۰٬۰۰۰٬۰۰۰ ریال');
+  const cm = latest(b, 'campaign'); assert.ok(cm.data.answer.evidence.some((e) => e.value.includes('۴۰۰ میلیون تومان')));
+  obs('پاسخ بودجه را «۴۰۰ میلیون تومان» نمایش می‌دهد؛ محاسبه داخلی به ریال است');
+});
+
+at('X-04', 'شکاف داده و اطمینان', 'شکاف داده کشف شود و اطمینان پاسخ‌هایی که با آن هم‌پوشانی دارند پایین بیاید', async () => {
+  const app = await fresh(); const { ok, P1 } = app;
+  const b = await ok('GET', `/api/projects/${P1}`);
+  const inv = b.evidence.find((e) => e.kind === 'invoices');
+  assert.deepEqual(inv.data.invoices.gaps, [{ distributor: 'پخش خزر', month: '1403-06' }]); obs('شکاف کشف‌شده: پخش خزر، ۱۴۰۳/۰۶ (بدون برچسب در فایل؛ از الگوی ماه‌ها)');
+  for (const f of ['trend', 'customers']) { const r = latest(b, f); assert.notEqual(r.data.answer.confidence.level, 'high'); assert.ok(r.data.answer.data_gap.some((g) => g.includes('پخش خزر'))); obs(`«${r.data.title}»: اطمینان ${r.data.answer.confidence.level === 'medium' ? 'متوسط' : 'کم'}؛ شکاف در «داده ناموجود» ذکر شده`); }
+  assert.ok(b.sufficiency.questions.some((q) => q.includes('پخش خزر'))); obs('پرسش برای کاربر ساخته شد: فاکتورهای پخش خزر');
+});
+
+at('X-05', 'حاکمیت: رد و عدم انتشار', 'پاسخی که یک بررسی سیاست را رد کند منتشر نشود و عددی نسازد', async () => {
+  const app = await fresh(); const { ok, P2 } = app;
+  const b = await ok('GET', `/api/projects/${P2}`);
+  const runs = b.namedRuns.filter((r) => ['trend', 'promo', 'campaign', 'customers'].includes(r.family));
+  assert.ok(runs.length >= 4); assert.ok(runs.every((r) => r.status === 'rejected' && r.data.answer === null && r.data.metrics.length === 0));
+  runs.forEach((r) => obs(`کوهسار · ${r.data.title}: منتشر نشد — ${r.data.rejection[r.data.rejection.length - 1]}`));
+  const inv = b.evidence.find((e) => e.kind === 'invoices'); assert.equal(inv.data.invoices.currencyOk, false);
+});
+
+at('X-06', 'شکل ثابت پاسخ', 'هر پاسخ منتشرشده ادعا، شواهد، اطمینان با دلیل، اقدام، ریسک و داده ناموجود داشته باشد؛ و هر پنج مرحله ثبت شده باشد', async () => {
+  const app = await fresh(); const { ok, P1 } = app;
+  const b = await ok('GET', `/api/projects/${P1}`);
+  const pub = b.namedRuns.filter((r) => r.status === 'published'); assert.ok(pub.length >= 5);
+  for (const r of pub) {
+    const a = r.data.answer; for (const k of ['claim', 'action', 'risk']) assert.ok(String(a[k]).length > 10, k);
+    assert.ok(a.evidence.length > 0 && a.data_gap.length > 0 && ['high', 'medium', 'low'].includes(a.confidence.level) && a.confidence.reasons.length > 0);
+    assert.deepEqual(r.data.stages.map((s) => s.key), ['sources', 'run', 'shape', 'quantify', 'governance']);
+  }
+  obs(`${pub.length} پاسخ منتشرشده؛ همه شش جزء و پنج مرحله را دارند`);
+  assert.throws(() => app.db.scoped(P1, 'SELECT COUNT(*) AS n FROM invoice_lines')); obs('پرس‌وجوی بدون دامنه پروژه در لایه داده رد شد');
+});
+
+at('X-07', 'دامنه پروژه در داده عملیاتی', 'پرسش در یک پروژه هرگز فاکتور پروژه دیگر را نبیند', async () => {
+  const app = await fresh(); const { ok, P1, P2 } = app;
+  const k2 = app.db.scoped(P2, 'SELECT DISTINCT sku FROM invoice_lines WHERE project_id = :pid').map((r) => r.sku);
+  assert.deepEqual(k2, ['black-tea']); obs('کالاهای قابل مشاهده در کوهسار: فقط black-tea');
+  const r = await ok('POST', `/api/projects/${P2}/named`, { family: 'trend', params: { sku: 'golab' } });
+  assert.equal(r.run.status, 'rejected'); obs('درخواست روند «golab» در کوهسار: رد شد (پارامتر با داده این پروژه منطبق نیست)');
+  const n1 = app.db.scoped(P1, 'SELECT COUNT(*) AS n FROM invoice_lines WHERE project_id = :pid')[0].n;
+  assert.ok(n1 > 10000); void P1;
+});
+
+at('X-08', 'پیوند داده عملیاتی به راهبرد', 'یافته‌های راهبردی که به پاسخ‌های عملیاتی استناد می‌کنند پذیرفته شوند و عددشان همان عدد پاسخ باشد', async () => {
+  const app = await fresh(); const { ok, P1 } = app;
+  const r = await ok('POST', `/api/projects/${P1}/run/all`, {});
+  const F = r.bundle.findings; const f9 = F.find((f) => f.id === 'f9');
+  assert.ok(f9, 'f9 accepted'); assert.ok(f9.refs.some((x) => x.label === 'E-09'));
+  const m = r.bundle.metrics.find((x) => x.id === 'E-09.run.promo.P2.pullforward');
+  assert.ok(f9.text.includes(m.text)); obs(`یافته f9 پذیرفته شد و عدد پیش‌خرید آن (${m.text}) همان خروجی پاسخ عملیاتی است`);
+  const o1 = r.bundle.options.find((o) => o.id === 'o1'); assert.ok(o1.refs.includes('f13'));
+  obs('گزینه «خلوص قابل ردیابی» به بینش f13 (اهرم‌های فعلی اثر پایدار نساخته‌اند) استناد می‌کند');
 });
 
 test.after(() => {

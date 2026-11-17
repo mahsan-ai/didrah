@@ -4,6 +4,7 @@ const { ingest } = require('./ingest');
 const C = require('./agents/coordinator');
 const llm = require('./agents/llm');
 const report = require('./report');
+const RUNS = require('./runs');
 
 const TRACKS = require('./tracks');
 
@@ -25,6 +26,8 @@ function bundle(db, pid) {
     outputs: Object.values(latest).sort((a, b) => R.OUT_DEFS.findIndex((d) => d.key === a.key) - R.OUT_DEFS.findIndex((d) => d.key === b.key)), allOutputs: outputs,
     comments: db.comments(pid), changes: db.changes(pid), audit: db.audit(pid), runs: db.runs(pid),
     notes: { analysis: db.note(pid, 'analysis'), critique: db.note(pid, 'critique') },
+    namedRuns: db.namedRuns(pid).slice(-40).reverse(), families: RUNS.FAMILIES,
+    operational: (() => { const k = RUNS.known(db, pid); return { skus: k.skus, promos: k.promos }; })(),
     llm: { mode: llm.MODE, model: llm.MODEL },
   };
 }
@@ -96,11 +99,20 @@ async function handle(db, method, url, body) {
       if (!buf.length) throw new HttpError(400, 'محتوای فایل خالی است');
       const ing = ingest(name, buf);
       const n = db.evidence(pid).length + 1;
-      const e = { id: R.uid('e_'), project_id: pid, label: 'E-' + String(n).padStart(2, '0'), name, type: ing.type, kind: ing.data.table ? 'table' : 'unclassified', source: body.source, date: body.date, status: ing.status, synthetic: !!body.synthetic, text: ing.text, data: { ...ing.data, note: ing.note }, created: R.nowISO() };
+      const e = { id: R.uid('e_'), project_id: pid, label: 'E-' + String(n).padStart(2, '0'), name, type: ing.type, kind: ing.op ? ing.op.kind : ing.data.table ? 'table' : 'unclassified', source: body.source, date: body.date, status: ing.status, synthetic: !!body.synthetic, text: ing.text, data: { ...ing.data, note: ing.note }, created: R.nowISO() };
       db.insertEvidence(e);
+      if (ing.op) {
+        if (ing.op.kind === 'invoices') db.insertInvoiceLines(pid, e.id, ing.op.rows); else db.insertCampaigns(pid, e.id, ing.op.rows);
+        const sm = ing.op.summary;
+        C.record(db, pid, 'ingest', 'بررسی داده عملیاتی', 'rule', (sm.issues || []).length ? 'failed' : 'ok', `${e.label}: ${ing.op.kind === 'invoices' ? `${R.fa(sm.lines)} سطر، ${R.fa(sm.customers)} مشتری، ${R.fa(sm.months)} ماه؛ واحد پول ${sm.currency || 'اعلام‌نشده'}${(sm.gaps || []).length ? '؛ شکاف داده: ' + sm.gaps.map((g) => g.distributor + ' ' + R.fa(g.month)).join('، ') : ''}` : `${R.fa(sm.count)} کمپین؛ بودجه به ${sm.currency || 'واحد اعلام‌نشده'}${sm.factor === 10 ? ' (به ریال تبدیل شد)' : ''}`}${(sm.issues || []).length ? ' · ' + sm.issues.join('؛ ') : ''}`, { summary: sm });
+      }
       C.record(db, pid, 'ingest', 'دریافت‌کننده', 'rule', e.status === 'needs_text' ? 'failed' : 'ok', `${e.label} ثبت شد (${body.source}، ${body.date})${(e.data.flags || []).length ? ' · پرچم: دستورالعمل داخل فایل' : ''}${ing.note ? ' · ' + ing.note : ''}`);
       db.insertAudit({ id: R.uid('a_'), project_id: pid, t: R.nowISO(), who: actor, what: `سند ${e.label} «${name}» ثبت شد` });
       if (body.extract !== false) await C.extract(db, project, db.evidenceOne(pid, e.id));
+      if (ing.op && body.battery !== false) {
+        const out = RUNS.battery(db, pid);
+        if (out.length) C.record(db, pid, 'battery', 'عامل عملیاتی', 'rule', out.every((r) => r.status === 'published') ? 'ok' : 'failed', `پنج پرسش استاندارد اجرا شد: ${R.fa(out.filter((r) => r.status === 'published').length)} منتشر شد، ${R.fa(out.filter((r) => r.status !== 'published').length)} منتشر نشد`);
+      }
       return { evidence: db.evidenceOne(pid, e.id), bundle: bundle(db, pid) };
     }
     if (method === 'GET' && seg[4]) { const e = db.evidenceOne(pid, seg[4]); if (!e) throw new HttpError(403, 'دسترسی رد شد: سند خارج از دامنه پروژه فعال است'); return e; }
@@ -122,6 +134,18 @@ async function handle(db, method, url, body) {
     else if (task === 'all') { r = await C.analyze(db, project, actor); if (r.ok) { const o = await C.options(db, project, actor); if (o.ok) await C.critique(db, project, actor); r = { ...r, options: o }; } }
     else throw new HttpError(404, 'وظیفه ناشناخته');
     return { result: r, bundle: bundle(db, pid) };
+  }
+  if (sub === 'ask' && method === 'POST') {
+    const q = need(body.question, 'پرسش خالی است');
+    const routed = await C.route(db, project, String(q).slice(0, 500));
+    const rec = RUNS.ask(db, pid, String(q).slice(0, 500), routed);
+    db.insertAudit({ id: R.uid('a_'), project_id: pid, t: R.nowISO(), who: actor, what: `پرسش از داده: «${String(q).slice(0, 80)}» ← ${rec.status === 'published' ? 'منتشر شد' : 'منتشر نشد'}` });
+    return { run: rec, bundle: bundle(db, pid) };
+  }
+  if (sub === 'named' && method === 'POST') {
+    if (!RUNS.FAMILIES[body.family]) throw new HttpError(400, 'این پرسش در فهرست بسته نیست');
+    const rec = RUNS.ask(db, pid, body.question || RUNS.FAMILIES[body.family].title, { family: body.family, params: body.params || {}, router: 'closed-list' });
+    return { run: rec, bundle: bundle(db, pid) };
   }
   if (sub === 'criteria' && method === 'PUT') { db.setCriteria(pid, body.criteria); return bundle(db, pid); }
   if (sub === 'decision' && method === 'POST') {

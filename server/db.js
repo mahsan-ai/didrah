@@ -20,6 +20,11 @@ CREATE TABLE IF NOT EXISTS changes (id TEXT PRIMARY KEY, project_id TEXT, t TEXT
 CREATE TABLE IF NOT EXISTS audit (id TEXT PRIMARY KEY, project_id TEXT, t TEXT, who TEXT, what TEXT);
 CREATE TABLE IF NOT EXISTS agent_runs (id TEXT PRIMARY KEY, project_id TEXT, t TEXT, task TEXT, agent TEXT, mode TEXT, status TEXT, summary TEXT, data TEXT);
 CREATE TABLE IF NOT EXISTS notes (project_id TEXT, key TEXT, data TEXT, PRIMARY KEY(project_id,key));
+CREATE TABLE IF NOT EXISTS invoice_lines (project_id TEXT NOT NULL, evidence_id TEXT, invoice_id TEXT, date TEXT, day INTEGER, week INTEGER, month TEXT, customer_id TEXT, channel TEXT, region TEXT, distributor TEXT, sku TEXT, qty INTEGER, unit_price_rial INTEGER, discount_pct REAL, promo_id TEXT);
+CREATE INDEX IF NOT EXISTS il_proj_day ON invoice_lines(project_id, day);
+CREATE INDEX IF NOT EXISTS il_proj_sku_week ON invoice_lines(project_id, sku, week);
+CREATE TABLE IF NOT EXISTS campaigns (project_id TEXT NOT NULL, evidence_id TEXT, promo_id TEXT, name TEXT, type TEXT, mechanic TEXT, sku TEXT, channels TEXT, start TEXT, end TEXT, start_day INTEGER, end_day INTEGER, discount_pct REAL, budget_rial INTEGER);
+CREATE TABLE IF NOT EXISTS named_runs (id TEXT PRIMARY KEY, project_id TEXT NOT NULL, t TEXT, family TEXT, status TEXT, data TEXT);
 `;
 
 function open(file) {
@@ -71,6 +76,16 @@ function open(file) {
     insertAudit: (a) => q('INSERT INTO audit VALUES (?,?,?,?,?)').run(a.id, a.project_id, a.t, a.who, a.what),
     runs: (pid) => q('SELECT * FROM agent_runs WHERE project_id=? ORDER BY t').all(pid).map(r => JD(r)),
     insertRun: (r) => q('INSERT INTO agent_runs VALUES (?,?,?,?,?,?,?,?,?)').run(r.id, r.project_id, r.t, r.task, r.agent, r.mode, r.status, r.summary, JSON.stringify(r.data || {})),
+    insertInvoiceLines: (pid, eid, rows) => {
+      const st = q('INSERT INTO invoice_lines VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)');
+      db.exec('BEGIN'); try { rows.forEach((r) => st.run(pid, eid, r.invoice_id, r.date, r.day, r.week, r.month, r.customer_id, r.channel, r.region, r.distributor, r.sku, r.qty, r.unit_price_rial, r.discount_pct, r.promo_id)); db.exec('COMMIT'); } catch (e) { db.exec('ROLLBACK'); throw e; }
+    },
+    insertCampaigns: (pid, eid, rows) => { const st = q('INSERT INTO campaigns VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)'); rows.forEach((c) => st.run(pid, eid, c.promo_id, c.name, c.type, c.mechanic, c.sku, JSON.stringify(c.channels), c.start, c.end, c.start_day, c.end_day, c.discount_pct, c.budget_rial)); },
+    // Every operational query must bind the active project. The SQL templates
+    // all contain ':pid'; a template without it is refused.
+    scoped: (pid, sql, params = {}) => { if (!/project_id\s*=\s*:pid/.test(sql)) throw new Error('query without project scope refused'); return q(sql).all({ ...params, pid }); },
+    namedRuns: (pid) => q('SELECT * FROM named_runs WHERE project_id=? ORDER BY t').all(pid).map(r => JD(r)),
+    insertNamedRun: (r) => q('INSERT INTO named_runs VALUES (?,?,?,?,?,?)').run(r.id, r.project_id, r.t, r.family, r.status, JSON.stringify(r.data)),
     note: (pid, key) => { const r = q('SELECT data FROM notes WHERE project_id=? AND key=?').get(pid, key); return r ? JSON.parse(r.data) : null; },
     setNote: (pid, key, data) => q('INSERT OR REPLACE INTO notes VALUES (?,?,?)').run(pid, key, JSON.stringify(data)),
   };

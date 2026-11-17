@@ -108,13 +108,15 @@ function sufficiency(briefRow, evidence, conflicts) {
     { id: 'competitors', label: '۳ تا ۵ رقیب با منبع و تاریخ', st: dated >= 3 ? 'ok' : comps.length ? 'part' : 'miss', detail: `${fa(comps.length)} رقیب، ${fa(dated)} با منبع و تاریخ`, q: 'منبع و تاریخ اطلاعات رقبا چیست؟ دست‌کم سه رقیب مستقیم را نام ببرید.' },
     { id: 'messaging', label: 'پیام‌های فعلی برند', st: evidence.some((e) => e.kind === 'messaging') ? 'ok' : 'miss', q: 'برند امروز در بسته‌بندی و تبلیغات چه ادعایی دارد؟' },
     { id: 'table', label: 'جدول عملکرد با واحد، دوره و جمع صحیح', st: tableOk ? 'ok' : tables.length ? 'part' : 'miss', detail: tables.length ? (tableOk ? 'همه بررسی‌های عددی موفق' : 'بررسی عددی ناموفق') : '', q: 'جدول فروش اصلاح‌شده با واحد یکسان، ماه‌های کامل و جمع درست ارسال شود.' },
+    (() => { const inv = evidence.filter((e) => e.kind === 'invoices'); const gaps = inv.flatMap((e) => e.data.invoices.gaps || []); const cur = inv.every((e) => e.data.invoices.currencyOk);
+      return { id: 'operational', label: 'داده عملیاتی فاکتور و کمپین', optional: true, st: !inv.length ? 'miss' : cur ? 'ok' : 'part', detail: inv.length ? `${fa(inv.reduce((a, e) => a + e.data.invoices.lines, 0))} سطر فاکتور${gaps.length ? ' · شکاف: ' + gaps.map((g) => g.distributor + ' ' + fa(g.month.replace('-', '/'))).join('، ') : ''}${cur ? '' : ' · واحد پول قیمت اعلام نشده'}` : 'اختیاری؛ ثبت نشده', q: inv.length && !cur ? 'واحد پول ستون قیمت در فایل فاکتور (ریال یا تومان) مشخص شود.' : null, gapQ: gaps.map((g) => `فاکتورهای ${g.distributor} در ${fa(g.month.replace('-', '/'))} موجود نیست؛ آیا قابل دریافت است؟`) }; })(),
     { id: 'provenance', label: 'منبع و تاریخ همه اسناد', st: undated === 0 ? 'ok' : 'part', detail: undated ? `${fa(undated)} سند بدون منبع یا تاریخ` : '', q: 'منبع و تاریخ اسنادی که فاقد آن هستند مشخص شود.' },
   ];
   const openConf = (conflicts || []).filter((c) => !c.resolution);
   const reqMiss = items.some((i) => i.req && i.st !== 'ok');
-  const bad = items.filter((i) => i.st !== 'ok').length;
+  const bad = items.filter((i) => i.st !== 'ok' && !(i.optional && i.st === 'miss')).length;
   const overall = reqMiss || bad >= 3 ? 'insufficient' : bad > 0 ? 'partial' : openConf.length ? 'conflicting' : 'sufficient';
-  const questions = items.filter((i) => i.st !== 'ok' && i.q).map((i) => i.q)
+  const questions = items.filter((i) => i.st !== 'ok' && i.q).map((i) => i.q).concat(items.flatMap((i) => i.gapQ || []))
     .concat(openConf.map((c) => `کدام منبع برای «${c.title}» (${fa(c.period)}) معتبر است؟ مقادیر: ${c.values.map((v) => num(v.value) + v.unit + ' در ' + v.label).join(' / ')}`));
   return { items, overall, questions, canAnalyze: overall !== 'insufficient', openConflicts: openConf.length };
 }
