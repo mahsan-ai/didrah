@@ -50,6 +50,7 @@ function parseTable(text) {
 // without a declared unit is kept but marked, and governance later refuses
 // money claims from it. Dates may be Gregorian or Jalali (see calendar.js).
 const Cal = require('./calendar');
+const PANEL = require('./panel');
 // unit -> { base currency, minor units per declared unit }
 const CURRENCY = {
   eur: { base: 'EUR', f: 100 }, '€': { base: 'EUR', f: 100 }, 'یورو': { base: 'EUR', f: 100 }, keur: { base: 'EUR', f: 100000 }, 'هزار یورو': { base: 'EUR', f: 100000 },
@@ -109,12 +110,55 @@ function pdfText(buffer) {
   } catch (e) { return { ok: false, text: '', error: String(e.message || e).split('\n')[0] }; }
 }
 
+// Document header: many company documents open with a small table that names
+// the document, its source and its date (| ID | Source | Date |), and a case or
+// project code. Read them so provenance comes from the document itself.
+function docMeta(text) {
+  const lines = String(text).split(/\r?\n/).slice(0, 40);
+  const out = {};
+  for (let i = 0; i + 2 < lines.length; i++) {
+    const cells = (l) => l.split('|').map((x) => x.trim()).filter((x, k, a) => !(k === 0 && x === '') && !(k === a.length - 1 && x === ''));
+    const h = cells(lines[i]); if (h.length < 2 || !/^\|?\s*:?-{2,}/.test(lines[i + 1])) continue;
+    const v = cells(lines[i + 2]); const idx = (re) => h.findIndex((x) => re.test(x));
+    const iid = idx(/شناسه|^id$|document id|doc id/i), isrc = idx(/منبع|source/i), idt = idx(/تاریخ|date/i);
+    if (isrc < 0 && idt < 0) continue;
+    if (iid >= 0 && v[iid]) out.id = v[iid]; if (isrc >= 0 && v[isrc]) out.source = v[isrc]; if (idt >= 0 && v[idt]) out.date = v[idt];
+    break;
+  }
+  const code = String(text).slice(0, 3000).match(/(?:کد پرونده|case code|project code)\s*[:：]\s*([A-Za-z0-9-]{3,})/i); if (code) out.caseCode = code[1];
+  const title = String(text).match(/^#\s+(.+)$/m); if (title) out.title = title[1].trim();
+  return Object.keys(out).length ? out : null;
+}
+// A change request as structured data: {id, change(_fa), date, source}. The
+// changed brief field and the new value are read from the text when it says
+// "from «X» to «Y»"; otherwise a person states them when applying.
+function changeRequest(text) {
+  let j; try { j = JSON.parse(text); } catch (e) { return null; }
+  if (!j || typeof j !== 'object' || !j.id) return null;
+  const change = j.change_fa || j.change || j.description || ''; if (!change) return null;
+  const FIELDS = [['audience', /مخاطب|audience/i], ['market', /بازار|market/i], ['constraints', /محدودیت|بودجه|constraint|budget/i], ['objective', /هدف|objective|goal/i], ['success', /موفقیت|success|kpi/i], ['scope', /دامنه|scope/i]];
+  const f = FIELDS.find(([, re]) => re.test(change));
+  const ft = String(change).match(/از\s*«([^»]+)»\s*به\s*«([^»]+)»/) || String(change).match(/from\s*["“]([^"”]+)["”]\s*to\s*["“]([^"”]+)["”]/i);
+  return { id: String(j.id), date: j.date_jalali || j.date || '', source: j.source || '', text: change, note: j.note_fa || j.note || '', applyAfter: j.apply_after || '', field: f ? f[0] : null, from: ft ? ft[1] : null, to: ft ? ft[2] : null };
+}
+
 // Returns {text, type, data, status, note}
 function ingest(name, buffer) {
   const ext = (name.split('.').pop() || '').toLowerCase();
   let text = '', status = 'processed', note = '', data = {};
   if (ext === 'pdf') { const r = pdfText(buffer); text = r.text; if (!r.ok || !text.trim()) { status = 'needs_text'; note = 'متن PDF استخراج نشد (' + (r.error || 'بدون متن') + '). متن سند را به‌صورت فایل متنی بارگذاری کنید.'; } else note = 'متن با pypdf استخراج شد'; }
-  else text = buffer.toString('utf8');
+  else text = buffer.toString('utf8').replace(/^\uFEFF/, '');
+  const meta = docMeta(text); if (meta) data.meta = meta;
+  if (ext === 'json') {
+    const cr = changeRequest(text);
+    if (cr) { data.change = cr; const flags = scanInjection(text); return { text, type: ext, data: { ...data, flags: flags.length ? flags : undefined }, status: flags.length ? 'flagged' : 'processed', note: `درخواست تغییر ${cr.id}: ${cr.field ? 'فیلد ' + cr.field : 'فیلد نامشخص'}` }; }
+  }
+  if (ext === 'csv' && PANEL.isPanel(text)) {
+    const s = PANEL.summary(PANEL.analyze(text)); data.panel = s;
+    const flags = scanInjection(text);
+    return { text, type: ext, data: { ...data, flags: flags.length ? flags : undefined }, status: flags.length ? 'flagged' : 'processed',
+      note: `جدول فروش دوره‌ای: ${s.rows} ردیف، ${s.periods} ماه (${s.from} تا ${s.to})${s.revenueUnit ? '، فروش به ' + s.revenueUnit : '، واحد پول اعلام نشده'}${s.check && s.check.bad ? `، ${s.check.bad} ردیف ناسازگار` : ''}${s.missing.length ? '، ' + s.missing.length + ' ماه بدون داده' : ''}` };
+  }
   if (ext === 'csv') {
     const op = parseOperational(text);
     if (op) {
@@ -139,4 +183,4 @@ function ingest(name, buffer) {
   return { text, type: ext, data, status, note };
 }
 
-module.exports = { ingest, parseCsv, parseTable, parseRecords, parseOperational };
+module.exports = { docMeta, changeRequest, ingest, parseCsv, parseTable, parseRecords, parseOperational };

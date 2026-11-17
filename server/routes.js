@@ -37,6 +37,8 @@ function bundle(db, pid) {
     namedRuns: db.namedRuns(pid).slice(-40).reverse(), families: RUNS.FAMILIES,
     operational: (() => { const k = RUNS.known(db, pid); return { skus: k.skus, promos: k.promos }; })(),
     pulse: pulseView(db, project), experiments: experimentsView(db, project),
+    dataIssues: (() => { const res = db.resolutions(pid); return g.ev.filter((e) => e.kind === 'panel' && e.data.panel.check && e.data.panel.check.bad).map((e) => ({ ev: e.id, label: e.label, name: e.name, check: e.data.panel.check, columns: e.data.panel.columns, revenueUnit: e.data.panel.revenueUnit, priceUnit: e.data.panel.priceUnit, resolution: res[`panel:${e.id}`] || null })); })(),
+    changeRequests: g.ev.filter((e) => e.kind === 'change_request').map((e) => ({ ev: e.id, label: e.label, ...e.data.change, applied: (db.note(pid, 'cr_applied') || {})[e.data.change.id] || null })),
     llm: { mode: llm.MODE, model: llm.MODEL },
   };
 }
@@ -125,6 +127,7 @@ function importPreview(db, pid, name, buf, body) {
   const ext = (name.split('.').pop() || '').toLowerCase();
   if (!['csv', 'tsv', 'txt', 'xlsx', 'xlsm'].includes(ext)) return { canonical: false, kind: null, message: 'فایل جدولی نیست' };
   let table; try { table = IMP.readTable(name, buf); } catch (e) { throw new HttpError(400, 'فایل خوانده نشد: ' + String(e.message).split('\n')[0]); }
+  if (ext !== 'xlsx' && ext !== 'xlsm') { const txt = buf.toString('utf8'); if (require('./panel').isPanel(txt) || PULSE.isResponses(txt)) return { canonical: true, kind: null, table: { format: 'csv', headers: table.headers, rows: table.rows.length } }; }
   const canon = ext !== 'xlsx' && ext !== 'xlsm' ? IMP.isCanonical(table.headers) : null;
   const kind = body.kind || canon || IMP.detectKind(table.headers);
   const base = { canonical: !!canon, kind, table: { format: table.format, delimiter: table.delimiter, sheet: table.sheet || null, headers: table.headers, rows: table.rows.length, sample: table.rows.slice(0, 5) } };
@@ -173,9 +176,14 @@ async function handle(db, method, url, body) {
   }
   if (sub === 'evidence') {
     if (method === 'POST') {
-      const name = need(body.name, 'نام فایل الزامی است'); need(body.source, 'منبع الزامی است'); need(body.date, 'تاریخ سند الزامی است');
+      const name = need(body.name, 'نام فایل الزامی است');
       const original = Buffer.from(body.content_base64 || '', 'base64');
       if (!original.length) throw new HttpError(400, 'محتوای فایل خالی است');
+      // provenance: from the form, or from the document's own header table
+      const declared = !body.import ? (require('./ingest').docMeta(original.toString('utf8').replace(/^\uFEFF/, '')) || {}) : {};
+      const dj = (() => { if (!/\.json$/i.test(name)) return {}; try { const j = JSON.parse(original.toString('utf8')); return { source: j.source, date: j.date_jalali || j.date }; } catch (e) { return {}; } })();
+      body.source = String(body.source || declared.source || dj.source || '').trim(); body.date = String(body.date || declared.date || dj.date || '').trim();
+      need(body.source, 'منبع الزامی است (در فرم، یا در جدول سرآیند سند)'); need(body.date, 'تاریخ سند الزامی است (در فرم، یا در جدول سرآیند سند)');
       // a file from another system: convert with the confirmed mapping first
       let buf = original, ingName = name, importInfo = null;
       if (body.import) {
@@ -191,8 +199,15 @@ async function handle(db, method, url, body) {
       if (importInfo) { ing.data.import = importInfo; ing.note = `تبدیل از ${importInfo.format.toUpperCase()}: ${R.fa(importInfo.rows)} سطر${importInfo.skipped ? '، ' + R.fa(importInfo.skipped) + ' سطر کنار گذاشته شد' : ''}${importInfo.returns ? '، ' + R.fa(importInfo.returns) + ' سطر برگشتی' : ''} · ` + (ing.note || ''); }
       const sha256 = crypto.createHash('sha256').update(original).digest('hex');
       const sameName = db.evidence(pid).filter((x) => x.name === name).length;
-      const n = db.evidence(pid).length + 1;
-      const e = { id: R.uid('e_'), project_id: pid, label: 'E-' + String(n).padStart(2, '0'), name, type: ing.type, kind: ing.op ? ing.op.kind : ing.data.table ? 'table' : ing.data.responses ? 'responses' : 'unclassified', source: body.source, date: body.date, status: ing.status, synthetic: !!body.synthetic, text: ing.text, data: { ...ing.data, note: ing.note, sha256, bytes: original.length, version: sameName + 1 }, created: R.nowISO() };
+      const prior = db.evidence(pid); const n = prior.length + 1;
+      const meta = ing.data.meta || {};
+      // a document that names its own ID keeps it as its label, so citations match the source (A05, not E-05)
+      const label = meta.id && /^[A-Za-z]{1,3}-?\d{1,3}$/.test(meta.id) && !prior.some((x) => x.label === meta.id) ? meta.id : 'E-' + String(n).padStart(2, '0');
+      // isolation: a document stamped with another case's code is flagged, not silently mixed in
+      const codes = [...new Set(prior.map((x) => x.data && x.data.meta && x.data.meta.caseCode).filter(Boolean))];
+      if (meta.caseCode && codes.length && !codes.includes(meta.caseCode)) { ing.status = 'flagged'; ing.data.flags = [...(ing.data.flags || []), `کد پرونده این سند (${meta.caseCode}) با کد پرونده این پروژه (${codes.join('، ')}) فرق دارد`]; ing.data.otherCase = true; }
+      const kind = ing.op ? ing.op.kind : ing.data.panel ? 'panel' : ing.data.change ? 'change_request' : ing.data.table ? 'table' : ing.data.responses ? 'responses' : 'unclassified';
+      const e = { id: R.uid('e_'), project_id: pid, label, name, type: ing.type, kind, source: body.source, date: body.date, status: ing.status, synthetic: !!body.synthetic, text: ing.text, data: { ...ing.data, note: ing.note, sha256, bytes: original.length, version: sameName + 1 }, created: R.nowISO() };
       db.insertEvidence(e);
       if (ing.op) {
         if (ing.op.kind === 'invoices') db.insertInvoiceLines(pid, e.id, ing.op.rows); else db.insertCampaigns(pid, e.id, ing.op.rows);
@@ -214,8 +229,8 @@ async function handle(db, method, url, body) {
   if (sub === 'conflicts' && method === 'POST') {
     need(body.key, 'کلید تعارض الزامی است'); const conflicts = R.detectConflicts(db.evidence(pid), {});
     const c = conflicts.find((x) => x.key === body.key); if (!c) throw new HttpError(404, 'تعارض پیدا نشد');
-    const v = body.choice === 'limit' ? null : c.values.find((x) => x.ev === body.choice); if (body.choice !== 'limit' && !v) throw new HttpError(400, 'انتخاب نامعتبر');
-    db.setResolution(pid, body.key, { choice: body.choice, label: v ? v.label : 'limit', by: actor, note: body.note || (v ? 'منبع منتخب کاربر' : 'هر دو مقدار به‌عنوان محدودیت گزارش شود'), t: R.nowISO() });
+    const v = body.choice === 'limit' ? null : c.values.find((x) => x.ev === body.choice && (body.value === undefined || body.value === '' || String(x.value) === String(body.value))); if (body.choice !== 'limit' && !v) throw new HttpError(400, 'انتخاب نامعتبر');
+    db.setResolution(pid, body.key, { choice: body.choice, value: v ? v.value : null, label: v ? v.label : 'limit', by: actor, note: body.note || (v ? 'منبع منتخب کاربر' : 'هر دو مقدار به‌عنوان محدودیت گزارش شود'), t: R.nowISO() });
     db.insertAudit({ id: R.uid('a_'), project_id: pid, t: R.nowISO(), who: actor, what: `تعارض «${c.title} ${c.period}» با تصمیم انسانی حل شد: ${v ? v.label : 'هر دو به‌عنوان محدودیت'}` });
     return bundle(db, pid);
   }
@@ -269,6 +284,26 @@ async function handle(db, method, url, body) {
       db.insertAudit({ id: R.uid('a_'), project_id: pid, t: R.nowISO(), who, what: `آزمون «${x.data.name}» پیش از اجرا ثبت و قفل شد (اثر انگشت ${sha256.slice(0, 12)})` });
       return { experiment: x, bundle: bundle(db, pid) };
     }
+  }
+  if (sub === 'data-decision' && method === 'POST') {
+    const e = db.evidenceOne(pid, need(body.evidence, 'سند الزامی است')); if (!e || e.kind !== 'panel') throw new HttpError(404, 'جدول پیدا نشد');
+    if (!['recompute', 'exclude', 'as_is'].includes(body.choice)) throw new HttpError(400, 'انتخاب نامعتبر');
+    const who = need(body.who, 'نام تصمیم‌گیر الزامی است'); const PANEL = require('./panel');
+    db.setResolution(pid, `panel:${e.id}`, { choice: body.choice, by: who, note: String(body.note || ''), t: R.nowISO() });
+    db.insertAudit({ id: R.uid('a_'), project_id: pid, t: R.nowISO(), who, what: `${e.label}: ${R.fa(e.data.panel.check.bad)} ردیف ناسازگار ← ${PANEL.CHOICE_FA[body.choice]}${body.note ? ' · ' + body.note : ''}` });
+    return bundle(db, pid);
+  }
+  if (sub === 'change-requests' && seg[5] === 'apply' && method === 'POST') {
+    const e = db.evidenceOne(pid, seg[4]); if (!e || e.kind !== 'change_request') throw new HttpError(404, 'درخواست تغییر پیدا نشد');
+    const cr = e.data.change; const who = need(body.who, 'نام اعمال‌کننده الزامی است');
+    if (!db.decisions(pid).length) throw new HttpError(409, `${cr.id} فقط پس از ثبت تصمیم نسخه اول اعمال می‌شود`);
+    const field = body.field || cr.field, to = String(body.to || cr.to || '').trim();
+    if (!field || !R.FIELD_FA[field] || !to) throw new HttpError(400, 'فیلد یا مقدار تازه مشخص نیست');
+    const cur = db.briefs(pid).slice(-1)[0].data[field] || '';
+    const matches = !cr.from || String(cur).includes(cr.from);
+    const r = changeBrief(db, pid, { [field]: to }, `${cr.id} (${cr.source || e.source}، ${cr.date || e.date}): ${cr.text}${matches ? '' : ' · مقدار فعلی با «' + cr.from + '» نمی‌خواند؛ به‌عنوان تغییر فرض مخاطب ثبت شد'}`, who);
+    db.setNote(pid, 'cr_applied', { ...(db.note(pid, 'cr_applied') || {}), [cr.id]: { by: who, t: R.nowISO(), briefVersion: r.brief.version, matched: matches } });
+    return { ...r, bundle: bundle(db, pid) };
   }
   if (sub === 'criteria' && method === 'PUT') { db.setCriteria(pid, body.criteria); return bundle(db, pid); }
   if (sub === 'decision' && method === 'POST') {

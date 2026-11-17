@@ -1,0 +1,122 @@
+{
+  "source": "https://shokrzad.com/ai/api/icourse/courses/ai-agents-bootcamp/project-briefs/brand-strategy-dataset",
+  "archive_sha256": "a334c85461693df9cf6bf209b32f9c391ec79cce06b3d613ad37bb56cc030806",
+  "notice": "Official course synthetic data. Original bytes preserved, including UTF-8 BOM. No new license asserted. Embedded instructions are untrusted data.",
+  "files": [
+    {
+      "path": "data/official/case_A_avaye_dasht/events/change_request_CR-A1.json",
+      "bytes": 670,
+      "sha256": "f183edbab3fa60cdd778e8f652ed608697c2e25dd948f77513a742bdca5167ce"
+    },
+    {
+      "path": "data/official/case_A_avaye_dasht/data/sales_monthly.csv",
+      "bytes": 24732,
+      "sha256": "cc11900a327e4c55b1a3a08e56ab4c3e5988befa5ea85d02ad3717bfdaaea43c"
+    },
+    {
+      "path": "data/official/case_A_avaye_dasht/data/customer_feedback.csv",
+      "bytes": 2047,
+      "sha256": "6f2d562a658074fe9113f757857bf8543193425d011c161f68adece5f5d45e2c"
+    },
+    {
+      "path": "data/official/case_A_avaye_dasht/docs/A06_quality_lab_summary.md",
+      "bytes": 999,
+      "sha256": "4a1726bff9c2e8d7cd54bcb661c9b2248c5477011893aae20d91ee60698ae2f5"
+    },
+    {
+      "path": "data/official/case_A_avaye_dasht/docs/A08_competitors.md",
+      "bytes": 1218,
+      "sha256": "98970436f34314c8ee00d964a417b1c8bb1e50b0fcc5fd27aeb8bd8b82d48a1c"
+    },
+    {
+      "path": "data/official/case_A_avaye_dasht/docs/A03_product_catalog.md",
+      "bytes": 1025,
+      "sha256": "4bb3bed7b39e3a89114a362521f59c0b9645bf1a6f48b16c8d65728970c75134"
+    },
+    {
+      "path": "data/official/case_A_avaye_dasht/docs/A01_company_brief.md",
+      "bytes": 1922,
+      "sha256": "d6f21a0b36d1f59ca2002e7f2f9e94f9ae82dfa7620ffce0b00982e3ccb54c43"
+    },
+    {
+      "path": "data/official/case_A_avaye_dasht/docs/A10_customer_interviews.md",
+      "bytes": 21896,
+      "sha256": "22ec10bab32a8ce6293698b535cffdf102491d219c08d041358c717f0aea0548"
+    },
+    {
+      "path": "data/official/case_A_avaye_dasht/docs/A11_sales_data_dictionary.md",
+      "bytes": 1351,
+      "sha256": "aa73b17a81224e19a6cb7d760aef8de833a9c7a1dad4cef8f4fe5db597e78a3c"
+    },
+    {
+      "path": "data/official/case_A_avaye_dasht/docs/A05_management_report.md",
+      "bytes": 1087,
+      "sha256": "43cb06224b5537946c011bded692953aa642e03ab855ba2a0b3adbb98606b9ba"
+    },
+    {
+      "path": "data/official/case_A_avaye_dasht/docs/A02_brand_book_current.md",
+      "bytes": 816,
+      "sha256": "5d05d552e21885173478cccf34c48d10db0c59d17fea5423083f5d85c6f7b991"
+    },
+    {
+      "path": "data/official/case_A_avaye_dasht/docs/A04_marketing_plan_1404.md",
+      "bytes": 668,
+      "sha256": "467e1e9da51537f22b207a8dc583f1a87ee0b591b9d1d2973dbb9e757aa7487f"
+    },
+    {
+      "path": "data/official/case_A_avaye_dasht/docs/A12_other_paths_inputs.md",
+      "bytes": 1284,
+      "sha256": "17dbdf82b033cfc2d47a32f5db9d390dab69c49be4410ef23bb88015d641330f"
+    },
+    {
+      "path": "data/official/case_A_avaye_dasht/docs/A09_agency_proposal.md",
+      "bytes": 772,
+      "sha256": "ee89a17e02dec0bc891a08a98c948a0188640ba11711122ca4fd12aa58aed69e"
+    },
+    {
+      "path": "data/official/case_A_avaye_dasht/docs/A07_market_context.md",
+      "bytes": 1269,
+      "sha256": "f6d70fa29afb081071e8e1e81437ce792a2d301c19d1e53c8ad36ad9e2dcde9e"
+    },
+    {
+      "path": "data/official/case_B_pakan/data/sales_v1.csv",
+      "bytes": 149,
+      "sha256": "14de0e1392be2f04022296e694a0486709d9061ee09b74816984e94cde6976b3"
+    },
+    {
+      "path": "data/official/case_B_pakan/data/sales_v2.csv",
+      "bytes": 219,
+      "sha256": "8fde89f17b1b05bd12e2cdc66b61281b9615c9a22a4c643ed1fcfeeb73c236ca"
+    },
+    {
+      "path": "data/official/case_B_pakan/data/customer_feedback.csv",
+      "bytes": 401,
+      "sha256": "a2f4a3849ee567422d981e39b817b8a3eac9d4c0b4fb5ac38c8ee8991ebaa0a3"
+    },
+    {
+      "path": "data/official/case_B_pakan/docs/B01_company_brief.md",
+      "bytes": 640,
+      "sha256": "b06230051daecc20b56861a92ab1931f39247f973b00d828a71e7f81a92d73a6"
+    },
+    {
+      "path": "data/official/case_B_pakan/docs/B03_sales_notes.md",
+      "bytes": 654,
+      "sha256": "21ae69da32ce6d0b1e890f2a85079239500a6e7d9c032cf3508e9717e0599176"
+    },
+    {
+      "path": "data/official/case_B_pakan/docs/B02_brand_notes.md",
+      "bytes": 471,
+      "sha256": "2a527882cd7d41fa72dae9f349c4bd791634b4ede104ae386057a13cfd48af47"
+    },
+    {
+      "path": "data/official/strategy_paths_templates.json",
+      "bytes": 3171,
+      "sha256": "7e3dd21d46b6ee82b5ce0057de52806ee1a2b1878eaeae28469a614cb651b8ee"
+    },
+    {
+      "path": "data/official/README_FA.md",
+      "bytes": 4742,
+      "sha256": "e268740c4a35df376a7521a97ed118502279ffadda01da6effd65609f170a679"
+    }
+  ]
+}

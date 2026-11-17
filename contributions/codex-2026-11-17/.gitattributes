@@ -1,0 +1,2 @@
+# Preserve original dataset bytes and BOM across platforms.
+data/official/** -text

@@ -10,8 +10,8 @@ const SCHEMA = `
 CREATE TABLE IF NOT EXISTS projects (id TEXT PRIMARY KEY, org TEXT, problem TEXT, track TEXT, kind TEXT, created TEXT, criteria TEXT);
 CREATE TABLE IF NOT EXISTS briefs (id TEXT PRIMARY KEY, project_id TEXT, version INTEGER, created TEXT, data TEXT);
 CREATE TABLE IF NOT EXISTS evidence (id TEXT PRIMARY KEY, project_id TEXT, label TEXT, name TEXT, type TEXT, kind TEXT, source TEXT, date TEXT, status TEXT, synthetic INTEGER, text TEXT, data TEXT, created TEXT);
-CREATE TABLE IF NOT EXISTS findings (id TEXT PRIMARY KEY, project_id TEXT, run_id TEXT, data TEXT);
-CREATE TABLE IF NOT EXISTS options (id TEXT PRIMARY KEY, project_id TEXT, run_id TEXT, data TEXT);
+CREATE TABLE IF NOT EXISTS findings (id TEXT, project_id TEXT, run_id TEXT, data TEXT, PRIMARY KEY(project_id, id));
+CREATE TABLE IF NOT EXISTS options (id TEXT, project_id TEXT, run_id TEXT, data TEXT, PRIMARY KEY(project_id, id));
 CREATE TABLE IF NOT EXISTS resolutions (project_id TEXT, key TEXT, data TEXT, PRIMARY KEY(project_id,key));
 CREATE TABLE IF NOT EXISTS decisions (id TEXT PRIMARY KEY, project_id TEXT, t TEXT, data TEXT);
 CREATE TABLE IF NOT EXISTS outputs (id TEXT PRIMARY KEY, project_id TEXT, key TEXT, version INTEGER, status TEXT, data TEXT, created TEXT);
@@ -34,6 +34,14 @@ function open(file) {
   if (file !== ':memory:') fs.mkdirSync(path.dirname(file), { recursive: true });
   const db = new DatabaseSync(file);
   db.exec('PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON;');
+  // migration: findings and options were once keyed by id alone, so two projects
+  // could not both have an "f1". Rebuild them keyed by (project, id).
+  for (const t of ['findings', 'options']) {
+    const cols = db.prepare(`PRAGMA table_info(${t})`).all();
+    if (cols.length && cols.find((c) => c.name === 'id').pk === 1 && !cols.find((c) => c.name === 'project_id').pk) {
+      db.exec(`ALTER TABLE ${t} RENAME TO ${t}_old; CREATE TABLE ${t} (id TEXT, project_id TEXT, run_id TEXT, data TEXT, PRIMARY KEY(project_id, id)); INSERT INTO ${t} SELECT id, project_id, run_id, data FROM ${t}_old; DROP TABLE ${t}_old;`);
+    }
+  }
   db.exec(SCHEMA);
   const q = (sql) => db.prepare(sql);
   const J = (row) => row ? ({ ...row, ...JSON.parse(row.data || '{}') }) : null;   // spread: the json is the record

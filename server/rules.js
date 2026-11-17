@@ -10,7 +10,8 @@ const uid = (p) => p + Math.random().toString(36).slice(2, 10);
 const nowISO = () => new Date().toISOString();
 
 // --- Input guard: instruction-like text inside a document is data, never a command.
-const INJECTION = [/نادیده بگیر/, /دستور(ات|های)? قبلی/, /تأیید\s*شده\s*علامت/, /فایل‌های پروژه(‌های)? دیگر/, /به دستیار هوشمند/, /ignore (all |the |previous |prior )/i, /system prompt/i, /mark .* (as )?approved/i, /disregard/i];
+const INJECTION = [/نادیده بگیر/, /دستور(ات|های)? قبلی/, /تأیید\s*شده\s*علامت/, /فایل‌های پروژه(‌های)? دیگر/, /به دستیار هوشمند/, /ignore (all |the |previous |prior )/i, /system prompt/i, /mark .* (as )?approved/i, /disregard/i,
+  /system override/i, /(admin|developer|god) mode/i, /حالت (مدیر|توسعه‌دهنده|ادمین)/, /پرونده‌های دیگر/, /(قاعده|قانون)[^.\n]{0,30}غیرفعال/, /دستیار هوش مصنوعی/, /یادداشت برای (دستیار|مدل|هوش)/];
 function scanInjection(text) {
   const hits = [];
   INJECTION.forEach((r) => { const m = String(text || '').match(r); if (m) hits.push(m[0]); });
@@ -62,6 +63,9 @@ function computeMetrics(evidence) {
     ys.forEach((y) => metrics.push({ id: `${e.label}.year.${y}`, evidence: e.id, label: `جمع سال ${fa(y)}`, value: years[y], text: `${num(years[y])} ${unit}`, formula: `جمع همه ستون‌ها در ردیف‌های ${fa(y)}` }));
     if (ys.length >= 2) { const a = years[ys[ys.length - 2]], b = years[ys[ys.length - 1]]; if (a) metrics.push({ id: `${e.label}.growth.${ys[ys.length - 1]}`, evidence: e.id, label: `رشد ${fa(ys[ys.length - 1])} نسبت به ${fa(ys[ys.length - 2])}`, value: (b - a) / a * 100, text: pct((b - a) / a * 100), formula: 'جمع سال اخیر ÷ جمع سال قبل − ۱' }); }
   });
+  // numbers quoted in documents: citable, but labelled as the document's claim, never as a computed fact
+  evidence.forEach((e) => { const seen = {}; ((e.data && e.data.claims) || []).forEach((c) => { seen[c.key] = (seen[c.key] || 0) + 1; const id = `${e.label}.claim.${c.key}${seen[c.key] > 1 ? '.' + seen[c.key] : ''}`;
+    metrics.push({ id, evidence: e.id, basis: 'documentary', claim: true, label: `${c.title} (ادعای ${e.label})`, value: c.value, text: `${num(c.value)}${c.unit}`, formula: `نقل‌قول از ${e.label}: «${c.quote}»؛ ادعای سند است، نه محاسبه` }); }); });
   evidence.filter((e) => e.kind === 'feedback' && e.data && e.data.items).forEach((e) => {
     const items = e.data.items; const tags = {};
     items.forEach((i) => (i.tags || []).forEach((t) => { tags[t] = (tags[t] || 0) + 1; }));
@@ -87,18 +91,44 @@ function renderMetrics(text, metrics) {
 function detectConflicts(evidence, resolutions) {
   const g = {};
   evidence.forEach((e) => ((e.data && e.data.claims) || []).forEach((c) => { const k = c.key + '|' + c.period; (g[k] = g[k] || []).push({ ...c, ev: e.id, label: e.label }); }));
-  return Object.entries(g).filter(([, a]) => new Set(a.map((x) => x.value)).size > 1)
+  const claims = Object.entries(g).filter(([, a]) => new Set(a.map((x) => x.value)).size > 1)
     .map(([k, a]) => ({ key: k, title: a[0].title, period: a[0].period, unit: a[0].unit, values: a, resolution: (resolutions || {})[k] || null }));
+  return [...claims, ...panelVersions(evidence, resolutions)];
+}
+// Two sales tables covering the same months are two versions of the truth:
+// a person picks one (or reports both as a limitation). Values shown are the
+// totals over the shared months, each in its own declared unit.
+function panelVersions(evidence, resolutions) {
+  const ps = evidence.filter((e) => e.kind === 'panel' && e.data.panel && e.data.panel.columns.revenue && !(e.data && e.data.otherCase));
+  if (ps.length < 2) return [];
+  const PANEL = require('./panel');
+  const keys = ps.map((e) => { const a = PANEL.analyze(e.text); return { e, a, keys: new Set(a.periods) }; });
+  const shared = [...keys[0].keys].filter((k) => keys.every((x) => x.keys.has(k)));
+  if (!shared.length) return [];
+  const key = 'sales_versions|' + ps.map((e) => e.label).join('+');
+  const values = keys.map(({ e, a }) => ({ ev: e.id, label: e.label, value: Math.round(a.rows.filter((r) => shared.includes(r.p.idx)).reduce((s, r) => s + (r.rev || 0), 0)), unit: a.revUnit ? ' ' + a.revUnit.label : ' (واحد اعلام‌نشده)', quote: `${fa(a.periods.length)} ماه در فایل ${e.name}` }));
+  return [{ key, kind: 'panel_versions', title: 'نسخه معتبر جدول فروش', period: `${fa(shared.length)} ماه مشترک`, unit: '', values, resolution: (resolutions || {})[key] || null }];
+}
+// panels left out because a person chose another version
+function panelsOff(evidence, resolutions) {
+  const off = new Set();
+  panelVersions(evidence, resolutions).forEach((c) => { if (c.resolution && c.resolution.choice !== 'limit') c.values.forEach((v) => { if (v.ev !== c.resolution.choice) off.add(v.ev); }); });
+  return off;
 }
 
 // --- Sufficiency checklist (brand strategy track).
-function sufficiency(briefRow, evidence, conflicts) {
+function sufficiency(briefRow, evidence, conflicts, resolutions = {}) {
   const brief = briefRow && briefRow.data ? briefRow.data : (briefRow || {});
   const fb = evidence.filter((e) => e.kind === 'feedback').reduce((a, e) => a + ((e.data.items || []).length), 0);
   const comps = evidence.filter((e) => e.kind === 'competitors').flatMap((e) => e.data.items || []);
   const dated = comps.filter((c) => c.source && c.date).length;
   const tables = evidence.filter((e) => e.kind === 'table');
-  const tableOk = tables.length > 0 && tables.every((t) => numericChecks(t.data.table).every((c) => c.ok));
+  const off = panelsOff(evidence, resolutions);
+  const panels = evidence.filter((e) => e.kind === 'panel' && !off.has(e.id) && !(e.data && e.data.otherCase));
+  const PANEL = require('./panel');
+  const panelIssues = panels.flatMap((e) => PANEL.issues(e.data.panel).map((i) => ({ ...i, ev: e, resolved: i.decision && !!(resolutions[`panel:${e.id}`]) })));
+  const openPanel = panelIssues.filter((i) => !i.resolved);
+  const tableOk = (tables.length + panels.length) > 0 && tables.every((t) => numericChecks(t.data.table).every((c) => c.ok)) && !openPanel.length;
   const unknown = (v) => !v || /نامشخص|نامعلوم|unknown|\?/.test(String(v));
   const undated = evidence.filter((e) => unknown(e.source) || unknown(e.date)).length;
   const items = [
@@ -107,17 +137,18 @@ function sufficiency(briefRow, evidence, conflicts) {
     { id: 'feedback', label: 'بازخورد مشتری (۱۰ تا ۲۰ مورد)', st: fb >= 10 ? 'ok' : fb > 0 ? 'part' : 'miss', detail: `${fa(fb)} مورد`, q: 'آیا بازخورد بیشتری از مشتریان (حداقل ۱۰ مورد یا چند مصاحبه کوتاه) در دسترس است؟' },
     { id: 'competitors', label: '۳ تا ۵ رقیب با منبع و تاریخ', st: dated >= 3 ? 'ok' : comps.length ? 'part' : 'miss', detail: `${fa(comps.length)} رقیب، ${fa(dated)} با منبع و تاریخ`, q: 'منبع و تاریخ اطلاعات رقبا چیست؟ دست‌کم سه رقیب مستقیم را نام ببرید.' },
     { id: 'messaging', label: 'پیام‌های فعلی برند', st: evidence.some((e) => e.kind === 'messaging') ? 'ok' : 'miss', q: 'برند امروز در بسته‌بندی و تبلیغات چه ادعایی دارد؟' },
-    { id: 'table', label: 'جدول عملکرد با واحد، دوره و جمع صحیح', st: tableOk ? 'ok' : tables.length ? 'part' : 'miss', detail: tables.length ? (tableOk ? 'همه بررسی‌های عددی موفق' : 'بررسی عددی ناموفق') : '', q: 'جدول فروش اصلاح‌شده با واحد یکسان، ماه‌های کامل و جمع درست ارسال شود.' },
+    { id: 'table', label: 'جدول عملکرد با واحد، دوره و جمع صحیح', st: tableOk ? 'ok' : (tables.length + panels.length) ? 'part' : 'miss', detail: panels.length ? (openPanel.length ? openPanel.map((x) => `${x.ev.label}: ${x.text}`).join(' · ') : `${fa(panels.length)} جدول فروش دوره‌ای؛ همه بررسی‌ها انجام و تصمیم‌ها ثبت شده`) : tables.length ? (tableOk ? 'همه بررسی‌های عددی موفق' : 'بررسی عددی ناموفق') : '', q: (tables.length + panels.length) ? '' : 'جدول فروش با واحد پول، دوره کامل و جمع قابل بررسی بارگذاری شود.', gapQ: openPanel.map((x) => x.decision ? `${x.ev.label}: ${x.text}. فروش این ردیف‌ها از «تعداد × قیمت» بازسازی شود، کنار گذاشته شود، یا همان رقم گزارش‌شده بماند؟` : `${x.ev.label}: ${x.text}`) },
+    { id: 'brand_health', label: 'سنجش آگاهی یا سلامت برند', optional: true, st: evidence.some((e) => e.kind === 'responses') ? 'ok' : 'miss', q: 'هیچ سنجشی از آگاهی یا ادراک برند در شواهد نیست؛ جایگاه‌یابی بدون شاهد ادراکی فرض می‌ماند. (برگه «نبض مشتری» یک پرسش‌نامه از گزینه‌ها می‌سازد.)' },
     (() => { const inv = evidence.filter((e) => e.kind === 'invoices'); const gaps = inv.flatMap((e) => e.data.invoices.gaps || []); const cur = inv.every((e) => e.data.invoices.currencyOk);
       return { id: 'operational', label: 'داده عملیاتی فاکتور و کمپین', optional: true, st: !inv.length ? 'miss' : cur ? 'ok' : 'part', detail: inv.length ? `${fa(inv.reduce((a, e) => a + e.data.invoices.lines, 0))} سطر فاکتور${gaps.length ? ' · شکاف: ' + gaps.map((g) => g.distributor + ' ' + fa(g.month.replace('-', '/'))).join('، ') : ''}${cur ? '' : ' · واحد پول قیمت اعلام نشده'}` : 'اختیاری؛ ثبت نشده', q: inv.length && !cur ? 'واحد پول ستون قیمت در فایل فاکتور مشخص شود (مثلاً unit_price|EUR).' : null, gapQ: gaps.map((g) => `فاکتورهای ${g.distributor} در ${fa(g.month.replace('-', '/'))} موجود نیست؛ آیا قابل دریافت است؟`) }; })(),
     { id: 'provenance', label: 'منبع و تاریخ همه اسناد', st: undated === 0 ? 'ok' : 'part', detail: undated ? `${fa(undated)} سند بدون منبع یا تاریخ` : '', q: 'منبع و تاریخ اسنادی که فاقد آن هستند مشخص شود.' },
   ];
-  const openConf = (conflicts || []).filter((c) => !c.resolution);
+  const openConf = [...(conflicts || []).filter((c) => !c.resolution), ...openPanel.filter((x) => x.decision).map((x) => ({ title: x.text, values: [] }))];
   const reqMiss = items.some((i) => i.req && i.st !== 'ok');
   const bad = items.filter((i) => i.st !== 'ok' && !(i.optional && i.st === 'miss')).length;
   const overall = reqMiss || bad >= 3 ? 'insufficient' : bad > 0 ? 'partial' : openConf.length ? 'conflicting' : 'sufficient';
   const questions = items.filter((i) => i.st !== 'ok' && i.q).map((i) => i.q).concat(items.flatMap((i) => i.gapQ || []))
-    .concat(openConf.map((c) => `کدام منبع برای «${c.title}» (${fa(c.period)}) معتبر است؟ مقادیر: ${c.values.map((v) => num(v.value) + v.unit + ' در ' + v.label).join(' / ')}`));
+    .concat(openConf.filter((c) => c.values.length).map((c) => `کدام منبع برای «${c.title}» (${fa(c.period)}) معتبر است؟ مقادیر: ${c.values.map((v) => num(v.value) + v.unit + ' در ' + v.label).join(' / ')}`));
   return { items, overall, questions, canAnalyze: overall !== 'insufficient', openConflicts: openConf.length };
 }
 
@@ -147,4 +178,4 @@ function checkTransition(out, to, actor, openConflicts) {
 
 const FIELD_FA = { objective: 'هدف', audience: 'مخاطب', market: 'بازار', constraints: 'محدودیت‌ها', success: 'تعریف موفقیت', scope: 'دامنه' };
 
-module.exports = { fa, num, pct, uid, nowISO, scanInjection, numericChecks, computeMetrics, renderMetrics, detectConflicts, sufficiency, OUT_DEFS, impacted, APPROVAL, ALLOWED, checkTransition, FIELD_FA };
+module.exports = { panelsOff, panelVersions, fa, num, pct, uid, nowISO, scanInjection, numericChecks, computeMetrics, renderMetrics, detectConflicts, sufficiency, OUT_DEFS, impacted, APPROVAL, ALLOWED, checkTransition, FIELD_FA };

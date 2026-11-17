@@ -85,6 +85,18 @@ Every run records five steps (inputs → query → structure check → effect �
 5. **Confirm:** a person reviews the mapping, values and a converted preview. Missing required columns or an unknown currency block the import.
 6. **Convert and store:** the result is the canonical CSV, ingested through the normal path. The evidence keeps the original file's fingerprint and the mapping used. The column layout is saved as a profile for that source system; profiles hold no data.
 
+## Periodic sales tables (server/panel.js)
+
+Finance exports usually come in long form: one row per month × product × channel. The module finds the period column (values like `1403-08` or `2025-11`, Jalali if the year is below 1700), units, revenue, realized and list price by header words in English or Persian, and treats every other text column as a dimension and every other numeric column as an indicator. Money units come from header tokens (`revenue_million_toman`, `net_sales_thousand_eur`, `فروش_خالص_میلیون_ریال`); a price index has no currency and stays an indicator. Rules:
+
+- revenue without a money unit supports no money claim;
+- revenue is checked against units × realized price per row (1 % tolerance; rounding in practice is below 0.3 %). Rows outside are listed with the factor they are off by; a person chooses recompute, exclude or keep, recorded in the audit. Until then no money metric is built;
+- months missing inside the range are gaps; a window that crosses a gap is not computed;
+- two sales tables covering the same months are a conflict: a person picks the valid version;
+- metrics: first half vs first half a year earlier, calendar years, last 12 vs prior 12 months, last month vs a year earlier, the same by dimension value, revenue share by dimension, and indicators (weighted by units) at the first month, 12 months before the last, and the last.
+
+Documents also carry their own provenance: a header table with ID, source and date, and a case code. The ID becomes the evidence label; a document whose case code differs from the project's is flagged and not read. Numbers quoted in documents become citable metrics labelled as the document's claim (`A07.claim.category_inflation`), never as computed facts.
+
 ## Customer pulse (server/pulse.js)
 
 - **Instrument.** Built from the stored options and findings, with no model call: each option's positioning statement is rated 1–5 on appeal, believability, distinctiveness and purchase intent; each open hypothesis becomes one agreement item; a screening column records where the person usually buys; option order rotates per respondent. Hypothesis items are worded for respondents (recorded with the case, editable by a person, every edit audited). An interview guide asks the same questions in conversation.

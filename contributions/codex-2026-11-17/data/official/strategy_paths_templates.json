@@ -1,0 +1,111 @@
+{
+  "note_fa": "قالب ورودی/خروجی پنج مسیر. در نسخه بوتکمپ مسیر «استراتژی برند» کامل اجرا می‌شود و بقیه نمایشی‌اند (وضعیت نمایشی باید در رابط دیده شود).",
+  "handoff_fields": [
+    "goal",
+    "requirements",
+    "constraints",
+    "evidence",
+    "assumptions",
+    "open_questions",
+    "approved_version"
+  ],
+  "paths": [
+    {
+      "id": "business_strategy",
+      "name_fa": "استراتژی کسب‌وکار",
+      "bootcamp_status": "demo",
+      "required_inputs": [
+        "company_brief",
+        "goals_and_success_definition",
+        "performance_data",
+        "market_context",
+        "capabilities_and_constraints"
+      ],
+      "outputs": [
+        "problem_diagnosis",
+        "growth_options",
+        "strategic_priorities",
+        "evidence_and_limits"
+      ]
+    },
+    {
+      "id": "brand_strategy",
+      "name_fa": "استراتژی برند",
+      "bootcamp_status": "full",
+      "required_inputs": [
+        "company_brief",
+        "goals_and_success_definition",
+        "target_audience_definition",
+        "customer_evidence",
+        "competitor_information",
+        "current_brand_documents",
+        "performance_data",
+        "pricing_data",
+        "brand_health_or_awareness_measure",
+        "constraints_and_budget"
+      ],
+      "outputs": [
+        "diagnosis (facts / assumptions / insights separated)",
+        "positioning_options (≥2 distinct, with evidence, risks, data needed)",
+        "evaluation_criteria_and_user_decision",
+        "positioning_statement",
+        "value_proposition",
+        "brand_architecture",
+        "brand_principles",
+        "proof_points",
+        "kpis",
+        "assumptions",
+        "open_questions",
+        "derived_communications_brief",
+        "derived_design_brief"
+      ]
+    },
+    {
+      "id": "integrated_communications",
+      "name_fa": "استراتژی ارتباطات یکپارچه",
+      "bootcamp_status": "demo",
+      "required_inputs": [
+        "approved_brand_strategy",
+        "audience_behaviour",
+        "touchpoints_inventory"
+      ],
+      "outputs": [
+        "communication_objective",
+        "message_architecture",
+        "channel_roles",
+        "measurement_principles"
+      ]
+    },
+    {
+      "id": "product_development",
+      "name_fa": "استراتژی توسعه محصول",
+      "bootcamp_status": "demo",
+      "required_inputs": [
+        "customer_needs",
+        "product_portfolio",
+        "constraints"
+      ],
+      "outputs": [
+        "opportunity_areas",
+        "concepts",
+        "development_priorities",
+        "handoff_to_specialist (BOM/formula out of scope)"
+      ]
+    },
+    {
+      "id": "visual_identity",
+      "name_fa": "راهبرد هویت بصری",
+      "bootcamp_status": "demo",
+      "required_inputs": [
+        "approved_brand_strategy",
+        "brand_personality",
+        "current_visual_assets",
+        "usage_contexts"
+      ],
+      "outputs": [
+        "visual_principles",
+        "design_brief_for_specialist (final logo out of scope)"
+      ]
+    }
+  ]
+}

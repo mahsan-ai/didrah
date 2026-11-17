@@ -77,6 +77,17 @@ Plus 10 rule unit tests (`tests/rules.test.js`) and a browser walk-through (`npm
 | X-18 | Experiment design and lock | Same seed gives the same groups, another seed different ones; P2 and its after-period leave the baseline; the northern distributor's missing month counts as missing data; registration needs a name; after it, edits (403) and re-registration (409) are refused; no result before data |
 | X-19 | Experiment read-out | Positive lift with an interval inside (+5 %, +40 %) against a planted +18 %; an independent pooled recomputation from the raw invoice files agrees within 8 points; a placebo test started in April 2024 does not come back positive; the result appears in the decision report |
 
+### Official-case scenarios
+
+| ID | Scenario | Pass condition |
+| --- | --- | --- |
+| X-20 | Case A sales data | Document ID, source and date come from each document's header; only A09 is flagged; the 15 inconsistent online rows (×1000, 1405-01 to 1405-03) are found; no money metric exists before a person decides; after «recompute» the first-half revenue growth equals an independent recomputation from the raw CSV; all 14 findings pass verification; a second project analysed in the same database keeps its own findings |
+| X-21 | Case A, CR-A1 | Applying CR-A1 before a decision is refused (409); after the decision and approval, brief version 2 has the new audience, the four dependent outputs need review and the approved plan does not; the reason starts with CR-A1 |
+| X-22 | Case B | Insufficient, with questions on audience, the missing currency, the missing months and the two sales versions; B03 flagged; analysis refused; a case-A document uploaded into B is flagged by its case code and not read; neither case's codename appears in the other |
+| X-23 | Unseen case | A new project with English header tables, Gregorian months and `net_sales_thousand_eur`: provenance read from the header, unit «هزار یورو», one missing month and one ×1000 row found; no 12-month growth across the gap; no money metric before a decision |
+
+A bug found while adding the official cases: findings and options were keyed by ID alone, so analysing a second project in the same database failed on `f1`. They are now keyed by (project, ID), existing databases are migrated on open, and X-20 covers it.
+
 ### What these tests do and do not prove
 
 - They prove the **rules, verification and workflow** behave as required, through the same HTTP API the UI uses.

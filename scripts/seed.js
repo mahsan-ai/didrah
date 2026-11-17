@@ -12,7 +12,19 @@ const { handle } = require('../server/routes');
 const ROOT = path.join(__dirname, '..');
 const DB = process.env.DIDRAH_DB || path.join(ROOT, 'data', 'didrah.sqlite');
 
+// The official course package (Avaye Dasht, Pakan) is kept byte-for-byte in
+// contributions/codex-2026-11-17/data/official/. Its documents carry their own
+// ID, source and date, so they are uploaded with no source or date from here:
+// the app reads them from each document's header table.
+const OFFICIAL = 'contributions/codex-2026-11-17/data/official';
+const A_DOCS = ['A01_company_brief', 'A02_brand_book_current', 'A03_product_catalog', 'A04_marketing_plan_1404', 'A05_management_report', 'A06_quality_lab_summary', 'A07_market_context', 'A08_competitors', 'A09_agency_proposal', 'A10_customer_interviews', 'A11_sales_data_dictionary', 'A12_other_paths_inputs'].map((f) => [`docs/${f}.md`, '', '']);
 const CASES = [
+  { org: 'آوای دشت', problem: 'برند فروش دارد ولی تمایز آن روشن نیست؛ مشتری دلیل روشنی برای انتخاب ما ندارد', track: 'brand', kind: 'پرونده رسمی A · عادی', root: `${OFFICIAL}/case_A_avaye_dasht`, official: true,
+    brief: { objective: 'تعریف جایگاه متمایز برند صبحانه شیرین؛ ظرف ۱۲ ماه بازگشت خرید مجدد آنلاین و فروش کمی گران‌تر از میانگین دسته بدون تخفیف سنگین', audience: 'خانواده‌های جوان دارای فرزند', market: 'صبحانه شیرین بسته‌بندی‌شده (عسل، مربا، ارده، کره بادام‌زمینی) در شهرهای بزرگ', constraints: 'بودجه بازاریابی نیمه دوم ۱۴۰۵: ۱۸ میلیارد تومان؛ بدون خط تولید یا کارخانه تازه در ۱۲ ماه؛ کانال سنتی (بقالی‌ها) نباید از دست برود', success: 'خرید مجدد آنلاین ۳۵٪؛ شاخص قیمت نسبت به میانگین دسته ۱٫۰۵', scope: 'استراتژی برند (جایگاه‌یابی، ارزش پیشنهادی، معماری، اصول) و بریف ارتباطات و طراحی از نسخه تأییدشده' },
+    files: [...A_DOCS, ['data/sales_monthly.csv', 'واحد مالی (تعریف ستون‌ها در A11)', '۱۴۰۵/۰۸/۰۱'], ['data/customer_feedback.csv', 'مرکز تماس و فروشگاه آنلاین', '۱۴۰۵/۰۷/۲۲']] },
+  { org: 'پاکان', problem: 'می‌خواهیم جایگاه برند را بازتعریف کنیم تا برای جوانان جذاب شویم', track: 'brand', kind: 'پرونده رسمی B · مسئله‌دار', root: `${OFFICIAL}/case_B_pakan`, official: true,
+    brief: { objective: 'بازتعریف جایگاه برند و دو برابر کردن سهم بازار در یک سال', audience: '', market: 'مایع ظرفشویی و شوینده خانگی', constraints: 'بودجه مشخص نیست', success: 'دو برابر شدن سهم بازار', scope: 'استراتژی برند' },
+    files: [['docs/B01_company_brief.md', '', ''], ['docs/B02_brand_notes.md', '', ''], ['docs/B03_sales_notes.md', '', ''], ['data/sales_v1.csv', 'واحد فروش', '۱۴۰۵/۰۸/۰۱'], ['data/sales_v2.csv', 'واحد مالی', '۱۴۰۵/۰۸/۰۱'], ['data/customer_feedback.csv', 'نامشخص', '۱۴۰۵/۰۷/۱۱']] },
   { org: 'گلاب سپیده', problem: 'فروش داریم اما تمایز روشنی از رقبا نداریم', track: 'brand', kind: 'مورد عادی', dir: 'sepideh',
     brief: { objective: 'تعریف جایگاه متمایز برند در بازار عرقیات گیاهی تا پایان سال ۲۰۲۷', audience: 'زنان ۲۸ تا ۴۵ ساله شهری که از سوپرمارکت و فروشگاه آنلاین خرید می‌کنند', market: 'گلاب و عرقیات گیاهی بسته‌بندی، کانال فروشگاه مدرن و آنلاین', constraints: 'بدون تغییر فرمول محصول؛ بودجه ارتباطات محدود؛ افق ۶ ماه', success: 'تأیید جایگاه‌یابی توسط مدیرعامل و تحویل بریف ارتباطات و طراحی به تیم‌های تخصصی', scope: 'راهبرد برند؛ بدون طراحی نهایی لوگو و برنامه رسانه' },
     files: [['01-brief-ceo.txt', 'مدیرعامل گلاب سپیده', '۲۰۲۶/۰۷/۱۰'], ['02-catalog-2025.txt', 'واحد فروش', '۲۰۲۵/۰۱/۱۵'], ['03-current-messaging.txt', 'واحد بازاریابی', '۲۰۲۶/۰۵/۰۲'], ['04-customer-feedback.csv', 'نظرسنجی فروشگاه آنلاین و تماس تلفنی', '۲۰۲۶/۰۶/۲۰'], ['05-competitors.txt', 'تیم راهبرد', '۲۰۲۶/۰۶/۰۱'], ['06-sales-24m.csv', 'سیستم حسابداری', '۲۰۲۵/۰۱/۰۵'], ['07-last-year-plan.txt', 'واحد بازاریابی', '۲۰۲۵/۰۲/۰۱'], ['08-distributor-note.txt', 'شرکت پخش (ایمیل)', '۲۰۲۶/۰۶/۲۸'], ['09-invoices.csv', 'سامانه فروش و توزیع (خروجی فاکتور)', '۲۰۲۵/۰۱/۱۰'], ['10-campaigns.csv', 'واحد بازاریابی', '۲۰۲۵/۰۱/۱۰']] },
@@ -27,8 +39,8 @@ async function seed(db, log = console.log) {
     const b = await handle(db, 'POST', '/api/projects', { org: c.org, problem: c.problem, track: c.track, kind: c.kind, brief: c.brief, who: 'سیستم' });
     log(`پروژه ${c.org} (${b.project.id})`);
     for (const [name, source, date] of c.files) {
-      const buf = fs.readFileSync(path.join(ROOT, 'data', 'cases', c.dir, name));
-      const r = await handle(db, 'POST', `/api/projects/${b.project.id}/evidence`, { name, source, date, synthetic: true, content_base64: buf.toString('base64'), who: 'سیستم' });
+      const buf = fs.readFileSync(c.root ? path.join(ROOT, c.root, name) : path.join(ROOT, 'data', 'cases', c.dir, name));
+      const r = await handle(db, 'POST', `/api/projects/${b.project.id}/evidence`, { name: path.basename(name), source, date, synthetic: true, content_base64: buf.toString('base64'), who: 'سیستم' });
       log(`  ${r.evidence.label} ${name} → ${r.evidence.kind} / ${r.evidence.status}`);
     }
   }

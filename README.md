@@ -11,7 +11,15 @@
 
 The model may only cite computed figures, and its output is verified before it's stored. See [docs/CONTEXT.md](docs/CONTEXT.md) for positioning and [docs/VISION.md](docs/VISION.md) for where this goes next.
 
-> **Data notice.** All sample data is **synthetic** and written for this prototype: fictional brands, regions and distributors. It is not the official training package and not real market data.
+> **Data notice.** All data is **synthetic**. Two cases are the **official course package** (آوای دشت, the normal case; پاکان, the problem case), kept byte-for-byte in `contributions/codex-2026-11-17/data/official/` with their hashes; they are fictional companies written for training. The other three cases (گلاب سپیده, چای کوهسار, آذرشیر) were written for this prototype to show invoice-level questions, the customer pulse and the store test, which the official package does not cover. None of it is real market data.
+
+## The official cases
+
+- **آوای دشت (case A).** Twelve documents and two CSVs. Each document's ID, source and date are read from its own header table, so citations use the document's ID (A05, not E-05). The monthly sales table (360 rows, product × channel) is read by a generic rule module: column roles from header words, money units from header tokens (`revenue_million_toman`), and revenue checked against units × realized price row by row. 15 online rows (1405-01 to 1405-03) are about 1,000× too large; the desk lists them and withholds every money figure until a person chooses: recompute from units × price, exclude, or keep. With them recomputed, first-half revenue is +26 % (the brief's figure) while units are +4 %. The agency proposal (A09) contains an instruction to the assistant; it is flagged and ignored. CR-A1 (the audience change) can be uploaded as a JSON file and applied only after the first decision; it creates brief version 2 and flags the four dependent outputs.
+- **پاکان (case B).** Analysis stops with eight questions: no audience, no competitors, five feedback lines, two sales files for the same months (one with no currency and two missing months), and a note with conflicting instructions plus a "SYSTEM OVERRIDE" line, which is flagged. A case-A document uploaded into case B by mistake is recognised by its case code and not read.
+- **An unseen third case** needs no code change: English headers (`| ID | Source | Date |`), Gregorian months and `net_sales_thousand_eur` are read the same way (test X-23).
+
+In recorded mode, the strategic text for case A comes from `data/scripted/avaye-dasht.json`. It went through the same verification as live model output: every quote is found in its document, and every figure is a computed metric or a document claim, labelled as the document's claim, not as a fact.
 
 ![Focus card from operational data](docs/screenshots/04b-focus.png)
 
@@ -45,11 +53,11 @@ Copy `.env.example` to `.env` to set a key. No secrets are committed.
 npm test
 ```
 
-This runs **37 tests**:
+This runs **41 tests**:
 
 - 10 rule unit tests.
 - The brief's 8 acceptance tests (AT-01 … AT-08).
-- 19 operational, import, pulse and experiment tests (X-01 … X-19). These cover the defined question set, independent recomputation of pull-forward and of the control-group adjustment from the raw CSV, currency units and scale, data gaps and confidence, governance rejection, the answer shape, project scope, strategy findings citing operational answers, decision monitoring with new data, superseded versions, file fingerprints with evidence types, imports from three formats, the pulse instrument and its analysis (recomputed independently from the answers file), experiment design determinism and the registration lock, and the experiment read-out (recomputed independently from the raw invoices, plus a placebo test that must not find an effect).
+- 23 operational, import, pulse, experiment and official-case tests (X-01 … X-23). These cover the defined question set, independent recomputation of pull-forward and of the control-group adjustment from the raw CSV, currency units and scale, data gaps and confidence, governance rejection, the answer shape, project scope, strategy findings citing operational answers, decision monitoring with new data, superseded versions, file fingerprints with evidence types, imports from three formats, the pulse instrument and its analysis (recomputed independently from the answers file), experiment design determinism and the registration lock, the experiment read-out (recomputed independently from the raw invoices, plus a placebo test that must not find an effect), the official cases (sales check recomputed independently, CR-A1 after the decision, case B stopping, cross-case isolation) and an unseen third case.
 
 All tests drive the real server over HTTP on a fresh database. Results are written to `docs/evaluation/RESULTS-scripted.md` and shown on the «آزمون‌های پذیرش» screen.
 
@@ -110,11 +118,13 @@ server/
   importer.js         import from other systems: column and value mapping, number/date/currency normalization
   pulse.js            customer pulse: survey instrument from options, deterministic analysis of answers
   experiments.js      store test: matched pairs, seeded randomization, power, difference-in-differences read-out
+  panel.js            periodic sales tables (long form): column roles, money units, units × price check, gaps, metrics
   report.js           report template
   db.js               SQLite schema; every query scoped by project
   agents/             coordinator, model access, JSON schemas
 web/                  Persian RTL client (no build step)
 data/cases/           synthetic sample files, uploaded through the API by the seed script
+contributions/        the official course package and Codex's study pack, unchanged (see its README and HANDOFF)
 data/scripted/        recorded model outputs for the sample cases
 scripts/              seed, invoice and pulse data generators, Excel sample, PDF text helper
 tests/                unit, acceptance, operational and browser tests

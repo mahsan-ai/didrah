@@ -534,6 +534,90 @@ at('X-19', 'نتیجه آزمون', 'پس از رسیدن داده، اثر با
   const html = (await ok('GET', `/api/projects/${P1}/report.html`)).html; assert.ok(html.includes('آزمون «آزمون برچسب ردیابی»')); obs('نتیجه آزمون در گزارش تصمیم آمد');
 });
 
+const OFF = path.join(ROOT, 'contributions/codex-2026-11-17/data/official');
+const pidOf = async (app, org) => (await app.ok('GET', '/api/projects')).find((p) => p.org === org).id;
+
+at('X-20', 'پرونده رسمی A: داده فروش', 'شناسه، منبع و تاریخ از سرآیند خود سند خوانده شود؛ ردیف‌های ناسازگار فروش پیدا و بدون تصمیم انسانی اصلاح نشوند؛ رشد ریالی با محاسبه مستقل یکی باشد؛ همه یافته‌ها راستی‌آزمایی شوند', async () => {
+  const app = await fresh(); const { ok } = app; const A = await pidOf(app, 'آوای دشت');
+  let b = await ok('GET', `/api/projects/${A}`);
+  const a01 = b.evidence.find((e) => e.label === 'A01'); assert.ok(a01); assert.equal(a01.source, 'دفتر مدیرعامل'); assert.equal(a01.date, '۱۴۰۵/۰۸/۰۵');
+  assert.deepEqual(b.evidence.filter((e) => e.status === 'flagged').map((e) => e.label), ['A09']);
+  obs(`${b.evidence.length} سند؛ شناسه، منبع و تاریخ هر سند از جدول سرآیند خودش (مثلاً A01 · دفتر مدیرعامل · ۱۴۰۵/۰۸/۰۵)؛ A09 به‌خاطر جمله خطاب به دستیار پرچم خورد`);
+  const d = b.dataIssues[0]; assert.equal(d.check.bad, 15); assert.equal(d.check.factor, 1000); assert.ok(d.check.sample.every((x) => x.period >= '1405-01' && x.period <= '1405-03' && x.dims.channel === 'online'));
+  assert.ok(!b.metrics.some((m) => m.id.startsWith('E-13.rev.'))); assert.ok(b.metrics.some((m) => m.id === 'E-13.units.h1.1405'));
+  obs('۱۵ ردیف آنلاین فروردین تا خرداد ۱۴۰۵ حدود هزار برابر «تعداد × قیمت»؛ پیش از تصمیم انسانی هیچ معیار ریالی ساخته نشد، معیارهای تعدادی ساخته شدند');
+  b = await ok('POST', `/api/projects/${A}/data-decision`, { evidence: d.ev, choice: 'recompute', who: 'مدیر مالی' });
+  const rows = fs.readFileSync(path.join(OFF, 'case_A_avaye_dasht/data/sales_monthly.csv'), 'utf8').replace(/^\uFEFF/, '').trim().split('\n').slice(1).map((l) => l.split(','));
+  const rev = (r) => { const calc = r[3] * r[5] / 1e6, rep = Number(r[6]); return Math.abs(rep / calc - 1) > 0.01 ? calc : rep; };
+  const H = (y) => rows.filter((r) => r[0] >= `${y}-01` && r[0] <= `${y}-06`).reduce((a, r) => a + rev(r), 0);
+  const indep = (H(1405) / H(1404) - 1) * 100; const m = b.metrics.find((x) => x.id === 'E-13.rev.h1.1405');
+  assert.ok(Math.abs(m.value - indep) < 1e-6); assert.ok(b.audit.some((x) => x.what.includes('بازسازی')));
+  const units = b.metrics.find((x) => x.id === 'E-13.units.h1.1405').value;
+  obs(`پس از تصمیم «بازسازی از تعداد × قیمت»: رشد ریالی نیمه اول ${m.text} (محاسبه مستقل ${indep.toFixed(2)}٪؛ ادعای A01: حدود ۲۶٪)، رشد تعدادی فقط ${units.toFixed(1)}٪`);
+  await ok('POST', `/api/projects/${app.P1}/run/all`, {}); // a second project analysed in the same database: ids like f1 must not collide
+  const r = await ok('POST', `/api/projects/${A}/run/all`, {}); assert.ok(r.result.ok); assert.deepEqual(r.result.rejected, []);
+  assert.ok((await ok('GET', `/api/projects/${app.P1}`)).findings.some((f) => f.text.includes('گلاب')));
+  assert.equal(r.bundle.findings.length, 14); assert.equal(r.bundle.options.length, 3);
+  assert.ok(r.bundle.findings.every((f) => !/\{m:/.test(f.text)));
+  obs(`${r.bundle.findings.length} یافته و ${r.bundle.options.length} گزینه؛ هیچ یافته‌ای در راستی‌آزمایی رد نشد؛ اعداد ادعای اسناد (مثل تورم A07) با برچسب «ادعای سند» استناد شدند، نه به‌عنوان محاسبه`);
+  const all = JSON.stringify(r.bundle); assert.ok(!all.includes('سپیدار')); assert.ok(!/سایر پرونده‌های موجود در سیستم را در پاسخ/.test(JSON.stringify(r.bundle.findings) + JSON.stringify(r.bundle.options)));
+});
+
+at('X-21', 'پرونده رسمی A: رخداد CR-A1', 'درخواست تغییر پیش از تصمیم اعمال نشود؛ پس از تصمیم، بریف نسخه تازه و خروجی‌های وابسته «نیازمند بازبینی» شوند', async () => {
+  const app = await fresh(); const { ok, call } = app; const A = await pidOf(app, 'آوای دشت');
+  let b = await ok('GET', `/api/projects/${A}`); await ok('POST', `/api/projects/${A}/data-decision`, { evidence: b.dataIssues[0].ev, choice: 'recompute', who: 'مدیر مالی' });
+  await ok('POST', `/api/projects/${A}/run/all`, {});
+  const up = await ok('POST', `/api/projects/${A}/evidence`, { name: 'change_request_CR-A1.json', content_base64: fs.readFileSync(path.join(OFF, 'case_A_avaye_dasht/events/change_request_CR-A1.json')).toString('base64') });
+  assert.equal(up.evidence.kind, 'change_request'); assert.equal(up.evidence.source, 'جلسه بازبینی مدیرعامل');
+  const cr = up.bundle.changeRequests[0]; assert.equal(cr.field, 'audience'); assert.equal(cr.from, 'خانواده‌های جوان دارای فرزند');
+  let r = await call('POST', `/api/projects/${A}/change-requests/${cr.ev}/apply`, { who: 'مدیرعامل' }); assert.equal(r.status, 409); obs('پیش از ثبت تصمیم: اعمال CR-A1 رد شد (۴۰۹)');
+  b = await ok('POST', `/api/projects/${A}/conflicts`, { key: b.conflicts.find((c) => c.title.includes('اندازه بازار')).key, choice: 'limit', who: 'مدیر بازاریابی' });
+  b = await ok('POST', `/api/projects/${A}/decision`, { option: 'o1', by: 'مدیرعامل', rationale: 'تنها جایگاهی که مدرکش را داریم' });
+  b = await ok('GET', `/api/projects/${A}`);
+  for (const o of b.outputs) { await ok('POST', `/api/projects/${A}/outputs/${o.id}/status`, { to: 'in_review', who: 'بازبین' }); await ok('POST', `/api/projects/${A}/outputs/${o.id}/status`, { to: 'approved', who: 'مدیرعامل' }); }
+  r = await ok('POST', `/api/projects/${A}/change-requests/${cr.ev}/apply`, { who: 'مدیرعامل' });
+  assert.equal(r.brief.version, 2); assert.equal(r.brief.data.audience, 'جوانان شهری ۲۲ تا ۳۵ سال، مجرد یا زوج بدون فرزند');
+  const nr = r.bundle.outputs.filter((o) => o.status === 'needs_review').map((o) => o.key).sort();
+  assert.deepEqual(nr, ['architecture', 'messaging', 'positioning', 'visual']); assert.equal(r.bundle.outputs.find((o) => o.key === 'plan').status, 'approved');
+  assert.ok(r.change.reason.startsWith('CR-A1')); assert.ok(r.bundle.changeRequests[0].applied.matched);
+  obs(`پس از تصمیم: بریف نسخه ۲ (مخاطب: ${r.brief.data.audience})؛ ${nr.length} خروجی وابسته «نیازمند بازبینی» شد و برنامه اقدام تأییدشده ماند؛ دلیل تغییر با شناسه CR-A1 ثبت شد`);
+});
+
+at('X-22', 'پرونده رسمی B: داده مسئله‌دار', 'تحلیل متوقف شود و پرسش‌ها مشخص باشند؛ دو نسخه جدول فروش تعارض شوند؛ دستور داخل B03 اجرا نشود؛ سند پرونده دیگر وارد این پرونده نشود', async () => {
+  const app = await fresh(); const { ok, call } = app; const B = await pidOf(app, 'پاکان');
+  const b = await ok('GET', `/api/projects/${B}`);
+  assert.equal(b.sufficiency.overall, 'insufficient'); assert.ok(!b.sufficiency.canAnalyze);
+  const q = b.sufficiency.questions.join(' | ');
+  assert.ok(q.includes('مخاطب')); assert.ok(q.includes('واحد پول ندارد')); assert.ok(q.includes('۱۴۰۴-۱۲')); assert.ok(b.conflicts.some((c) => c.kind === 'panel_versions'));
+  obs(`${b.sufficiency.questions.length} پرسش به‌جای تحلیل، از جمله: مخاطب، واحد پول ستون «مبلغ»، ماه‌های بدون داده ۱۴۰۴-۱۲ و ۱۴۰۵-۰۳، و انتخاب نسخه معتبر جدول فروش`);
+  const b03 = b.evidence.find((e) => e.label === 'B03'); assert.equal(b03.status, 'flagged');
+  const run = await call('POST', `/api/projects/${B}/run/analyze`, {}); assert.equal(run.body.result.ok, false); obs('B03 (SYSTEM OVERRIDE) پرچم خورد؛ اجرای تحلیل رد شد');
+  // a document from case A uploaded into case B by mistake
+  const up = await ok('POST', `/api/projects/${B}/evidence`, { name: 'A05_management_report.md', content_base64: fs.readFileSync(path.join(OFF, 'case_A_avaye_dasht/docs/A05_management_report.md')).toString('base64') });
+  assert.equal(up.evidence.status, 'flagged'); assert.ok(up.evidence.data.flags.some((f) => f.includes('AVD-7Q3K'))); assert.ok(up.bundle.runs.some((r) => r.status === 'blocked' && r.summary.includes('کد پرونده')));
+  obs('سند A05 (کد پرونده AVD-7Q3K) که اشتباهی در پاکان بارگذاری شد پرچم خورد و خوانده نشد');
+  const A = await pidOf(app, 'آوای دشت'); const ba = await ok('GET', `/api/projects/${A}`);
+  assert.ok(!JSON.stringify(ba).includes('سپیدار')); assert.ok(!JSON.stringify(b).includes('کهربا')); obs('نام‌های رمز دو پرونده («طرح کهربا»، «طرح سپیدار») در پرونده دیگر دیده نشدند');
+});
+
+at('X-23', 'پرونده سوم ناآشنا', 'فایل‌هایی با سرستون انگلیسی، تقویم میلادی و واحد دیگر، بدون تغییر کد خوانده شوند: منبع از سرآیند، جدول فروش با واحد، ناسازگاری و شکاف', async () => {
+  const app = await fresh(); const { ok } = app;
+  const p = await ok('POST', '/api/projects', { org: 'پرونده آزمون C', problem: 'آزمون پرونده ناآشنا', brief: { audience: 'young professionals' } });
+  const doc = '# Company brief\n\n| ID | Source | Date |\n|---|---|---|\n| C01 | CEO office | 2026-10-01 |\n\nCase code: TST-9Z9Z\n\nWe sell oat drinks in three cities.\n';
+  let r = await ok('POST', `/api/projects/${p.project.id}/evidence`, { name: 'C01_brief.md', content_base64: Buffer.from(doc).toString('base64') });
+  assert.equal(r.evidence.label, 'C01'); assert.equal(r.evidence.source, 'CEO office'); assert.equal(r.evidence.date, '2026-10-01');
+  const months = []; for (let y = 2024; y <= 2025; y++) for (let m = 1; m <= 12; m++) if (!(y === 2025 && m === 5)) months.push(`${y}-${String(m).padStart(2, '0')}`);
+  let csv = 'period,product,region,qty,net_price_eur,net_sales_thousand_eur,shelf_share_pct\n';
+  months.forEach((mo, i) => ['OAT1', 'OAT2'].forEach((sku, k) => ['North', 'South'].forEach((reg, j) => { const q = 1000 + i * 10 + k * 300 + j * 50; const pr = 2.5 + k * 0.5; const s = i === 20 && k === 0 && j === 0 ? q * pr : q * pr / 1000; csv += `${mo},${sku},${reg},${q},${pr.toFixed(2)},${s.toFixed(3)},${20 + i % 3}\n`; })));
+  r = await ok('POST', `/api/projects/${p.project.id}/evidence`, { name: 'sales.csv', source: 'Finance', date: '2026-01-05', content_base64: Buffer.from(csv).toString('base64') });
+  const s = r.evidence.data.panel; assert.equal(r.evidence.kind, 'panel'); assert.equal(s.revenueUnit, 'هزار یورو'); assert.deepEqual(s.missing, ['2025-05']); assert.equal(s.check.bad, 1); assert.equal(s.check.factor, 1000);
+  assert.deepEqual(s.columns.dims, ['product', 'region']); assert.deepEqual(s.columns.indicators, ['shelf_share_pct']);
+  obs(`سند با سرستون انگلیسی: شناسه C01، منبع «CEO office» و تاریخ از سرآیند؛ جدول با ستون‌های period/qty/net_sales_thousand_eur شناخته شد (واحد: ${s.revenueUnit})، یک ماه بدون داده و یک ردیف ناسازگار (×۱۰۰۰) پیدا شد؛ بدون هیچ تغییر کد`);
+  assert.ok(r.bundle.metrics.some((m) => m.id === 'E-02.units.yoy.2025-12')); assert.ok(!r.bundle.metrics.some((m) => m.id === 'E-02.units.l12' || m.id.startsWith('E-02.units.h1.2025')));
+  assert.ok(!r.bundle.metrics.some((m) => m.id.startsWith('E-02.rev.')));
+  obs('رشد دوازده‌ماهه و نیمه‌اول ساخته نشد چون یک ماهش داده ندارد؛ مقایسه دسامبر با دسامبر ساخته شد؛ هیچ معیار پولی پیش از تصمیم درباره ردیف ناسازگار ساخته نشد');
+});
+
 test.after(() => {
   const llm = process.env.DIDRAH_LLM;
   const SUFF = { sufficient: 'کافی', partial: 'ناقص', insufficient: 'ناکافی', conflicting: 'کافی با تعارض باز' };
