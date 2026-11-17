@@ -6,6 +6,7 @@ const llm = require('./agents/llm');
 const report = require('./report');
 const RUNS = require('./runs');
 const crypto = require('node:crypto');
+const IMP = require('./importer');
 
 const TRACKS = require('./tracks');
 
@@ -72,6 +73,27 @@ function generateOutputs(db, pid, actor) {
   return made;
 }
 
+function importPreview(db, pid, name, buf, body) {
+  const ext = (name.split('.').pop() || '').toLowerCase();
+  if (!['csv', 'tsv', 'txt', 'xlsx', 'xlsm'].includes(ext)) return { canonical: false, kind: null, message: 'فایل جدولی نیست' };
+  let table; try { table = IMP.readTable(name, buf); } catch (e) { throw new HttpError(400, 'فایل خوانده نشد: ' + String(e.message).split('\n')[0]); }
+  const canon = ext !== 'xlsx' && ext !== 'xlsm' ? IMP.isCanonical(table.headers) : null;
+  const kind = body.kind || canon || IMP.detectKind(table.headers);
+  const base = { canonical: !!canon, kind, table: { format: table.format, delimiter: table.delimiter, sheet: table.sheet || null, headers: table.headers, rows: table.rows.length, sample: table.rows.slice(0, 5) } };
+  if (!kind || canon) return base;
+  const existing = db.scoped(pid, 'SELECT DISTINCT customer_id, channel, region, distributor FROM invoice_lines WHERE project_id = :pid');
+  const unitRow = db.evidence(pid).find((e) => e.kind === 'invoices');
+  const profile = !body.mapping ? db.profile(IMP.signature(table.headers)) : null;
+  const opts = { ...(profile ? profile.data.opts : {}), ...(body.opts || {}) };
+  if (!opts.qtyUnit && unitRow) opts.qtyUnit = unitRow.data.invoices.qtyUnit;
+  const proposal = IMP.propose(table, kind, { ...opts, mapping: body.mapping || (profile ? profile.data.mapping : undefined) });
+  const values = IMP.valueSuggestions(table, proposal, existing);
+  const defaultValueMaps = Object.fromEntries(['channel', 'region', 'distributor'].map((k) => [k, Object.fromEntries(values.filter((v) => v.field === k && v.suggestion).map((v) => [v.value, v.suggestion]))]));
+  const conv = proposal.ready ? IMP.convert(table, kind, proposal, body.valueMaps || defaultValueMaps) : null;
+  return { ...base, profileApplied: !!profile, proposal, values, defaultValueMaps, fields: IMP.FIELDS[kind].map((f) => ({ key: f.key, label: f.label, req: f.req || false })),
+    converted: conv ? { rows: conv.rows, skippedCount: conv.skipped.length, skipped: conv.skipped.slice(0, 20), returns: conv.returns, sample: conv.text.split('\n').slice(0, 6) } : null };
+}
+
 async function handle(db, method, url, body) {
   const u = new URL(url, 'http://x'); const p = u.pathname.replace(/\/+$/, '');
   const seg = p.split('/').filter(Boolean); // api, projects, :id, ...
@@ -97,16 +119,32 @@ async function handle(db, method, url, body) {
   const sub = seg[3]; const actor = (body && body.who) || 'کاربر';
   if (!sub) return bundle(db, pid);
   if (sub === 'brief' && method === 'POST') { const r = changeBrief(db, pid, body.fields || {}, body.reason, actor); return { ...r, bundle: bundle(db, pid) }; }
+  if (sub === 'import' && seg[4] === 'preview' && method === 'POST') {
+    const buf = Buffer.from(need(body.content_base64, 'محتوای فایل خالی است'), 'base64');
+    return importPreview(db, pid, need(body.name, 'نام فایل الزامی است'), buf, body);
+  }
   if (sub === 'evidence') {
     if (method === 'POST') {
       const name = need(body.name, 'نام فایل الزامی است'); need(body.source, 'منبع الزامی است'); need(body.date, 'تاریخ سند الزامی است');
-      const buf = Buffer.from(body.content_base64 || '', 'base64');
-      if (!buf.length) throw new HttpError(400, 'محتوای فایل خالی است');
-      const ing = ingest(name, buf);
-      const sha256 = crypto.createHash('sha256').update(buf).digest('hex');
+      const original = Buffer.from(body.content_base64 || '', 'base64');
+      if (!original.length) throw new HttpError(400, 'محتوای فایل خالی است');
+      // a file from another system: convert with the confirmed mapping first
+      let buf = original, ingName = name, importInfo = null;
+      if (body.import) {
+        const pv = importPreview(db, pid, name, original, body.import);
+        if (!pv.proposal || !pv.proposal.ready) throw new HttpError(400, 'نگاشت کامل نیست: ' + ((pv.proposal && pv.proposal.issues) || []).filter((x) => x.level === 'block').map((x) => x.text).join('؛ '));
+        const table = IMP.readTable(name, original);
+        const conv = IMP.convert(table, pv.proposal.kind, pv.proposal, body.import.valueMaps || pv.defaultValueMaps || {});
+        buf = Buffer.from(conv.text, 'utf8'); ingName = name.replace(/\.[^.]+$/, '') + '.csv';
+        importInfo = { original: name, format: table.format, sheet: table.sheet || null, delimiter: table.delimiter, mapping: pv.proposal.mapping, opts: pv.proposal.opts, valueMaps: body.import.valueMaps || pv.defaultValueMaps || {}, rows: conv.rows, skipped: conv.skipped.length, returns: conv.returns, profileApplied: pv.profileApplied };
+        db.saveProfile(IMP.signature(table.headers), pv.proposal.kind, { mapping: pv.proposal.mapping, opts: { decimal: pv.proposal.opts.decimal, dateOrder: pv.proposal.opts.dateOrder, currency: pv.proposal.opts.currency, qtyUnit: pv.proposal.opts.qtyUnit } });
+      }
+      const ing = ingest(ingName, buf);
+      if (importInfo) { ing.data.import = importInfo; ing.note = `تبدیل از ${importInfo.format.toUpperCase()}: ${R.fa(importInfo.rows)} سطر${importInfo.skipped ? '، ' + R.fa(importInfo.skipped) + ' سطر کنار گذاشته شد' : ''}${importInfo.returns ? '، ' + R.fa(importInfo.returns) + ' سطر برگشتی' : ''} · ` + (ing.note || ''); }
+      const sha256 = crypto.createHash('sha256').update(original).digest('hex');
       const sameName = db.evidence(pid).filter((x) => x.name === name).length;
       const n = db.evidence(pid).length + 1;
-      const e = { id: R.uid('e_'), project_id: pid, label: 'E-' + String(n).padStart(2, '0'), name, type: ing.type, kind: ing.op ? ing.op.kind : ing.data.table ? 'table' : 'unclassified', source: body.source, date: body.date, status: ing.status, synthetic: !!body.synthetic, text: ing.text, data: { ...ing.data, note: ing.note, sha256, bytes: buf.length, version: sameName + 1 }, created: R.nowISO() };
+      const e = { id: R.uid('e_'), project_id: pid, label: 'E-' + String(n).padStart(2, '0'), name, type: ing.type, kind: ing.op ? ing.op.kind : ing.data.table ? 'table' : 'unclassified', source: body.source, date: body.date, status: ing.status, synthetic: !!body.synthetic, text: ing.text, data: { ...ing.data, note: ing.note, sha256, bytes: original.length, version: sameName + 1 }, created: R.nowISO() };
       db.insertEvidence(e);
       if (ing.op) {
         if (ing.op.kind === 'invoices') db.insertInvoiceLines(pid, e.id, ing.op.rows); else db.insertCampaigns(pid, e.id, ing.op.rows);
@@ -150,7 +188,7 @@ async function handle(db, method, url, body) {
     return { run: rec, bundle: bundle(db, pid) };
   }
   if (sub === 'named' && method === 'POST') {
-    if (!RUNS.FAMILIES[body.family]) throw new HttpError(400, 'این پرسش در فهرست بسته نیست');
+    if (!RUNS.FAMILIES[body.family]) throw new HttpError(400, 'این پرسش جزو پرسش‌های تعریف‌شده نیست');
     const rec = RUNS.ask(db, pid, body.question || RUNS.FAMILIES[body.family].title, { family: body.family, params: body.params || {}, router: 'closed-list' });
     return { run: rec, bundle: bundle(db, pid) };
   }

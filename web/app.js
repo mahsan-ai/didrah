@@ -32,7 +32,7 @@ async function api(method, url, body) {
   return j;
 }
 function toast(t) { const e = $('#toast'); e.textContent = t; e.hidden = false; clearTimeout(toast.h); toast.h = setTimeout(() => { e.hidden = true; }, 3200); }
-function modal(html) { const m = $('#modal'); m.innerHTML = `<div class="scrim" data-a="close"><div class="modal" role="dialog" aria-modal="true">${html}<div class="row"><button class="btn" data-a="close">بستن</button></div></div></div>`; m.hidden = false; }
+function modal(html, wide) { const m = $('#modal'); m.innerHTML = `<div class="scrim" data-a="close"><div class="modal${wide ? ' modal--wide' : ''}" role="dialog" aria-modal="true">${html}<div class="row"><button class="btn" data-a="close">بستن</button></div></div></div>`; m.hidden = false; }
 const closeModal = () => { $('#modal').hidden = true; };
 
 async function load() {
@@ -191,8 +191,8 @@ function tEvidence(b) {
   return `<div class="grid split">
    <div class="stack"><div class="panel"><div class="panel-h"><h2>کتابخانه شواهد</h2><span class="small muted">فقط اسناد همین پروژه</span></div>${b.evidence.length ? `<div class="tbl-wrap"><table><tr><th>شناسه</th><th>فایل</th><th>منبع</th><th>تاریخ</th><th>وضعیت</th><th></th></tr>${rows}</table></div>` : '<div class="empty">هنوز سندی ثبت نشده است.</div>'}</div>
     ${tables.map((t) => { const ch = checksOf(t); return `<div class="panel"><div class="panel-h"><h3>بررسی عددی ${t.label} · ${esc(t.name)}</h3><span class="pill ${ch.every((c) => c.ok) ? 's-ok' : 's-bad'}">${fa(ch.filter((c) => c.ok).length)} از ${fa(ch.length)}</span></div>${spark(t.data.table)}<ul class="log">${ch.map((c) => `<li><span class="pill ${c.ok ? 's-ok' : 's-bad'}">${c.ok ? 'درست' : 'خطا'}</span> ${esc(c.label)}: <span class="small">${esc(c.detail)}</span></li>`).join('')}</ul></div>`; }).join('')}
-    <form class="panel stack" id="upform"><div class="panel-h"><h3>افزودن سند</h3><span class="small muted">txt، md، csv و PDF متنی</span></div>
-     <div class="grid g3"><label class="f">فایل<input type="file" id="up-file" accept=".txt,.csv,.md,.pdf"></label><label class="f">منبع (الزامی)<input id="up-src" placeholder="مثلاً واحد فروش"></label><label class="f">تاریخ سند (الزامی)<input id="up-date" placeholder="۱۴۰۵/۰۷/۰۱"></label></div>
+    <form class="panel stack" id="upform"><div class="panel-h"><h3>افزودن سند</h3><span class="small muted">txt، md، csv، tsv، Excel و PDF متنی</span></div>
+     <div class="grid g3"><label class="f">فایل<input type="file" id="up-file" accept=".txt,.csv,.tsv,.md,.pdf,.xlsx"></label><label class="f">منبع (الزامی)<input id="up-src" placeholder="مثلاً واحد فروش"></label><label class="f">تاریخ سند (الزامی)<input id="up-date" placeholder="۱۴۰۵/۰۷/۰۱"></label></div>
      <div class="row"><button class="btn primary" type="submit">ثبت با منبع و تاریخ</button><span class="small muted">متن فایل همیشه داده است؛ دستورهای داخل آن اجرا نمی‌شوند.</span></div>
      <details><summary class="small">قالب جدول عملکرد CSV</summary><div class="d-body"><pre class="excerpt mono" style="direction:ltr">period,unit,golab|کارتن,nana|کارتن
 # def:golab=فروش خالص پس از مرجوعی
@@ -289,7 +289,7 @@ function monitorPanel(b) {
 }
 
 /* ---------- ask the data (named runs) ---------- */
-const STAGE_FA = { sources: 'منابع', run: 'اجرا', shape: 'بررسی شکل', quantify: 'کمی‌سازی', governance: 'حاکمیت', scope: 'فهرست بسته' };
+const STAGE_FA = { sources: 'ورودی‌ها', run: 'پرس‌وجو', shape: 'وارسی ساختار', quantify: 'محاسبه اثر', governance: 'مجوز انتشار', scope: 'پرسش‌های تعریف‌شده' };
 const CONF = { high: ['اطمینان زیاد', 's-ok'], medium: ['اطمینان متوسط', 's-warn'], low: ['اطمینان کم', 's-bad'] };
 const ROUTER = { battery: 'اجرای استاندارد', keyword: 'مسیریاب واژه‌محور', model: 'مسیریاب مدل', 'closed-list': 'انتخاب از فهرست' };
 const SKU_FA = { golab: 'گلاب دوآتیشه', nana: 'عرق نعناع', bid: 'عرق بیدمشک', 'black-tea': 'چای سیاه' };
@@ -299,10 +299,10 @@ function tAsk(b) {
   const fam = b.families || {};
   const param = (id) => id === 'trend' ? `<select class="inp" id="fp-trend"><option value="">همه کالاها</option>${op.skus.map((k) => `<option value="${esc(k)}">${esc(SKU_FA[k] || k)}</option>`).join('')}</select>` : id === 'promo' ? `<select class="inp" id="fp-promo"><option value="">همه پروموشن‌ها</option>${op.promos.map((p) => `<option value="${esc(p.promo_id)}">${esc(p.promo_id)} · ${esc(p.name)}</option>`).join('')}</select>` : '';
   const runs = (b.namedRuns || []);
-  return `<div class="panel stack"><div class="panel-h"><div><h2>پرسش از داده</h2><p class="small muted">پنج خانواده پرسش، عمداً بسته. هر پرسش از پنج مرحله می‌گذرد: منابع ← اجرای قالب SQL ← بررسی شکل ← کمی‌سازی ← حاکمیت. اگر مرحله‌ای رد شود، پاسخ منتشر نمی‌شود.</p></div></div>
+  return `<div class="panel stack"><div class="panel-h"><div><h2>پرسش از داده</h2><p class="small muted">پنج دسته پرسش تعریف‌شده، هرکدام یک قالب SQL آزموده. هر پاسخ از پنج گام می‌گذرد: ورودی‌ها ← پرس‌وجو ← وارسی ساختار ← محاسبه اثر ← مجوز انتشار. اگر گامی رد شود، پاسخ منتشر نمی‌شود و دلیلش ثبت می‌شود.</p></div></div>
    <div class="grid g3">${Object.entries(fam).map(([id, f]) => `<div class="node stack" style="gap:6px"><b>${esc(f.title)}</b><span class="small muted">${f.examples.map(esc).join(' · ')}</span><div class="row">${param(id)}<button class="btn sm primary" data-a="named" data-f="${id}">اجرا</button></div></div>`).join('')}</div>
    <form id="askform" class="row"><input class="inp" id="ask-q" style="flex:1;min-width:220px" placeholder="پرسش خود را بنویسید؛ مثلاً «کدام پروموشن واقعاً جواب داد؟»"><button class="btn primary" type="submit">بپرس</button></form>
-   <span class="small muted">پرسش آزاد به یکی از پنج خانواده نگاشت می‌شود (${b.llm.mode === 'anthropic' ? 'با مدل' : 'با قاعده واژه‌محور'}). پرسش بیرون از فهرست پاسخ داده نمی‌شود.</span></div>
+   <span class="small muted">پرسش آزاد به یکی از پنج دسته نگاشت می‌شود (${b.llm.mode === 'anthropic' ? 'با مدل' : 'با قاعده واژه‌محور'}). پرسشی که در این دسته‌ها نیست، پاسخ حدسی نمی‌گیرد.</span></div>
    <div class="stack answers">${runs.map(answerCard).join('') || '<div class="empty">هنوز پرسشی اجرا نشده است.</div>'}</div>`;
 }
 function answerBody(r, compact) {
@@ -349,6 +349,39 @@ function chart(sr) {
   return '';
 }
 
+/* ---------- import from another system ---------- */
+let IMP = null;
+const IMP_KIND = { invoices: 'فاکتور فروش', campaigns: 'کمپین و پروموشن' };
+const ORDER_FA = { YMD: 'سال-ماه-روز', DMY: 'روز.ماه.سال', MDY: 'ماه/روز/سال' };
+function importModal() {
+  const pv = IMP.pv, p = pv.proposal, t = pv.table, o = p.opts;
+  const sampleOf = (h) => { const i = t.headers.indexOf(h); return i < 0 ? '' : t.sample.map((r) => r[i]).filter((v) => String(v).trim() !== '').slice(0, 3).join(' · '); };
+  const sel = (fk) => `<select class="inp imp-map" data-k="${fk}" id="imp-${fk}"><option value="">—</option>${t.headers.map((h) => `<option ${p.mapping[fk] === h ? 'selected' : ''} value="${esc(h)}">${esc(h)}</option>`).join('')}</select>`;
+  const conf = (fk) => { const c = p.confidence[fk]; return c === undefined ? '' : `<span class="pill ${c >= 0.85 ? 's-ok' : c >= 0.7 ? 's-info' : 's-warn'}">${c >= 0.85 ? 'مطمئن' : c >= 0.7 ? 'محتمل' : 'تأیید کنید'}</span>`; };
+  const vm = IMP.over.valueMaps || pv.defaultValueMaps || {};
+  const FIELD_LBL = { channel: 'کانال', region: 'منطقه', distributor: 'توزیع‌کننده' };
+  modal(`<div class="stack"><div class="row" style="justify-content:space-between"><h2>ورود فایل از سامانه دیگر</h2><span class="pill s-info">${esc(IMP_KIND[pv.kind] || pv.kind)}</span></div>
+   <p class="small muted"><span dir="ltr" class="mono">${esc(IMP.name)}</span> · ${t.format.toUpperCase()}${t.delimiter ? ` با جداکننده «${t.delimiter === '\t' ? 'Tab' : esc(t.delimiter)}»` : ''}${t.sheet ? ` · برگه «${esc(t.sheet)}»` : ''} · ${fa(t.rows)} سطر${pv.profileApplied ? ' · <b>نگاشت ذخیره‌شده همین سامانه به‌کار رفت</b>' : ''}</p>
+   <div class="grid g4"><label class="f">جداکننده اعشار<select class="inp imp-opt" id="imp-decimal" data-o="decimal"><option value="." ${o.decimal === '.' ? 'selected' : ''}>نقطه (4.50)</option><option value="," ${o.decimal === ',' ? 'selected' : ''}>ویرگول (4,50)</option></select></label>
+    <label class="f">ترتیب تاریخ<select class="inp imp-opt" id="imp-date" data-o="dateOrder">${Object.entries(ORDER_FA).map(([k, v]) => `<option value="${k}" ${o.dateOrder === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
+    <label class="f">واحد پول${o.currencySource === 'missing' ? ' <b style="color:var(--bad)">(الزامی)</b>' : ''}<input class="inp imp-opt" id="imp-cur" data-o="currency" list="imp-curs" value="${esc(o.currency)}"><datalist id="imp-curs"><option value="EUR"><option value="kEUR"><option value="USD"><option value="GBP"><option value="AED"><option value="TRY"></datalist></label>
+    <label class="f">واحد مقدار<input class="inp imp-opt" id="imp-unit" data-o="qtyUnit" value="${esc(o.qtyUnit)}"></label></div>
+   <div class="tbl-wrap"><table><tr><th>فیلد</th><th>ستون در فایل</th><th>اطمینان</th><th>نمونه مقدار</th></tr>${pv.fields.map((fd) => `<tr><td>${esc(fd.label)}${fd.req === true ? ' <span style="color:var(--bad)">*</span>' : fd.req === 'price' ? ' <span class="small muted">(یکی از دو)</span>' : ''}</td><td>${sel(fd.key)}</td><td>${conf(fd.key)}</td><td class="small mono" style="direction:auto">${esc(sampleOf(p.mapping[fd.key]))}</td></tr>`).join('')}</table></div>
+   ${p.unmapped.length ? `<p class="small muted">ستون‌های استفاده‌نشده: ${p.unmapped.map(esc).join('، ')}</p>` : ''}
+   ${(pv.values || []).length ? `<h3>مقادیر تازه</h3><p class="small muted">این مقادیر در داده فعلی پروژه نیستند. پیشنهادها از مشتری‌هایی آمده که در هر دو فایل هستند.</p><div class="tbl-wrap"><table><tr><th>فیلد</th><th>مقدار در فایل</th><th>معادل در پروژه</th><th>پشتوانه</th></tr>${pv.values.map((v) => `<tr><td>${FIELD_LBL[v.field]}</td><td>${esc(v.value)} <span class="small muted">(${fa(v.rows)} سطر)</span></td><td><select class="inp imp-val" data-k="${v.field}" data-v="${esc(v.value)}"><option value="">نگه‌داشتن به همین شکل</option>${v.options.map((x) => `<option ${((vm[v.field] || {})[v.value] || '') === x ? 'selected' : ''} value="${esc(x)}">${esc(x)}</option>`).join('')}</select></td><td class="small">${v.shared ? `${fa(v.support)} از ${fa(v.shared)} مشتری مشترک` : '<span class="muted">مشتری مشترکی نیست</span>'}</td></tr>`).join('')}</table></div>` : ''}
+   ${p.issues.length ? `<ul class="small" style="padding-inline-start:18px">${p.issues.map((x) => `<li style="color:${x.level === 'block' ? 'var(--bad)' : 'var(--warn)'}">${esc(x.text)}</li>`).join('')}</ul>` : ''}
+   ${pv.converted ? `<div><div class="small muted">پیش‌نمایش پس از تبدیل · ${fa(pv.converted.rows)} سطر${pv.converted.skippedCount ? ` · <b style="color:var(--bad)">${fa(pv.converted.skippedCount)} سطر نامعتبر کنار گذاشته می‌شود</b>` : ''}${pv.converted.returns ? ` · ${fa(pv.converted.returns)} سطر برگشتی` : ''}</div><pre class="excerpt mono" style="direction:ltr;font-size:.72rem;max-height:150px">${esc(pv.converted.sample.join('\n'))}</pre></div>` : ''}
+   <div class="row"><button class="btn primary" data-a="imp-go" ${p.ready ? '' : 'disabled'}>ثبت با این نگاشت</button><span class="small muted">فایل اصلی با اثر انگشتش نگه داشته می‌شود؛ نگاشت برای فایل‌های بعدی همین سامانه ذخیره می‌شود.</span></div></div>`, true);
+}
+async function importRefresh() {
+  const mapping = {}; document.querySelectorAll('.imp-map').forEach((x) => { mapping[x.dataset.k] = x.value; });
+  const opts = {}; document.querySelectorAll('.imp-opt').forEach((x) => { if (x.value) opts[x.dataset.o] = x.value; });
+  const valueMaps = {}; document.querySelectorAll('.imp-val').forEach((x) => { (valueMaps[x.dataset.k] = valueMaps[x.dataset.k] || {})[x.dataset.v] = x.value; });
+  IMP.over = { mapping, opts, valueMaps };
+  IMP.pv = await api('POST', `/api/projects/${ui.pid}/import/preview`, { name: IMP.name, content_base64: IMP.b64, kind: IMP.pv.kind, ...IMP.over });
+  importModal();
+}
+
 /* ---------- evidence viewer ---------- */
 async function showEvidence(eid, quote) {
   let e; try { e = await api('GET', `/api/projects/${ui.pid}/evidence/${eid}`); } catch (err) { toast(err.message); return; }
@@ -364,6 +397,7 @@ async function showEvidence(eid, quote) {
   if (e.data.table) { const t = e.data.table; extra = `<div class="tbl-wrap" style="max-height:260px"><table><tr><th>دوره</th>${t.columns.map((c) => `<th class="num">${esc(c.label)}</th>`).join('')}<th>واحد</th></tr>${t.rows.map((r) => `<tr><td>${fa(r.period)}</td>${t.columns.map((c) => `<td class="num">${num(r.values[c.key])}</td>`).join('')}<td>${esc(r.unit)}</td></tr>`).join('')}<tr><td><b>جمع گزارش‌شده</b></td>${t.columns.map((c) => `<td class="num"><b>${t.reported[c.key] !== undefined ? num(t.reported[c.key]) : '—'}</b></td>`).join('')}<td></td></tr></table></div><div class="small muted">تعریف ستون‌ها: ${t.columns.map((c) => esc(c.label) + ': ' + (esc(c.def) || 'تعریف نشده')).join(' · ')}</div>`; text = ''; }
   modal(`<div class="row" style="justify-content:space-between"><h2><span class="mono">${e.label}</span> ${esc(e.name)}</h2>${e.synthetic ? '<span class="pill s-warn">مصنوعی</span>' : ''}</div>
    <dl class="kv"><dt>منبع</dt><dd>${esc(e.source)}</dd><dt>تاریخ</dt><dd>${fa(e.date)}</dd><dt>نوع</dt><dd>${KIND[e.kind] || e.kind} (${e.type})</dd><dt>پروژه</dt><dd>${esc(B.project.org)}</dd>${e.data.sha256 ? `<dt>اثر انگشت فایل</dt><dd><span class="mono" title="${esc(e.data.sha256)}">sha256:${esc(e.data.sha256.slice(0, 16))}…</span> · ${fa(Math.round((e.data.bytes || 0) / 1024))} کیلوبایت · نسخه ${fa(e.data.version || 1)}</dd>` : ''}${e.data.summary ? `<dt>خلاصه</dt><dd>${esc(e.data.summary)}</dd>` : ''}</dl>
+   ${e.data.import ? `<div class="note">تبدیل‌شده از فایل ${esc(e.data.import.original)} (${esc(String(e.data.import.format).toUpperCase())}${e.data.import.sheet ? '، برگه ' + esc(e.data.import.sheet) : ''}) · ${fa(e.data.import.rows)} سطر · اعشار «${esc(e.data.import.opts.decimal)}» · تاریخ ${ORDER_FA[e.data.import.opts.dateOrder] || ''} · واحد پول ${esc(e.data.import.opts.currency)}<details><summary class="small">نگاشت ستون‌ها</summary><div class="d-body small">${Object.entries(e.data.import.mapping).map(([k, h]) => `${esc(k)} ← «${esc(h)}»`).join('<br>')}</div></details></div>` : ''}
    ${e.status === 'flagged' ? `<div class="note bad">این فایل شامل دستورالعمل خطاب به دستیار است. طبق قاعده، متن فایل فقط داده است و هیچ دستوری از آن اجرا نمی‌شود.</div>` : ''}
    ${(e.data.claims || []).length ? `<div class="small"><b>ادعاهای عددی با نقل‌قول:</b> ${e.data.claims.map((c) => `${esc(c.title)} ${fa(c.period)} = ${num(c.value)}${esc(c.unit)}`).join(' · ')}</div>` : ''}
    ${e.data.invoices || e.data.campaigns ? extra + (text ? `<div class="excerpt mono" style="direction:ltr;font-size:.75rem">${text}</div>` : '') : (text ? `<div class="excerpt">${text}</div>` : '') + extra}`);
@@ -402,6 +436,11 @@ document.addEventListener('click', async (ev) => {
     else if (a === 'st') { ui.reviewer = ($('#rev-name') || {}).value || ''; await act(api('POST', `/api/projects/${ui.pid}/outputs/${t.dataset.id}/status`, { to: t.dataset.to, who: ui.reviewer }), 'وضعیت ثبت شد'); }
     else if (a === 'regen') await act(api('POST', `/api/projects/${ui.pid}/outputs`, { who: 'مدیر پروژه' }), 'پیش‌نویس تازه ساخته شد؛ نسخه قبلی حفظ شد');
     else if (a === 'export') { const r = await api('GET', `/api/projects/${ui.pid}/report.html`); window.__doc = r.html; modal(`<h2>خروجی HTML</h2><p class="small muted">سند مستقل گزارش. با دکمه زیر دانلود کنید یا متن کامل را کپی کنید.</p><div class="row"><a class="btn primary" href="/api/projects/${ui.pid}/report.html?download=1" download="didrah-report.html">دانلود فایل HTML</a><button class="btn" data-a="copyhtml">کپی HTML</button></div>`); }
+    else if (a === 'imp-go') {
+      if (!IMP) return; const body = { name: IMP.name, source: IMP.src, date: IMP.date, content_base64: IMP.b64, who: 'کاربر', import: { kind: IMP.pv.kind, mapping: IMP.pv.proposal.mapping, opts: IMP.pv.proposal.opts, valueMaps: IMP.over.valueMaps || IMP.pv.defaultValueMaps } };
+      closeModal(); const r = await act(api('POST', `/api/projects/${ui.pid}/evidence`, body)); IMP = null;
+      toast(`${r.evidence.label} ثبت شد · ${KIND[r.evidence.kind] || r.evidence.kind} · تبدیل‌شده از ${String((r.evidence.data.import || {}).format || '').toUpperCase()}`);
+    }
     else if (a === 'copyhtml') navigator.clipboard.writeText(window.__doc).then(() => toast('HTML کپی شد'), () => toast('کپی مجاز نشد'));
   } catch (e) { /* toast already shown */ }
 });
@@ -410,6 +449,7 @@ document.addEventListener('toggle', async (e) => {
 }, true);
 document.addEventListener('change', async (e) => {
   const t = e.target; if (t.id === 'rev-name') { ui.reviewer = t.value; saveUi(); return; }
+  if (t.classList && (t.classList.contains('imp-map') || t.classList.contains('imp-opt') || t.classList.contains('imp-val'))) { importRefresh().catch((err) => toast(err.message)); return; }
   if (t.dataset.a !== 'w' && t.dataset.a !== 'sc') return;
   const C = JSON.parse(JSON.stringify(B.criteria));
   if (t.dataset.a === 'w') C.list.find((c) => c.id === t.dataset.c).w = +t.value;
@@ -426,9 +466,17 @@ document.addEventListener('submit', async (e) => {
     if (f.id === 'cmform') { const tx = $('#cm-text').value.trim(); if (!tx) return; await act(api('POST', `/api/projects/${ui.pid}/comments`, { author: $('#cm-who').value || 'بازبین', text: tx }), 'نظر ذخیره شد'); }
     if (f.id === 'upform') {
       const file = $('#up-file').files[0]; if (!file) { toast('فایلی انتخاب نشده'); return; }
+      const src = $('#up-src').value, date = $('#up-date').value;
+      if (!src.trim() || !date.trim()) { toast('منبع و تاریخ برای حفظ اصالت سند الزامی است'); return; }
       const buf = new Uint8Array(await file.arrayBuffer()); let bin = ''; for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode.apply(null, buf.subarray(i, i + 0x8000));
+      const b64 = btoa(bin);
       f.querySelector('button[type=submit]').innerHTML = '<span class="spin"></span> در حال پردازش…';
-      const r = await act(api('POST', `/api/projects/${ui.pid}/evidence`, { name: file.name, source: $('#up-src').value, date: $('#up-date').value, content_base64: btoa(bin), who: 'کاربر' }));
+      // tables from other systems go through the import step first
+      if (/\.(csv|tsv|xlsx|xlsm)$/i.test(file.name)) {
+        const pv = await api('POST', `/api/projects/${ui.pid}/import/preview`, { name: file.name, content_base64: b64 }).catch((e) => { toast(e.message); return null; });
+        if (pv && pv.kind && !pv.canonical) { IMP = { name: file.name, b64, src, date, pv, over: {} }; importModal(); render(); return; }
+      }
+      const r = await act(api('POST', `/api/projects/${ui.pid}/evidence`, { name: file.name, source: src, date, content_base64: b64, who: 'کاربر' }));
       toast(`${r.evidence.label} ثبت شد · ${KIND[r.evidence.kind] || r.evidence.kind}${r.evidence.status === 'flagged' ? ' · پرچم دستورالعمل داخل فایل' : ''}`);
     }
   } catch (err) { /* toast already shown */ }

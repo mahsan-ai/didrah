@@ -25,6 +25,8 @@ CREATE INDEX IF NOT EXISTS il_proj_day ON invoice_lines(project_id, day);
 CREATE INDEX IF NOT EXISTS il_proj_sku_week ON invoice_lines(project_id, sku, week);
 CREATE TABLE IF NOT EXISTS campaigns (project_id TEXT NOT NULL, evidence_id TEXT, promo_id TEXT, name TEXT, type TEXT, mechanic TEXT, sku TEXT, channels TEXT, start TEXT, end TEXT, start_day INTEGER, end_day INTEGER, discount_pct REAL, budget_minor INTEGER);
 CREATE TABLE IF NOT EXISTS named_runs (id TEXT PRIMARY KEY, project_id TEXT NOT NULL, t TEXT, family TEXT, status TEXT, data TEXT);
+-- import profiles hold only a source system's column layout (no data), so they are shared across projects
+CREATE TABLE IF NOT EXISTS import_profiles (signature TEXT PRIMARY KEY, kind TEXT, t TEXT, data TEXT);
 `;
 
 function open(file) {
@@ -86,6 +88,8 @@ function open(file) {
     scoped: (pid, sql, params = {}) => { if (!/project_id\s*=\s*:pid/.test(sql)) throw new Error('query without project scope refused'); return q(sql).all({ ...params, pid }); },
     namedRuns: (pid) => q('SELECT * FROM named_runs WHERE project_id=? ORDER BY t').all(pid).map(r => JD(r)),
     insertNamedRun: (r) => q('INSERT INTO named_runs VALUES (?,?,?,?,?,?)').run(r.id, r.project_id, r.t, r.family, r.status, JSON.stringify(r.data)),
+    profile: (sig) => { const r = q('SELECT * FROM import_profiles WHERE signature=?').get(sig); return r ? { ...r, data: JSON.parse(r.data) } : null; },
+    saveProfile: (sig, kind, data) => q('INSERT OR REPLACE INTO import_profiles VALUES (?,?,?,?)').run(sig, kind, new Date().toISOString(), JSON.stringify(data)),
     note: (pid, key) => { const r = q('SELECT data FROM notes WHERE project_id=? AND key=?').get(pid, key); return r ? JSON.parse(r.data) : null; },
     setNote: (pid, key, data) => q('INSERT OR REPLACE INTO notes VALUES (?,?,?)').run(pid, key, JSON.stringify(data)),
   };

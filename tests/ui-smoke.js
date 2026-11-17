@@ -24,7 +24,7 @@ const OUT = path.join(__dirname, '..', 'docs', 'screenshots');
   await p.click('.chip:has-text("E-08")'); await p.waitForSelector('mark'); await shot('04-injection-flag'); await p.keyboard.press('Escape'); step('injection flag');
   await p.click('.tab[data-t="overview"]'); await p.waitForSelector('text=روی ۳ مورد تمرکز کنید'); await shot('04b-focus'); step('weekly focus from operational data');
   await p.click('.tab[data-t="ask"]'); await p.waitForSelector('text=پرسش از داده');
-  await p.fill('#ask-q', 'قیمت دلار هفته بعد چقدر می‌شود؟'); await p.click('#askform button[type=submit]'); await p.waitForSelector('text=پرسش خارج از فهرست بسته است'); step('out-of-scope question refused');
+  await p.fill('#ask-q', 'قیمت دلار هفته بعد چقدر می‌شود؟'); await p.click('#askform button[type=submit]'); await p.waitForSelector('text=جزو پرسش‌های تعریف‌شده نیست'); step('out-of-scope question refused');
   await p.selectOption('#fp-promo', 'P2'); await p.click('[data-a="named"][data-f="promo"]'); await p.waitForSelector('text=از آن در چهار هفته بعد جبران شد'); await p.evaluate(() => { document.querySelector('.top').style.position = 'static'; }); await p.locator('.answers .panel').first().screenshot({ path: path.join(OUT, '04c-ask-promo.png') }); step('named run: P2 pull-forward');
   await p.click('.panel:has-text("از آن در چهار هفته بعد جبران شد") summary:has-text("مسیر اجرا")'); await p.waitForSelector('text=SELECT week'); await shot('04d-run-path'); step('run path with SQL template');
   await p.click('.tab[data-t="overview"]'); await p.click('[data-a="run"][data-task="all"]'); await p.waitForSelector('text=واقعیت‌ها'); await shot('05-analysis'); step('analysis');
@@ -39,8 +39,13 @@ const OUT = path.join(__dirname, '..', 'docs', 'screenshots');
   await p.fill('#cm-text', 'ادعای خلوص با گزارش آزمون هر بچ پشتیبانی شود'); await p.click('#cmform button[type=submit]'); await p.waitForSelector('text=گزارش آزمون هر بچ');
   await p.click('#full summary'); await p.waitForSelector('#fullreport h3'); await shot('07-report'); step('approve + comment + report');
   // three months later: upload the follow-up quarter and watch the decision monitor move
-  await p.click('.tab[data-t="evidence"]'); await p.setInputFiles('#up-file', path.join(__dirname, '..', 'data', 'cases', 'sepideh', 'followup', '11-invoices-2025-q1.csv'));
-  await p.fill('#up-src', 'سامانه فروش و توزیع'); await p.fill('#up-date', '2025-04-05'); await p.click('#upform button[type=submit]'); await p.waitForSelector('text=E-11 ثبت شد');
+  // the new quarter arrives from a different system: English ERP export, semicolons, day-first dates
+  await p.click('.tab[data-t="evidence"]'); await p.setInputFiles('#up-file', path.join(__dirname, '..', 'data', 'cases', 'sepideh', 'followup', '11-erp-export-2025-q1.csv'));
+  await p.fill('#up-src', 'ERP توزیع'); await p.fill('#up-date', '2025-04-05'); await p.click('#upform button[type=submit]');
+  await p.waitForSelector('text=ورود فایل از سامانه دیگر'); await p.waitForSelector('text=مشتری مشترک');
+  await p.setViewportSize({ width: 1360, height: 3200 }); await p.waitForTimeout(150);
+  await p.locator('.modal').screenshot({ path: path.join(OUT, '07a-import.png') }); await p.setViewportSize({ width: 1360, height: 900 }); step('import step proposes column and value mappings');
+  await p.click('[data-a="imp-go"]'); await p.waitForSelector('text=E-11 ثبت شد');
   await p.click('.tab[data-t="report"]'); await p.waitForSelector('text=بهتر شده'); await p.evaluate(() => { document.querySelector('.top').style.position = 'static'; }); await p.locator('.panel:has-text("پایش تصمیم")').first().screenshot({ path: path.join(OUT, '07b-decision-monitor.png') }); step('follow-up data updates the decision monitor');
   await p.click('.tab[data-t="brief"]'); await p.fill('#bf-audience', 'مادران جوان ۲۵ تا ۳۵ ساله'); await p.fill('#bf-reason', 'نتیجه جلسه فروش'); await p.click('#briefform button[type=submit]');
   await p.waitForTimeout(300); await p.click('.tab[data-t="report"]'); await p.waitForSelector('text=نیازمند بازبینی است'); await shot('08-needs-review'); step('audience change flags outputs');

@@ -1,16 +1,15 @@
 # دیدراه · ماژول برند و راهبرد
 
-A Persian, right-to-left prototype of the **brand and strategy module** for [Didrah](https://didrah.com), "an agentic operating layer for FMCG distribution", built for the bootcamp brief «ماژول برند و استراتژی | دیدراه».
+**A decision desk for consumer brands.** A Persian, right-to-left prototype that takes a company's own files (documents, invoices, campaigns, exports from any system) and gets it from "what happened?" to "what should we do with the brand?", with every number computed in code and every decision made by a person. Built for the bootcamp brief «ماژول برند و استراتژی | دیدراه».
 
-Didrah answers a sales manager's operational question with a claim and its evidence. This module takes the same discipline one level up, to the strategic question a CEO asks:
+1. **Import from any system:** CSV, TSV or Excel, with headers in any of several languages, decimal commas, day-first dates and any currency. The app proposes a column mapping, matches category values through shared customer IDs, and asks a person to confirm. Mappings are remembered per source system.
+2. **Operational layer, «پرسش از داده»:** five defined commercial questions on invoice and campaign data, each a tested SQL template. Each answer passes five recorded steps (inputs → query → structure check → effect → release check) and comes back as a **decision card**: claim, evidence, confidence with reasons, action, risk, missing data. Promotions are compared with a control group.
+3. **Strategic layer (the brief):** documents plus operational answers → findings (fact, hypothesis, insight; each tagged behavioural, perceptual or documentary) → three distinct options with a positioning canvas and a test plan → a **human** decision with an owner, a review date and monitoring indicators → a versioned, evidence-linked report. Changing an input flags the outputs that depend on it.
+4. **Decision monitor:** when new data arrives, the indicators chosen at decision time are recomputed and compared. This is monitoring, not causal proof.
 
-1. **Operational layer, «پرسش از داده»:** five closed question families on invoice and campaign data. Each is a **named run** (a parameterized SQL template) that passes Didrah's five stages (sources → run → shape check → quantifier → governance). It returns Didrah's answer shape: claim, evidence, confidence, action, risk, data gap.
-2. **Strategic layer (the brief):** documents plus operational answers → findings (fact, hypothesis, insight; each tagged behavioural, perceptual or documentary) → three distinct options, each with a positioning canvas and a validation plan → a **human** decision with an owner, a review date and monitoring indicators → a versioned, evidence-linked report. Changing an input flags the outputs that depend on it.
-3. **Decision monitor:** when new invoices arrive, the indicators chosen at decision time are recomputed and compared. This is monitoring, not causal proof.
+The model may only cite computed figures, and its output is verified before it's stored. See [docs/CONTEXT.md](docs/CONTEXT.md) for positioning and [docs/VISION.md](docs/VISION.md) for where this goes next.
 
-In both layers, every number is computed by code. The model may only cite computed figures, and its output is verified before it's stored. See [docs/DIDRAH_CONTEXT.md](docs/DIDRAH_CONTEXT.md).
-
-> **Data notice.** All sample data is **synthetic** and written for this prototype. It is not the official training package and not real market data. The project is a work in progress: the brief is our framework, and Didrah's site is direction, not a specification.
+> **Data notice.** All sample data is **synthetic** and written for this prototype: fictional brands, regions and distributors. It is not the official training package and not real market data.
 
 ![Focus card from operational data](docs/screenshots/04b-focus.png)
 
@@ -44,11 +43,11 @@ Copy `.env.example` to `.env` to set a key. No secrets are committed.
 npm test
 ```
 
-This runs **30 tests**:
+This runs **33 tests**:
 
 - 10 rule unit tests.
 - The brief's 8 acceptance tests (AT-01 … AT-08).
-- 12 operational tests (X-01 … X-12). These cover the closed list, independent recomputation of pull-forward and of the control-group adjustment from the raw CSV, currency units and scale, data gaps and confidence, governance rejection, the answer shape, project scope, strategy findings citing operational answers, decision monitoring with new data, superseded versions, and file fingerprints with evidence types.
+- 15 operational and import tests (X-01 … X-15). These cover the defined question set, independent recomputation of pull-forward and of the control-group adjustment from the raw CSV, currency units and scale, data gaps and confidence, governance rejection, the answer shape, project scope, strategy findings citing operational answers, decision monitoring with new data, superseded versions, and file fingerprints with evidence types.
 
 All tests drive the real server over HTTP on a fresh database. Results are written to `docs/evaluation/RESULTS-scripted.md` and shown on the «آزمون‌های پذیرش» screen.
 
@@ -78,13 +77,14 @@ P2,یکی بخر دوتا ببر گلاب دوآتیشه,promo,bogo,golab,زنج
 
 Dates may be Gregorian (`2024-10-21`) or Jalali (`1403/08/01`). Money columns declare their currency or scale after `|` (`EUR`, `kEUR`, `USD`, …). Amounts are converted to minor units before any comparison. A money column without a currency, or a campaign file in a different currency from the invoices, is accepted but can't support money claims.
 
-`data/cases/sepideh/followup/11-invoices-2025-q1.csv` is a follow-up quarter that isn't seeded. Upload it after recording a decision to see the decision monitor update.
+`data/cases/sepideh/followup/` holds the quarter after the decision in three formats: the canonical CSV, an ERP export (semicolons, English headers and values, day-first dates, decimal commas) and a Persian Excel workbook with line totals. None is seeded. Upload any of them after recording a decision; the last two go through the import step, and all three produce identical data.
 
 ## Documentation
 
 | Document | Contents |
 | --- | --- |
-| [DIDRAH_CONTEXT.md](docs/DIDRAH_CONTEXT.md) | What Didrah is, how the brief and this repo relate to it, open questions |
+| [CONTEXT.md](docs/CONTEXT.md) | The idea, what it is built on, principles, open questions |
+| [VISION.md](docs/VISION.md) | Beyond the brief: ranked next ideas from the research |
 | [RESEARCH_NOTES.md](docs/RESEARCH_NOTES.md) | What the market research found and what changed in the app because of it |
 | [DESIGN.md](docs/DESIGN.md) | Components, named runs, data model, workflow and state rules, tool choices |
 | [EVALUATION.md](docs/EVALUATION.md) | Test data, planted errors and outcomes, all scenarios, rubric, limitations |
@@ -98,11 +98,12 @@ Dates may be Gregorian (`2024-10-21`) or Jalali (`1403/08/01`). Money columns de
 server/
   index.js            HTTP server (static files + JSON API)
   routes.js           API: projects, briefs, evidence, ask/named runs, analysis, decisions, outputs, report
-  runs.js             operational layer: SQL templates, five stages, answer shape, closed list
+  runs.js             operational layer: defined questions: SQL templates, five steps, decision cards
   rules.js            deterministic rules for the strategic layer (no model calls)
   calendar.js         Gregorian and Jalali dates on one day index
   jalali.js           Jalali calendar arithmetic
   ingest.js           txt / csv / pdf / invoice / campaign parsing
+  importer.js         import from other systems: column and value mapping, number/date/currency normalization
   report.js           report template
   db.js               SQLite schema; every query scoped by project
   agents/             coordinator, model access, JSON schemas

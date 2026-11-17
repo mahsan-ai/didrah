@@ -1,18 +1,18 @@
 # Demo day guide: how to present دیدراه · ماژول برند و راهبرد
 
-This is your playbook for the final presentation: what to say, in what order, what to click, how to answer hard questions, and what to do if something breaks. The lines to say are in Persian; the notes around them are in English. Read [DIDRAH_CONTEXT.md](DIDRAH_CONTEXT.md) first.
+This is your playbook for the final presentation: what to say, in what order, what to click, how to answer hard questions, and what to do if something breaks. The lines to say are in Persian; the notes around them are in English. Read [CONTEXT.md](CONTEXT.md) and [VISION.md](VISION.md) first.
 
 ---
 
 ## 1. The one idea to land
 
-Didrah already answers a sales manager's question with a claim and its evidence. You extend that discipline **one floor up**, to the CEO's strategic question, with the same rules: no invented figures, a closed list of questions, a human makes the decision.
+A brand already has the data to answer "what happened?". What it lacks is a disciplined way to get from there to "what should we do with the brand?", without weeks of consulting and without a chatbot inventing an answer. Your product is that path: any file in, checked evidence, numbers computed in code, a human decision, then monitoring.
 
 If the judges remember one sentence, make it this:
 
-> «مدیر فروش می‌پرسد چه شد؛ مدیرعامل می‌پرسد چه کنیم. دیدراه به اولی جواب می‌دهد. این ماژول به دومی جواب می‌دهد، با همان انضباط: ادعا با شاهد، هیچ عدد ساختگی، و تصمیم با انسان.»
+> «مدیر فروش می‌پرسد چه شد؛ مدیرعامل می‌پرسد چه کنیم. این میز تصمیم، از فایل‌های خود شرکت، به هر دو جواب می‌دهد: عدد را کد حساب می‌کند، تصمیم را انسان می‌گیرد، و بعد می‌پاید که کار می‌کند یا نه.»
 
-Use Didrah's own words on stage: **ادعا، شاهد، اجرای نام‌دار، حاکمیت، داده ناموجود، فهرست بسته**. Avoid "AI magic", "the AI thinks", or a confidence percentage.
+Your vocabulary on stage: **کارت تصمیم، شاهد، پرسش تعریف‌شده، گروه کنترل، مجوز انتشار، پایش تصمیم**. Avoid "AI magic", "the AI thinks", or a confidence percentage.
 
 ---
 
@@ -34,16 +34,16 @@ Use Didrah's own words on stage: **ادعا، شاهد، اجرای نام‌د�
 
 > «گلاب سپیده می‌فروشد ولی تمایز ندارد. مدیر فروشش هر هفته می‌پرسد کدام پروموشن جواب داد؛ مدیرعاملش می‌پرسد برند را کجا ببریم. سؤال اول جواب عددی دارد؛ سؤال دوم جواب راهبردی. من ماژولی ساختم که دومی را روی اولی بنا می‌کند.»
 
-> «سه قانون: هیچ عددی که از داده نیامده باشد. هیچ پرسشی بیرون از فهرست بسته. هیچ تأییدی بدون انسان.»
+> «سه قانون: هیچ عددی که از داده نیامده باشد. هیچ پرسشی بیرون از پرسش‌های تعریف‌شده. هیچ تأییدی بدون انسان.»
 
 ### B. The operational floor: «پرسش از داده» (2.5 min)
 
 | Moment | Click | Say |
 | --- | --- | --- |
 | Focus card on «نمای مدیر» | — | «اولین چیزی که مدیرعامل می‌بیند: سه کار این هفته، هرکدام با مبلغ در معرض خطر. اطمینان «کم» است و دلیلش نوشته شده: یک ماه فاکتور پخش شمال نیست. سیستم این را پنهان نمی‌کند.» |
-| Out-of-scope question | Type «قیمت دلار هفته بعد چقدر می‌شود؟» | «بیرون از فهرست بسته است، پس جواب نمی‌دهد. حدس نمی‌زند.» |
+| Out-of-scope question | Type «قیمت دلار هفته بعد چقدر می‌شود؟» | «این جزو پرسش‌های تعریف‌شده نیست، پس جواب حدسی نمی‌گیرد.» |
 | P2 promotion | «اثر سازوکار پروموشن» → P2 → «اجرا» | **Slow down. This is your best moment.** «یکی بخر دوتا ببر فروش را ۷۹ درصد بالا برد. حساب ساده می‌گوید ۱٬۳۳۲ بطری فروش اضافه. ولی همان کالا در کانال‌هایی که پروموشن نداشتند هم در همان هفته‌ها رشد کرد. این گروه کنترل است، خط نقطه‌چین. وقتی آن را کم کنیم، اثر واقعی فقط ۴۰۷ بطری است؛ کمتر از یک‌سوم. و ۷۰ درصد رشد فقط پیش‌خرید بود. هر یورو بودجه، پنج یورو درآمد از دست داد. حساب ساده به ما دروغ می‌گفت.» |
-| Run path | Open «مسیر اجرا» | «این عدد را مدل ننوشته. پنج مرحله: منابع، اجرای قالب SQL، بررسی شکل، کمی‌سازی، حاکمیت. اگر یکی رد شود، پاسخ منتشر نمی‌شود.» |
+| Run path | Open «مسیر اجرا» | «این عدد را مدل ننوشته. پنج گام: ورودی‌ها، پرس‌وجوی SQL، وارسی ساختار، محاسبه اثر، مجوز انتشار. اگر یکی رد شود، پاسخ منتشر نمی‌شود.» |
 
 ### C. The strategic floor (4 min)
 
@@ -54,7 +54,7 @@ Use Didrah's own words on stage: **ادعا، شاهد، اجرای نام‌د�
 | Conflict panel | «دو سند درباره سهم بازار اختلاف دارند. سیستم بی‌صدا یکی را انتخاب نمی‌کند.» |
 | Options | Open the canvas on the first option. «هر گزینه بوم جایگاه‌یابی، دلیل باورپذیری و برنامه آزمون دارد. و ببینید: هر یافته برچسب دارد؛ رفتاری از فاکتور، ادراکی از گفته مشتری. فاکتور به ما نمی‌گوید برند در ذهن مشتری چه معنایی دارد؛ برای جایگاه‌یابی، شاهد ادراکی لازم است.» |
 | Decision | «تصمیم با نام، دلیل، مسئول اجرا، تاریخ بازبینی و نظر مخالف ثبت می‌شود. و چهار شاخص پایش از همان پاسخ‌های عملیاتی، با مقدار امروز.» |
-| Follow-up upload | Upload `followup/11-invoices-2025-q1.csv`, open the report. **Second highlight.** «سه ماه بعد. فاکتورهای جدید می‌رسد. سیستم همان پرسش‌ها را دوباره اجرا می‌کند و پایش تصمیم به‌روز می‌شود: هر چهار شاخص بهتر شده. و پایینش نوشته: این پایش است، نه اثبات علّی. تصمیم پایان کار نیست؛ شروع یک چرخه پایش است.» |
+| Follow-up upload | Upload `followup/11-erp-export-2025-q1.csv` (the ERP export). The import step opens: point at the proposed column mapping and at «Central Distribution ← پخش مرکزی», matched through shared customers. «داده سه ماه بعد از سامانه دیگری با فرمت دیگری آمده. سیستم ستون‌ها را تشخیص داده و نام‌های انگلیسی را از روی مشتری‌های مشترک به نام‌های خودمان وصل کرده. من فقط تأیید می‌کنم.» Then confirm and open the report. **Second highlight.** «سه ماه بعد. فاکتورهای جدید می‌رسد. سیستم همان پرسش‌ها را دوباره اجرا می‌کند و پایش تصمیم به‌روز می‌شود: هر چهار شاخص بهتر شده. و پایینش نوشته: این پایش است، نه اثبات علّی. تصمیم پایان کار نیست؛ شروع یک چرخه پایش است.» |
 | Change audience | **Your second strongest moment.** «مخاطب عوض شد: نسخه دو بریف، چهار خروجی وابسته قرمز، برنامه اقدام دست نخورد، و هیچ چیز خودکار بازنویسی نشد.» |
 
 ### D. Problematic case: چای کوهسار (1 min)
@@ -88,10 +88,11 @@ Close:
 | Question | Answer |
 | --- | --- |
 | «این که خروجی از پیش نوشته است؟» | «متن تحلیل راهبردی در دمو ضبط‌شده است و در سربرگ برچسب دارد. ولی پرسش از داده کاملاً زنده است: همین الان SQL اجرا کرد. و خروجی مدل، چه ضبط‌شده چه زنده، از همان راستی‌آزمایی رد می‌شود.» |
-| «چرا به دیدراه مربوط است؟» | «دیدراه روی فاکتور و کمپین کار می‌کند و پاسخ را با ادعا و شاهد می‌دهد. من همان شکل پاسخ و همان پنج مرحله را پیاده کردم و لایه راهبرد را رویش گذاشتم.» Don't claim knowledge of Didrah's internals. |
+| «فرقش با ابزارهای موجود چیست؟» | «ابزارهای فروش توضیح می‌دهند چه شد؛ ابزارهای تحقیقات برند می‌پرسند مشتری چه فکر می‌کند. هیچ محصول بررسی‌شده‌ای این دو را به یک تصمیم آزموده‌شده وصل نکرده. این میز همان پل است، و قدم بعدی‌اش نبض مشتری است.» |
 | «بریف می‌گوید عدد اطمینان معتبر نیست؛ چرا اطمینان دارید؟» | «اطمینان را مدل نمی‌دهد. با قاعده از پوشش داده حساب می‌شود: شکاف داده، هم‌پوشانی کمپین‌ها، نمونه کوچک. و همیشه با دلیلش نمایش داده می‌شود.» |
 | «پیش‌خرید را چطور حساب می‌کنید؟» | «میانگین هشت هفته قبل پایه است. رشد دوره و افت چهار هفته بعد نسبت به پایه سنجیده می‌شود. سهم افت از رشد، پیش‌خرید است. فصل و رقیب کنترل نشده؛ این را در خود پاسخ نوشته‌ایم.» |
-| "Why a closed list of questions?" | «چون پرسشی که به تصمیم عملیاتی وصل نیست، جای حدس می‌سازد. فهرست بسته یعنی هر جوابی که می‌دهیم، قالب و آزمون دارد.» |
+| "Why defined questions, not open chat?" | «چون هر پرسش تعریف‌شده قالب و آزمون دارد. پرسش آزاد به یکی از آن‌ها نگاشت می‌شود؛ اگر نشد، جواب حدسی نمی‌گیرد.» |
+| «داده ما فرمت دیگری دارد.» | «مشکلی نیست. فایل CSV یا اکسل هر سامانه‌ای را می‌خواند، ستون‌ها و مقادیر را پیشنهاد می‌کند و شما تأیید می‌کنید. دفعه بعد خودش یادش است.» |
 | "How do you stop hallucinated numbers?" | «مدل اجازه نوشتن عدد ندارد؛ فقط به شناسه معیار محاسبه‌شده ارجاع می‌دهد. هر رقم دیگری کل یافته را رد می‌کند.» |
 | "Currencies and units?" | «واحد پول در سرستون فایل اعلام می‌شود؛ قیمت به یورو و بودجه به هزار یورو هر دو به سنت تبدیل می‌شوند. اگر اعلام نشود یا دو فایل ارز متفاوت داشته باشند، پاسخ مالی منتشر نمی‌شود؛ مثل کوهسار.» |
 | "Can it use our real data?" | «بله، اگر خروجی فاکتور همین ستون‌ها را داشته باشد. قالب در مستندات است. نمونه ناشناس‌شده از شما بهترین قدم بعدی است.» |
@@ -152,7 +153,7 @@ If you don't know the answer: «سؤال خوبی است؛ در این نسخه 
 ## 7. What not to say
 
 - Don't say "AI decides" or «هوش مصنوعی تصمیم می‌گیرد».
-- Don't describe Didrah's internals or plans beyond what's on their site. Ask instead.
+- Don't describe Didrah's own product or plans; you don't know them. Present this as your concept built for their brief.
 - Don't call the data real, or call it the official package.
 - Don't claim the four other tracks work. They are templates.
 - Don't show a confidence percentage. Confidence here is a level with reasons.

@@ -13,7 +13,7 @@ The brief asks for "a coordinator with several bounded tasks" and for "calculati
 | Which outputs a change affects | |
 | Which project's data a request can see | |
 
-See also [DIDRAH_CONTEXT.md](DIDRAH_CONTEXT.md) for how this maps to Didrah's published execution path.
+See also [CONTEXT.md](CONTEXT.md) for positioning and [VISION.md](VISION.md) for what comes next.
 
 ## Components
 
@@ -62,19 +62,28 @@ Five question families, closed on purpose:
 | `customers` | Distributor and customer concentration | `distributors`, `churn` | Top-1/top-3 share, HHI, customers active before but not in the last 6 months |
 | `focus` | What should I focus on this week? | none (reads published answers) | Ranks issues by money at stake per month, with a fixed rule; each item links to its answer |
 
-Every run records five stages (`sources → run → shape → quantify → governance`). Governance checks include declared currency, a long enough window, enough baseline weeks, and links to published answers. A failed stage means the answer is stored as **not published**, with its reasons, and produces no metrics.
+Every run records five steps (inputs → query → structure check → effect → release check; keys `sources`, `run`, `shape`, `quantify`, `governance`). Governance checks include declared currency, a long enough window, enough baseline weeks, and links to published answers. A failed stage means the answer is stored as **not published**, with its reasons, and produces no metrics.
 
 **Control group.** For each promotion, the same SKU in channels that did not run it gives a counterfactual index for the campaign weeks and the four weeks after. Reported: uplift vs control, and net effect adjusted by the control index. Promotions are ranked on the adjusted effect. A campaign run in every channel has no control, and its confidence is lowered.
 
 **Formulas.** Every operational metric carries its formula, shown under «نحوه محاسبه».
 
-**Answer shape.** `claim`, `evidence[]`, `confidence {level, reasons[]}`, `action`, `risk`, `data_gap[]`. Claims, actions and risks are filled from templates with computed values. They are not generated text.
+**Decision card.** `claim`, `evidence[]`, `confidence {level, reasons[]}`, `action`, `risk`, `data_gap[]`. Claims, actions and risks are filled from templates with computed values. They are not generated text.
 
 **Confidence rule.** It starts at high and drops one level for each reason: the window overlaps a detected data gap, the campaign windows overlap on the same SKU and channel, or the worst segment has few rows. Two or more reasons give low.
 
 **Routing.** A free-text question is mapped to one family and its parameters: by Claude with an enum-constrained schema in `anthropic` mode, otherwise by a keyword rule. Unknown families or parameters are refused, and the run is recorded as out of scope.
 
 **Ingestion.** Invoice CSVs need `invoice_id, date, sku, qty`, and campaign CSVs need `promo_id, start, end, sku`. Money columns declare currency or scale in the header (`unit_price|EUR`, `budget|kEUR`); amounts are stored in minor units (cents), and a campaign file in a different currency from the invoices is refused for money claims. Dates may be Gregorian or Jalali; `server/calendar.js` converts both to one day index (Jalali through `server/jalali.js`, 33-year leap rule). Data gaps are found automatically: a distributor with no invoices in a month between its first and last active month.
+
+## Import from other systems (server/importer.js)
+
+1. **Read:** CSV with the delimiter detected (`,` `;` tab `|`), TSV, or Excel (largest sheet, through `scripts/xlsx_rows.py`).
+2. **Propose a column mapping:** every (field, column) pair is scored by header name (synonyms in Persian, English, German, French and Turkish) **and** by content (share of values that parse as a date, a number or text). Pairs are assigned greedily; low-confidence picks are marked for confirmation.
+3. **Normalize:** Persian and Arabic digits, the decimal style detected per file (`4,50` or `4.50`, `1.234,50`), currency from the header unit, a symbol, or the user. Dates as year-first, day-first or month-first, detected from values over 12; ambiguous orders ask for confirmation. Gregorian or Solar Hijri; Excel serial dates. A unit price is derived from a line total net of discount when needed.
+4. **Match category values:** a channel, region or distributor name the project hasn't seen is matched to an existing one by the customers both files share. For example, "Central Distribution" → «پخش مرکزی», because 38 of 38 shared customers say so. No fixed dictionary is used.
+5. **Confirm:** a person reviews the mapping, values and a converted preview. Missing required columns or an unknown currency block the import.
+6. **Convert and store:** the result is the canonical CSV, ingested through the normal path. The evidence keeps the original file's fingerprint and the mapping used. The column layout is saved as a profile for that source system; profiles hold no data.
 
 ## Data model
 

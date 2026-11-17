@@ -115,6 +115,15 @@ fs.mkdirSync(path.join(dir('sepideh'), 'followup'), { recursive: true });
 for (const f of fs.readdirSync(path.join(dir('sepideh'), 'followup'))) fs.unlinkSync(path.join(dir('sepideh'), 'followup', f));
 fs.writeFileSync(path.join(dir('sepideh'), 'followup', '11-invoices-2025-q1.csv'), HEAD + follow.map(row).join('\n') + '\n');
 
+// The same follow-up quarter as another system would export it: semicolons,
+// English headers and values, day-first dates, decimal commas. Used to show
+// the importer (column mapping, value mapping by shared customer IDs).
+const EN = { 'زنجیره‌ای': 'Chain', 'سوپرمارکت': 'Supermarket', 'آنلاین': 'Online', 'عمده': 'Wholesale', 'مرکز': 'Central', 'حومه': 'Suburb', 'جنوب': 'South', 'غرب': 'West', 'شرق': 'East', 'شمال': 'North', 'ساحل': 'Coast', 'پخش مرکزی': 'Central Distribution', 'پخش جنوب': 'South Distribution', 'پخش شرق': 'East Distribution', 'پخش شمال': 'North Distribution', 'فروش مستقیم': 'Direct' };
+const dmy = (iso) => { const [y, m, d] = iso.split('-'); return `${d}.${m}.${y}`; };
+fs.writeFileSync(path.join(dir('sepideh'), 'followup', '11-erp-export-2025-q1.csv'),
+  'Invoice No;Invoice Date;Customer;Sales Channel;Region;Distributor;Item Code;Qty;Unit Price (EUR);Discount %;Promotion\n' +
+  follow.map((l) => [l.invoice, dmy(l.date), l.cust, EN[l.ch], EN[l.region], EN[l.dist], l.sku, l.qty, l.price.toFixed(2).replace('.', ','), l.disc, l.promo].join(';')).join('\n') + '\n');
+
 // kouhsar: two months, no currency on price
 const K = rng(7); const kl = [];
 for (let i = 0; i < 46; i++) { const m = i < 23 ? '01' : '02'; kl.push([`K${1000 + i}`, `2024-${m}-${String(1 + Math.floor(K() * 28)).padStart(2, '0')}`, `R${10 + Math.floor(K() * 12)}`, pick(['سوپرمارکت', 'عمده']), 'شمال', 'پخش شمال', 'black-tea', 40 + Math.floor(K() * 60), (7 + K()).toFixed(2), 0, '']); }

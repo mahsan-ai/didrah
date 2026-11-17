@@ -1,19 +1,18 @@
 'use strict';
-// Named runs on operational data (invoices and campaigns).
+// Defined questions on operational data (invoices and campaigns).
 //
-// Every question goes through five recorded stages, following Didrah's
-// published execution path:
-//   1 sources     what the run is talking over (row counts, window, data gaps)
-//   2 run         a parameterized SQL template, always bound to the project
-//   3 shape       the result must match the template's declared shape
-//   4 quantify    effects are computed from the rows; nothing is invented
-//   5 governance  policy checks; a failed check means the answer is not published
+// Every question runs as a tested, parameterized SQL template and passes five
+// recorded steps:
+//   1 inputs           what the answer is based on (rows, window, data gaps)
+//   2 query            the SQL template, always bound to the active project
+//   3 structure check  the result must match the template's declared columns and types
+//   4 effect           effects are computed from the rows; nothing is invented
+//   5 release check    policy checks; a failed check means the answer is not published
 //
-// Every published answer has the same shape: claim, evidence, confidence,
-// recommended action, risk, data gap. Confidence is computed by rule from data
-// coverage, never reported by a model. Claim text is filled from templates.
-// The list of question families is closed on purpose: a question outside it
-// is refused rather than answered with a guess.
+// Every published answer is a decision card: claim, evidence, confidence,
+// recommended action, risk, missing data. Confidence is computed by rule from
+// data coverage, never reported by a model. Claim text is filled from
+// templates. A question outside the defined set is refused, not guessed.
 const Cal = require('./calendar');
 const { fa, num, uid, nowISO } = require('./rules');
 
@@ -362,7 +361,7 @@ function routeByKeywords(q, known) {
     if (f === 'promo') { const p = known.promos.find((x) => text.includes(x.promo_id) || (/یکی بخر|۱\s*\+\s*۱|1\s*\+\s*1/.test(text) && x.mechanic === 'bogo') || (/هدیه/.test(text) && x.mechanic === 'gift')); if (p) params.promo_id = p.promo_id; }
     return { family: f, params, router: 'keyword' };
   }
-  return { family: null, reason: 'این پرسش در فهرست بسته پرسش‌ها نیست' };
+  return { family: null, reason: 'این پرسش جزو پرسش‌های تعریف‌شده نیست' };
 }
 function known(db, pid) {
   return { skus: db.scoped(pid, 'SELECT DISTINCT sku FROM invoice_lines WHERE project_id = :pid').map((r) => r.sku), promos: db.scoped(pid, 'SELECT promo_id, mechanic, name FROM campaigns WHERE project_id = :pid') };
@@ -396,14 +395,14 @@ function battery(db, pid) {
   return ['trend', 'promo', 'campaign', 'customers', 'focus'].map((f) => executeFamily(db, pid, f, {}, null, 'battery'));
 }
 function refuse(db, pid, family, question, router, detail, reason) {
-  const rec = { id: uid('nr_'), project_id: pid, t: nowISO(), family: family || 'out_of_scope', status: 'rejected', data: { family: family || 'out_of_scope', title: family ? FAMILIES[family].title : 'خارج از فهرست بسته', question, router, params: {}, stages: [{ key: 'scope', ok: false, detail }], answer: null, rejection: [reason], metrics: [] } };
+  const rec = { id: uid('nr_'), project_id: pid, t: nowISO(), family: family || 'out_of_scope', status: 'rejected', data: { family: family || 'out_of_scope', title: family ? FAMILIES[family].title : 'خارج از پرسش‌های تعریف‌شده', question, router, params: {}, stages: [{ key: 'scope', ok: false, detail }], answer: null, rejection: [reason], metrics: [] } };
   db.insertNamedRun(rec); return rec;
 }
 // routed: optional {family, params, router} from the model router; otherwise keywords
 function ask(db, pid, question, routed) {
   const k = known(db, pid);
   const r = routed || routeByKeywords(question, k);
-  if (!r.family || !FAMILIES[r.family]) return refuse(db, pid, null, question, r.router || 'keyword', `${r.reason || 'این پرسش در فهرست بسته پرسش‌ها نیست'}. پرسش‌های مجاز: ${Object.values(FAMILIES).map((f) => f.title).join('، ')}`, 'پرسش خارج از فهرست بسته است؛ به جای حدس، پاسخ داده نشد');
+  if (!r.family || !FAMILIES[r.family]) return refuse(db, pid, null, question, r.router || 'keyword', `${r.reason || 'این پرسش جزو پرسش‌های تعریف‌شده نیست'}. پرسش‌های مجاز: ${Object.values(FAMILIES).map((f) => f.title).join('، ')}`, 'این پرسش جزو پرسش‌های تعریف‌شده نیست؛ به جای حدس، پاسخ داده نشد');
   const params = validateParams(r.family, r.params || {}, k);
   if (params === null) return refuse(db, pid, r.family, question, r.router, 'پارامتر پرسش با داده این پروژه منطبق نیست', 'پارامتر نامعتبر');
   return executeFamily(db, pid, r.family, params, question, r.router);

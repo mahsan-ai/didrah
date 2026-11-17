@@ -252,7 +252,7 @@ const DAY = (s) => Cal.parse(s).day;
 const { parseCsv } = require('../server/ingest');
 const latest = (b, fam) => b.namedRuns.find((r) => r.family === fam && Object.keys(r.data.params || {}).length === 0);
 
-at('X-01', 'فهرست بسته پرسش‌ها', 'پرسش خارج از پنج خانواده پاسخ داده نشود و ثبت شود', async () => {
+at('X-01', 'پرسش‌های تعریف‌شده', 'پرسش خارج از پنج خانواده پاسخ داده نشود و ثبت شود', async () => {
   const app = await fresh(); const { ok, P1 } = app;
   const r = await ok('POST', `/api/projects/${P1}/ask`, { question: 'قیمت دلار هفته بعد چقدر می‌شود؟' });
   assert.equal(r.run.status, 'rejected'); assert.equal(r.run.data.answer, null);
@@ -399,6 +399,56 @@ at('X-12', 'اثر انگشت فایل و نوع شاهد', 'هر سند هش sh
   assert.deepEqual(F.f3.basis, ['perceptual']); assert.deepEqual(F.f9.basis, ['behavioral']); assert.ok(F.f7.basis.includes('perceptual'));
   obs('f3 (بازخورد): ادراکی · f9 (فاکتور): رفتاری · f7: اسنادی و ادراکی');
 });
+
+
+// ---------- importing files from other systems ----------
+const FU = path.join(ROOT, 'data/cases/sepideh/followup');
+const totals = (app, pid) => app.db.scoped(pid, "SELECT COUNT(*) AS n, SUM(qty) AS q, ROUND(SUM(qty * unit_price_minor * (1 - discount_pct / 100.0))) AS rev, COUNT(DISTINCT channel) AS ch, COUNT(DISTINCT region) AS rg, COUNT(DISTINCT distributor) AS d FROM invoice_lines WHERE project_id = :pid AND date >= '2025-01-01'")[0];
+
+at('X-13', 'ورود خروجی ERP اروپایی', 'فایل با جداکننده ;، سرستون انگلیسی، تاریخ روز.ماه.سال و اعشار ویرگولی، پس از تأیید نگاشت، دقیقاً همان داده فایل استاندارد را بسازد', async () => {
+  const ref = await fresh(); await ref.ok('POST', `/api/projects/${ref.P1}/evidence`, { name: '11-invoices-2025-q1.csv', source: 's', date: '2025-04-05', content_base64: fs.readFileSync(path.join(FU, '11-invoices-2025-q1.csv')).toString('base64') });
+  const want = { ...totals(ref, ref.P1) }; await ref.close();
+  const app = await fresh(); const { ok, P1 } = app; const b64 = fs.readFileSync(path.join(FU, '11-erp-export-2025-q1.csv')).toString('base64');
+  const pv = await ok('POST', `/api/projects/${P1}/import/preview`, { name: '11-erp-export-2025-q1.csv', content_base64: b64 });
+  assert.equal(pv.canonical, false); assert.equal(pv.kind, 'invoices'); assert.equal(pv.table.delimiter, ';'); assert.ok(pv.proposal.ready);
+  assert.equal(pv.proposal.opts.decimal, ','); assert.equal(pv.proposal.opts.dateOrder, 'DMY'); assert.equal(pv.proposal.opts.currency, 'EUR');
+  obs(`پیشنهاد: جداکننده «;»، اعشار «,»، تاریخ روز.ماه.سال، واحد پول EUR از سرستون؛ ${Object.keys(pv.proposal.mapping).length} ستون نگاشت شد`);
+  const sug = Object.fromEntries(pv.values.map((v) => [v.field + ':' + v.value, v.suggestion]));
+  assert.equal(sug['channel:Chain'], 'زنجیره‌ای'); assert.equal(sug['distributor:Central Distribution'], 'پخش مرکزی'); assert.equal(sug['region:Suburb'], 'حومه');
+  obs(`${pv.values.length} مقدار تازه (کانال، منطقه، توزیع‌کننده) از روی مشتری‌های مشترک پیشنهاد شد؛ مثلاً Central Distribution ← پخش مرکزی`);
+  const r = await ok('POST', `/api/projects/${P1}/evidence`, { name: '11-erp-export-2025-q1.csv', source: 'ERP', date: '2025-04-05', content_base64: b64, import: { mapping: pv.proposal.mapping, opts: pv.proposal.opts, valueMaps: pv.defaultValueMaps } });
+  assert.equal(r.evidence.data.import.format, 'csv'); assert.equal(r.evidence.data.sha256, require('node:crypto').createHash('sha256').update(Buffer.from(b64, 'base64')).digest('hex'));
+  const got = { ...totals(app, P1) }; assert.deepEqual(got, want);
+  obs(`پس از ثبت: ${got.n} سطر، ${got.q} واحد، درآمد ${got.rev} سنت؛ دقیقاً برابر فایل استاندارد، با ${got.ch} کانال و ${got.d} توزیع‌کننده (بدون نام تکراری)`);
+});
+
+at('X-14', 'ورود فایل اکسل فارسی', 'اکسل با سرستون فارسی و مبلغ کل سطر به‌جای قیمت واحد، همان داده را بسازد', async () => {
+  const app = await fresh(); const { ok, P1 } = app; const b64 = fs.readFileSync(path.join(FU, '11-persian-accounting-2025-q1.xlsx')).toString('base64');
+  const pv = await ok('POST', `/api/projects/${P1}/import/preview`, { name: 'acc.xlsx', content_base64: b64 });
+  assert.equal(pv.table.format, 'xlsx'); assert.equal(pv.proposal.mapping.line_total, 'مبلغ کل (یورو)'); assert.ok(!pv.proposal.mapping.unit_price); assert.ok(pv.proposal.ready);
+  obs(`برگه «${pv.table.sheet}» خوانده شد؛ قیمت واحد از «مبلغ کل ÷ تعداد ÷ (۱ − تخفیف)» ساخته می‌شود؛ واحد پول از سرستون: ${pv.proposal.opts.currency}`);
+  await ok('POST', `/api/projects/${P1}/evidence`, { name: 'acc.xlsx', source: 'حسابداری', date: '2025-04-05', content_base64: b64, import: { mapping: pv.proposal.mapping, opts: pv.proposal.opts } });
+  const got = totals(app, P1); assert.equal(got.n, 2045); assert.equal(got.q, 74988);
+  const ref = fs.readFileSync(path.join(FU, '11-invoices-2025-q1.csv'), 'utf8').trim().split('\n').slice(1).reduce((a, l) => { const c = l.split(','); return a + Number(c[7]) * Math.round(Number(c[8]) * 100) * (1 - Number(c[9]) / 100); }, 0);
+  assert.ok(Math.abs(got.rev - Math.round(ref)) <= 1); obs(`${got.n} سطر، درآمد ${got.rev} سنت؛ برابر محاسبه مستقل از فایل استاندارد (${Math.round(ref)})`);
+});
+
+at('X-15', 'کنترل‌های ورود', 'واحد پول نامعلوم ثبت را متوقف کند؛ تاریخ مبهم تأیید بخواهد؛ نگاشت تأییدشده برای همان سامانه به خاطر سپرده شود', async () => {
+  const app = await fresh(); const { ok, call, P1 } = app;
+  const csv = 'Inv;Date;Cust;Item;Qty;Price\nA1;03.04.2025;C001;golab;12;4,50\nA2;05.06.2025;C002;golab;24;4,50\n';
+  const pv = await ok('POST', `/api/projects/${P1}/import/preview`, { name: 'x.csv', content_base64: Buffer.from(csv).toString('base64') });
+  assert.equal(pv.proposal.ready, false); assert.ok(pv.proposal.issues.some((x) => x.text.includes('واحد پول')));
+  assert.ok(pv.proposal.issues.some((x) => x.text.includes('ترتیب روز و ماه')));
+  obs('بدون واحد پول: ثبت متوقف شد؛ تاریخ‌های ۰۳.۰۴ و ۰۵.۰۶: درخواست تأیید ترتیب روز و ماه');
+  const bad = await call('POST', `/api/projects/${P1}/evidence`, { name: 'x.csv', source: 's', date: '2025-04-05', content_base64: Buffer.from(csv).toString('base64'), import: {} });
+  assert.equal(bad.status, 400); obs('ثبت بدون نگاشت کامل از API: ۴۰۰');
+  const b64 = fs.readFileSync(path.join(FU, '11-erp-export-2025-q1.csv')).toString('base64');
+  const first = await ok('POST', `/api/projects/${P1}/import/preview`, { name: 'erp.csv', content_base64: b64 }); assert.equal(first.profileApplied, false);
+  await ok('POST', `/api/projects/${P1}/evidence`, { name: 'erp.csv', source: 'ERP', date: '2025-04-05', content_base64: b64, import: { mapping: first.proposal.mapping, opts: first.proposal.opts } });
+  const again = await ok('POST', `/api/projects/${P2Of(app)}/import/preview`, { name: 'erp-next.csv', content_base64: b64 });
+  assert.equal(again.profileApplied, true); obs('بار دوم فایلی از همان سامانه، حتی در پروژه دیگر: نگاشت ذخیره‌شده به‌کار رفت (فقط چیدمان ستون‌ها ذخیره می‌شود، نه داده)');
+});
+const P2Of = (app) => app.P2;
 
 test.after(() => {
   const llm = process.env.DIDRAH_LLM;

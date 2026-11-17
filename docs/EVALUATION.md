@@ -53,7 +53,7 @@ Full observed output: [evaluation/RESULTS-scripted.md](evaluation/RESULTS-script
 
 | ID | Scenario | Result |
 | --- | --- | --- |
-| X-01 | Question outside the closed list is refused | Pass |
+| X-01 | Question outside the defined set is refused | Pass |
 | X-02 | Promotion pull-forward equals an independent recomputation from the raw CSV | Pass |
 | X-03 | Currency units and scale converted; mismatched currencies refused | Pass |
 | X-04 | Data gap detected; confidence lowered and stated | Pass |

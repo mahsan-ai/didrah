@@ -190,3 +190,5 @@ html.present body{font-size:17px}
 html.present .shell{max-width:1500px}
 html.present .panel{padding:22px}
 fieldset{margin:0}
+
+.modal--wide{max-width:1040px}
