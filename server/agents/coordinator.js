@@ -79,7 +79,7 @@ async function analyze(db, project, actor) {
     if (!refs.length) { rejected.push(`یافته ${f.id} بدون ارجاع معتبر حذف شد`); return; }
     const r = R.renderMetrics(f.text, g.metrics);
     if (r.missing.length) { rejected.push(`یافته ${f.id}: معیار ناشناخته ${r.missing.join('، ')}`); return; }
-    const bare = f.text.replace(/\{m:[^}]+\}/g, '').replace(/(1[34]|۱[۳۴])[0-9۰-۹]{2}|20\d{2}/g, '').replace(/«[^»]*»/g, ''); // years and quoted names are labels, not figures
+    const bare = f.text.replace(/\{m:[^}]+\}/g, '').replace(/(1[34]|۱[۳۴])[0-9۰-۹]{2}|20\d{2}|۲۰[۰-۹]{2}/g, '').replace(/«[^»]*»/g, ''); // years and quoted names are labels, not figures
     if (/[0-9۰-۹]/.test(bare)) { rejected.push(`یافته ${f.id}: عدد خارج از معیارهای محاسبه‌شده («${f.text.slice(0, 50)}…»)`); return; }
     // evidence basis: behavioural (transactions), perceptual (what customers say), documentary (company/competitor documents)
     const basis = [...new Set(refs.map((x) => BASIS[(g.ev.find((e) => e.id === x.evidence) || {}).kind] || 'documentary'))];

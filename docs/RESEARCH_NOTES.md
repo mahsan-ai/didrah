@@ -15,7 +15,7 @@ Two research packs (17 November 2026) informed version 1.2. They are summarized 
 | Option cards should include target customer, category frame, promise, reasons to believe, assumptions, risks and a validation plan; decisions should record rejected routes and dissent | Options now carry a **Dunford positioning canvas** (alternatives, distinctive attributes, value, best-fit customers, market category), **reasons to believe** and a **validation plan** |
 | Approval states: draft, reviewed, approved, **superseded**, needs-review | Added «جایگزین‌شده» (superseded): regenerating an output keeps the old version in history and locks it |
 | Huayuhua packages its method as agents; Schbang stores rejected ideas | Rejected options are kept with the decision. Not yet built: a reusable method library across projects (see below) |
-| Anthropic's Supported Regions Policy (effective 12 Nov 2026) does not list Iran, and it scopes beyond IP address; OpenAI's API list doesn't include Iran either | **No code change; architecture note.** All model access is in `server/agents/llm.js`, and the rules, data, verification and approval never depend on the model. A deployment for Iranian customers needs a provider the customer is allowed to use; that is Didrah's decision, not something to work around |
+| Model access differs by provider, region and contract | **No code change; architecture note.** All model access is in `server/agents/llm.js`; rules, data, verification and approval never depend on the model, so any provider a customer is permitted to use can be swapped in |
 | Persian fluency is not reliability (PerHalluEval, LREC 2026) | Our verifier rejects quotes not found in the file and numbers not computed by code, regardless of the model. A Persian test set for model choice is listed as next work |
 
 ## 2. AI and analytics for FMCG/CPG
@@ -25,7 +25,7 @@ Two research packs (17 November 2026) informed version 1.2. They are summarized 
 | Finding | What we did |
 | --- | --- |
 | Three different jobs: explain observed sales, estimate the no-promotion counterfactual, decide what the brand should mean. Products cover the first well, the second variably, the third narrowly | The app now names which job each output does. Operational answers are labelled as monitoring or estimates; positioning requires perceptual evidence |
-| "What is the no-promotion counterfactual?" A pre-period baseline alone is not a causal test | Added a **control group**: the same SKU in channels that did not run the promotion. «یکی بخر دوتا ببر» looked like +1,812 bottles before vs during; **−1,393 after adjustment** |
+| "What is the no-promotion counterfactual?" A pre-period baseline alone is not a causal test | Added a **control group**: the same SKU in channels that did not run the promotion. «یکی بخر دوتا ببر» looked like +1,332 bottles before vs during; **+407 after adjustment** (under a third), with −5.25 revenue per unit of budget |
 | Separate sell-in, secondary sales and consumer sell-out; don't assume shipments equal demand | Every promotion answer now states that invoices are **sell-in**, so retailer stockpiling can't be told apart from consumer pull-forward |
 | Ask for uncertainty and the conditions under which the system abstains | Rule-based confidence with reasons, including «بدون گروه کنترل» when a campaign ran in every channel. Governance refuses unsupported money claims |
 | Reject "more invoices" or a rule-defined "Awareness" stage as proof of brand meaning | Behavioural vs perceptual tagging; the decision monitor says it is **monitoring, not causal proof** |
@@ -34,8 +34,8 @@ Two research packs (17 November 2026) informed version 1.2. They are summarized 
 ## Not built yet (candidates for next versions)
 
 - **Method library:** approved templates, examples and critique rules reused across projects (the Huayuhua and Schbang pattern).
-- **A Persian evaluation set for model choice:** brand and product names, Persian/Latin digits, Rial/Toman, Jalali periods, conflicting sources, exact citation, missing data, project isolation, embedded instructions.
+- **A Persian evaluation set for model choice:** brand and product names, Persian/Latin digits, currency units and scale, calendars and periods, conflicting sources, exact citation, missing data, project isolation, embedded instructions.
 - **Stronger counterfactuals:** a seasonal baseline from the same weeks last year once two full years exist, matched-store controls, and out-of-time backtests.
 - **Profit, not revenue:** needs margin and trade-spend data.
 - **Sell-out data:** retailer POS to separate consumer demand from retailer stocking.
-- **A provider adapter** for whichever model Didrah's customers are permitted to use.
+- **A provider adapter** for whichever model provider a customer is permitted to use.

@@ -14,7 +14,7 @@
 // coverage, never reported by a model. Claim text is filled from templates.
 // The list of question families is closed on purpose: a question outside it
 // is refused rather than answered with a guess.
-const J = require('./jalali');
+const Cal = require('./calendar');
 const { fa, num, uid, nowISO } = require('./rules');
 
 const SKU_FA = { golab: 'گلاب دوآتیشه', nana: 'عرق نعناع', bid: 'عرق بیدمشک', 'black-tea': 'چای سیاه' };
@@ -23,32 +23,35 @@ const skuFa = (s) => SKU_FA[s] || s;
 const spct = (x) => (x >= 0 ? '+' : '−') + fa((Math.round(Math.abs(x) * 1000) / 10).toString()) + '٪';
 const upct = (x) => fa((Math.round(x * 1000) / 10).toString()) + '٪';
 const snum = (x) => (x < 0 ? '−' : '') + num(Math.abs(x));
-const mtoman = (rial) => num(Math.round(rial / 1e7)) + ' میلیون تومان';
+// money is stored in minor units of a base currency (cents for EUR)
+const CUR_FA = { EUR: ['یورو', 100], USD: ['دلار آمریکا', 100], GBP: ['پوند', 100], AED: ['درهم', 100], TRY: ['لیر', 100], IRR: ['ریال', 1] };
+let BASE = 'EUR';
+const money = (minor) => { const [label, div] = CUR_FA[BASE] || [BASE, 100]; const v = minor / div; return (v < 0 ? '−' : '') + (Math.abs(v) >= 1e6 ? num(Math.abs(v) / 1e6) + ' میلیون ' : num(Math.abs(v)) + ' ') + label; };
 const ratio = (x) => (x < 0 ? '−' : '') + fa((Math.round(Math.abs(x) * 100) / 100).toString());
 
 // ---------- SQL templates (named, parameterized, project-bound) ----------
 const T = {
-  coverage: { sql: `SELECT COUNT(*) AS lines, COUNT(DISTINCT customer_id) AS customers, MIN(day) AS first_day, MAX(day) AS last_day, COUNT(DISTINCT month) AS months, SUM(CASE WHEN unit_price_rial IS NULL THEN 1 ELSE 0 END) AS no_price
+  coverage: { sql: `SELECT COUNT(*) AS lines, COUNT(DISTINCT customer_id) AS customers, MIN(day) AS first_day, MAX(day) AS last_day, COUNT(DISTINCT month) AS months, SUM(CASE WHEN unit_price_minor IS NULL THEN 1 ELSE 0 END) AS no_price
 FROM invoice_lines WHERE project_id = :pid AND day BETWEEN :d1 AND :d2`, shape: { lines: 'int', customers: 'int', months: 'int', no_price: 'int' }, allowEmpty: false },
   trend: { sql: `SELECT sku, channel, region,
   SUM(CASE WHEN day BETWEEN :a1 AND :a2 THEN qty ELSE 0 END) AS prev_qty,
   SUM(CASE WHEN day BETWEEN :b1 AND :b2 THEN qty ELSE 0 END) AS curr_qty,
-  SUM(CASE WHEN day BETWEEN :b1 AND :b2 THEN qty * COALESCE(unit_price_rial, 0) * (1 - discount_pct / 100.0) ELSE 0 END) AS curr_rev,
+  SUM(CASE WHEN day BETWEEN :b1 AND :b2 THEN qty * COALESCE(unit_price_minor, 0) * (1 - discount_pct / 100.0) ELSE 0 END) AS curr_rev,
   COUNT(*) AS n
 FROM invoice_lines WHERE project_id = :pid AND day BETWEEN :a1 AND :b2 AND (:sku = '' OR sku = :sku)
 GROUP BY sku, channel, region`, shape: { sku: 'text', channel: 'text', region: 'text', prev_qty: 'num', curr_qty: 'num', curr_rev: 'num', n: 'int' } },
-  campaigns: { sql: `SELECT promo_id, name, type, mechanic, sku, channels, start, end, start_day, end_day, discount_pct, budget_rial
+  campaigns: { sql: `SELECT promo_id, name, type, mechanic, sku, channels, start, end, start_day, end_day, discount_pct, budget_minor
 FROM campaigns WHERE project_id = :pid AND (:promo = '' OR promo_id = :promo) ORDER BY start_day`, shape: { promo_id: 'text', name: 'text', type: 'text', sku: 'text', channels: 'text', start_day: 'int', end_day: 'int' } },
   channels: { sql: `SELECT DISTINCT channel FROM invoice_lines WHERE project_id = :pid AND sku = :sku`, shape: { channel: 'text' }, allowEmpty: true },
-  weekly: { sql: `SELECT week, SUM(qty) AS qty, SUM(qty * unit_price_rial * (1 - discount_pct / 100.0)) AS net_rev, COUNT(*) AS n
+  weekly: { sql: `SELECT week, SUM(qty) AS qty, SUM(qty * unit_price_minor * (1 - discount_pct / 100.0)) AS net_rev, COUNT(*) AS n
 FROM invoice_lines WHERE project_id = :pid AND sku = :sku AND channel IN (SELECT value FROM json_each(:channels)) AND week BETWEEN :w1 AND :w2
 GROUP BY week ORDER BY week`, shape: { week: 'int', qty: 'num', n: 'int' }, allowEmpty: true },
-  distributors: { sql: `SELECT distributor, SUM(qty * unit_price_rial * (1 - discount_pct / 100.0)) AS rev, COUNT(DISTINCT customer_id) AS customers, COUNT(*) AS n
+  distributors: { sql: `SELECT distributor, SUM(qty * unit_price_minor * (1 - discount_pct / 100.0)) AS rev, COUNT(DISTINCT customer_id) AS customers, COUNT(*) AS n
 FROM invoice_lines WHERE project_id = :pid AND day BETWEEN :d1 AND :d2 GROUP BY distributor ORDER BY rev DESC`, shape: { distributor: 'text', rev: 'num', customers: 'int', n: 'int' } },
   churn: { sql: `SELECT customer_id, channel,
   MAX(CASE WHEN day BETWEEN :a1 AND :a2 THEN 1 ELSE 0 END) AS prev_active,
   MAX(CASE WHEN day BETWEEN :b1 AND :b2 THEN 1 ELSE 0 END) AS curr_active,
-  SUM(CASE WHEN day BETWEEN :a1 AND :a2 THEN qty * unit_price_rial * (1 - discount_pct / 100.0) ELSE 0 END) AS prev_rev
+  SUM(CASE WHEN day BETWEEN :a1 AND :a2 THEN qty * unit_price_minor * (1 - discount_pct / 100.0) ELSE 0 END) AS prev_rev
 FROM invoice_lines WHERE project_id = :pid AND day BETWEEN :a1 AND :b2 GROUP BY customer_id, channel`, shape: { customer_id: 'text', channel: 'text', prev_active: 'int', curr_active: 'int', prev_rev: 'num' } },
 };
 
@@ -75,18 +78,21 @@ function context(db, pid) {
   const inv = ev.filter((e) => e.kind === 'invoices'), camp = ev.filter((e) => e.kind === 'campaigns');
   const cov = db.scoped(pid, 'SELECT MIN(day) AS d0, MAX(day) AS d1, COUNT(*) AS n FROM invoice_lines WHERE project_id = :pid')[0];
   const gaps = inv.flatMap((e) => (e.data.invoices.gaps || []).map((g) => ({ ...g, evidence: e.label })));
+  BASE = inv[0] ? inv[0].data.invoices.base || 'EUR' : 'EUR'; CAL = inv[0] ? inv[0].data.invoices.calendar || 'gregorian' : 'gregorian';
   return {
     db, pid, inv, camp, label: inv[0] ? inv[0].label : 'OPS', campLabel: camp[0] ? camp[0].label : '',
     d0: cov.d0, d1: cov.d1, lines: cov.n, gaps,
     currencyOk: inv.length > 0 && inv.every((e) => e.data.invoices.currencyOk),
-    campCurrencyOk: camp.length > 0 && camp.every((e) => e.data.campaigns.currencyOk),
+    campCurrencyOk: camp.length > 0 && camp.every((e) => e.data.campaigns.currencyOk) && camp.every((e) => !inv.length || e.data.campaigns.base === inv[0].data.invoices.base),
+    base: inv[0] ? inv[0].data.invoices.base || 'EUR' : 'EUR', cal: inv[0] ? inv[0].data.invoices.calendar || 'gregorian' : 'gregorian',
     qtyUnit: inv[0] ? inv[0].data.invoices.qtyUnit : '',
   };
 }
-const gapDays = (g) => { const [y, m] = g.month.split('-').map(Number); const s = J.toDay(`${y}/${m}/01`); return [s, s + J.monthLen(y, m) - 1]; };
+let CAL = 'gregorian';
+const gapDays = (g) => { const [y, m] = g.month.split('-').map(Number); const s = Cal.monthStart(CAL, g.month); return [s, s + Cal.monthLen(CAL, y, m) - 1]; };
 const gapsIn = (ctx, a, b) => ctx.gaps.filter((g) => { const [s, e] = gapDays(g); return s <= b && e >= a; });
 const gapText = (g) => `فاکتورهای ${g.distributor} در ${fa(g.month.replace('-', '/'))} موجود نیست`;
-const windowText = (a, b) => `${fa(J.fmt(J.fromDay(a)))} تا ${fa(J.fmt(J.fromDay(b)))}`;
+const windowText = (a, b) => `${fa(Cal.fmt(Cal.fromDay(a, CAL)))} تا ${fa(Cal.fmt(Cal.fromDay(b, CAL)))}`;
 
 // ---------- one run with recorded stages ----------
 let CAPTURE = null;
@@ -160,7 +166,7 @@ function runTrend(ctx, params, question, router) {
       { label: `${skuFa(worst.sku)} · ${worst.channel} · ${worst.region}`, value: `${num(worst.prev_qty)} ← ${num(worst.curr_qty)} ${ctx.qtyUnit}`, ref: L },
       ...bySku.map((s) => ({ label: `کل ${skuFa(s.k)}`, value: spct(s.change), ref: L })),
       ...byCh.map((c) => ({ label: `کانال ${c.k}`, value: spct(c.change), ref: L })),
-      { label: 'درآمد در معرض خطر (ماهانه، بخش بدترین)', value: mtoman(lostRev), ref: L },
+      { label: 'درآمد در معرض خطر (ماهانه، بخش بدترین)', value: money(lostRev), ref: L },
     ],
     action: `پیش از هر تخفیف، علت افت ${skuFa(worst.sku)} در ${worst.channel} ${worst.region} بررسی شود: سهم قفسه، قیمت و پیام رقبا، و عملکرد توزیع‌کننده.`,
     risk: 'پاسخ قیمتی به افتی که علتش قفسه یا رقیب است، حاشیه را می‌سوزاند و افت را برنمی‌گرداند.',
@@ -171,7 +177,7 @@ function runTrend(ctx, params, question, router) {
 // ---------- promotion / campaign effect (shared math) ----------
 function effect(run, ctx, c) {
   const chs = JSON.parse(c.channels || '[]');
-  const ws = J.week(c.start_day), we = J.week(c.end_day), dur = we - ws + 1;
+  const ws = Cal.week(c.start_day), we = Cal.week(c.end_day), dur = we - ws + 1;
   const r = run.exec('weekly', { sku: c.sku, channels: JSON.stringify(chs), w1: ws - 8, w2: we + 4 });
   const byW = Object.fromEntries(r.rows.map((x) => [x.week, x]));
   const avg = (a, b, f) => { let s = 0; for (let w = a; w <= b; w++) s += byW[w] ? Number(byW[w][f]) || 0 : 0; return s / (b - a + 1); };
@@ -197,7 +203,7 @@ function effect(run, ctx, c) {
   }
   const series = []; for (let w = ws - 8; w <= we + 4; w++) series.push({ w, qty: byW[w] ? byW[w].qty : 0, ctrl: ctrl ? (ctrl.weekly[w] ? ctrl.weekly[w].qty : 0) * bq / ctrl.cb : null, phase: w < ws ? 'base' : w <= we ? 'during' : 'post' });
   return { id: c.promo_id, name: c.name, type: c.type, mech: c.mechanic, sku: c.sku, chs, dur, bq, dq, pq, uplift: bq ? dq / bq - 1 : null, extra, postDelta,
-    pull: extra > 0 && postDelta < 0 ? Math.min(1, -postDelta / extra) : 0, net: extra + postDelta, incrRev, budget: c.budget_rial, ret: c.budget_rial ? incrRev / c.budget_rial : null,
+    pull: extra > 0 && postDelta < 0 ? Math.min(1, -postDelta / extra) : 0, net: extra + postDelta, incrRev, budget: c.budget_minor, ret: c.budget_minor ? incrRev / c.budget_minor : null,
     ctrl, baseWeeksWithData, shapeOk: r.shapeOk && (!ctrl || ctrl.shapeOk), window: [(ws - 8) * 7, (we + 4) * 7 + 6], series };
 }
 const MECH_FA = { discount: 'تخفیف درصدی', bogo: 'یکی بخر دوتا ببر', gift: 'هدیه همراه خرید', media: 'تبلیغ رسانه‌ای' };
@@ -214,7 +220,7 @@ function runPromo(ctx, params, question, router, mode) {
   run.st('run', true, `قالب‌های campaigns و weekly برای ${fa(E.length)} مورد اجرا شد (هشت هفته پایه، دوره اجرا، چهار هفته پس از آن)`);
   const shapeOk = cs.shapeOk && E.every((e) => e.shapeOk);
   if (!run.st('shape', shapeOk, shapeOk ? 'شکل همه نتایج با تعریف قالب منطبق است' : 'نتیجه یک قالب با شکل اعلام‌شده منطبق نیست')) return finish(run, ctx);
-  run.checks.push({ id: 'G-currency', ok: ctx.currencyOk && ctx.campCurrencyOk, detail: ctx.currencyOk && ctx.campCurrencyOk ? 'واحد پول قیمت و بودجه اعلام شده؛ تومان به ریال تبدیل شد' : 'واحد پول قیمت یا بودجه اعلام نشده؛ ادعای مالی منتشر نمی‌شود' });
+  run.checks.push({ id: 'G-currency', ok: ctx.currencyOk && ctx.campCurrencyOk, detail: ctx.currencyOk && ctx.campCurrencyOk ? `واحد پول قیمت و بودجه اعلام شده و هر دو به واحد پایه (${ctx.base}) تبدیل شد` : 'واحد پول قیمت یا بودجه اعلام نشده یا یکسان نیست؛ ادعای مالی منتشر نمی‌شود' });
   const weak = E.filter((e) => e.baseWeeksWithData < 6);
   run.checks.push({ id: 'G-baseline', ok: weak.length === 0, detail: weak.length ? `پایه ناکافی برای ${weak.map((e) => e.id).join('، ')}` : 'هر مورد دست‌کم شش هفته پایه دارد' });
   if (!run.checks.every((c) => c.ok)) { run.st('quantify', false, 'اثر بدون پایه یا واحد پول معتبر محاسبه نمی‌شود؛ عددی ساخته نشد'); return finish(run, ctx); }
@@ -227,7 +233,7 @@ function runPromo(ctx, params, question, router, mode) {
   const noCtrl = E.filter((e) => !e.ctrl); if (noCtrl.length) run.conf.push(`بدون گروه کنترل برای ${noCtrl.map((e) => e.id).join('، ')} (در همه کانال‌ها اجرا شده)؛ پایه فقط هشت هفته قبل است`);
   const L = ctx.label;
   E.forEach((e) => {
-    if (family === 'campaign') { if (e.ret !== null) run.metrics.push({ id: `${L}.run.campaign.${e.id}.return`, label: `درآمد افزایشی به ازای هر ریال بودجه ${e.id}`, value: e.ret, text: ratio(e.ret), formula: '[(میانگین درآمد خالص هفتگی دوره − پایه) × هفته‌های دوره + (میانگین چهار هفته بعد − پایه) × ۴] ÷ بودجه به ریال' }); return; }
+    if (family === 'campaign') { if (e.ret !== null) run.metrics.push({ id: `${L}.run.campaign.${e.id}.return`, label: `درآمد افزایشی به ازای هر واحد بودجه ${e.id}`, value: e.ret, text: ratio(e.ret), formula: '[(میانگین درآمد خالص هفتگی دوره − پایه) × هفته‌های دوره + (میانگین چهار هفته بعد − پایه) × ۴] ÷ بودجه، هر دو در واحد پایه پول' }); return; }
     run.metrics.push({ id: `${L}.run.promo.${e.id}.uplift`, label: `رشد فروش هفتگی در دوره ${e.id}`, value: e.uplift, text: spct(e.uplift), formula: 'میانگین هفتگی دوره ÷ میانگین هشت هفته قبل − ۱' });
     run.metrics.push({ id: `${L}.run.promo.${e.id}.pullforward`, label: `سهم رشد ${e.id} که در چهار هفته بعد جبران شد`, value: e.pull, text: upct(e.pull), formula: 'افت چهار هفته بعد نسبت به پایه ÷ فروش اضافه دوره (حداکثر ۱۰۰٪)' });
     run.metrics.push({ id: `${L}.run.promo.${e.id}.net`, label: `فروش خالص افزایشی ${e.id}`, value: e.net, text: `${snum(e.net)} ${ctx.qtyUnit}`, formula: '(میانگین دوره − پایه) × هفته‌های دوره + (میانگین بعد − پایه) × ۴' });
@@ -254,8 +260,8 @@ function runPromo(ctx, params, question, router, mode) {
   }
   const withRet = E.filter((e) => e.ret !== null).sort((a, b) => b.ret - a.ret); const top = withRet[0], low = withRet[withRet.length - 1];
   return finish(run, ctx, {
-    claim: `بهترین بازده درآمدی بودجه از «${top.name}» بود (${ratio(top.ret)} ریال درآمد افزایشی به ازای هر ریال بودجه)؛ ضعیف‌ترین «${low.name}» (${ratio(low.ret)}).`,
-    evidence: [...ev, ...E.map((e) => ({ label: `بودجه ${e.id}`, value: mtoman(e.budget), ref: ctx.campLabel }))],
+    claim: `بهترین بازده درآمدی بودجه از «${top.name}» بود (${ratio(top.ret)} واحد درآمد افزایشی به ازای هر واحد بودجه)؛ ضعیف‌ترین «${low.name}» (${ratio(low.ret)}).`,
+    evidence: [...ev, ...E.map((e) => ({ label: `بودجه ${e.id}`, value: money(e.budget), ref: ctx.campLabel }))],
     action: `بودجه دور بعد از «${low.name}» به سازوکاری با بازده بالاتر منتقل شود، با هدف و معیار سنجش از پیش تعریف‌شده.`,
     risk: 'کمپین رسانه‌ای ممکن است اثر بلندمدت بر برند داشته باشد که در پنجره چهارهفته‌ای دیده نمی‌شود.', data_gap });
 }
@@ -311,11 +317,11 @@ function runFocus(ctx, params, question, router, latest) {
   run.st('shape', true, 'هر مورد به پاسخ منتشرشده با شناسه پیوند دارد');
   const items = [];
   const t = latest.trend, p = latest.promo, cm = latest.campaign, cu = latest.customers;
-  if (t && t.status === 'published' && t._lost > 0) items.push({ rial: t._lost, title: `ریشه‌یابی افت ${t.data._worst}`, run: t.id, why: `درآمد در معرض خطر ماهانه ${mtoman(t._lost)}` });
-  if (cu && cu.status === 'published' && cu._churn > 0) items.push({ rial: cu._churn, title: 'بازگرداندن مشتریان ریزش‌کرده', run: cu.id, why: `درآمد ماهانه از دست‌رفته ${mtoman(cu._churn)}` });
-  if (p && p.status === 'published' && p._effects) p._effects.filter((e) => e.pull >= 0.3).forEach((e) => items.push({ rial: Math.max(0, e.budget || 0) / 3, title: `توقف تکرار «${e.name}»`, run: p.id, why: `${upct(e.pull)} رشد فقط جلو افتاد؛ بودجه ${mtoman(e.budget || 0)}` }));
-  if (cm && cm.status === 'published' && cm._effects) cm._effects.filter((e) => e.ret !== null && e.ret < 1).forEach((e) => items.push({ rial: (e.budget - Math.max(0, e.incrRev)) / 3, title: `بازنگری بودجه «${e.name}»`, run: cm.id, why: `${ratio(e.ret)} ریال درآمد به ازای هر ریال بودجه` }));
-  items.sort((a, b) => b.rial - a.rial);
+  if (t && t.status === 'published' && t._lost > 0) items.push({ amount: t._lost, title: `ریشه‌یابی افت ${t.data._worst}`, run: t.id, why: `درآمد در معرض خطر ماهانه ${money(t._lost)}` });
+  if (cu && cu.status === 'published' && cu._churn > 0) items.push({ amount: cu._churn, title: 'بازگرداندن مشتریان ریزش‌کرده', run: cu.id, why: `درآمد ماهانه از دست‌رفته ${money(cu._churn)}` });
+  if (p && p.status === 'published' && p._effects) p._effects.filter((e) => e.pull >= 0.3).forEach((e) => items.push({ amount: Math.max(0, e.budget || 0) / 3, title: `توقف تکرار «${e.name}»`, run: p.id, why: `${upct(e.pull)} رشد فقط جلو افتاد؛ بودجه ${money(e.budget || 0)}` }));
+  if (cm && cm.status === 'published' && cm._effects) cm._effects.filter((e) => e.ret !== null && e.ret < 1).forEach((e) => items.push({ amount: (e.budget - Math.max(0, e.incrRev)) / 3, title: `بازنگری بودجه «${e.name}»`, run: cm.id, why: `${ratio(e.ret)} واحد درآمد به ازای هر واحد بودجه` }));
+  items.sort((a, b) => b.amount - a.amount);
   const seenT = new Set(); for (let i = 0; i < items.length; i++) { const k = items[i].title.replace(/^(توقف تکرار|بازنگری بودجه) /, ''); if (seenT.has(k)) { items.splice(i, 1); i--; } else seenT.add(k); }
   run.checks.push({ id: 'G-links', ok: items.every((i) => i.run), detail: 'هر مورد به یک پاسخ منتشرشده پیوند دارد' });
   run.st('quantify', items.length > 0, items.length ? 'رتبه‌بندی با قاعده ثابت: مبلغ در معرض خطر در ماه' : 'موردی برای رتبه‌بندی نیست');

@@ -48,7 +48,7 @@ This runs **30 tests**:
 
 - 10 rule unit tests.
 - The brief's 8 acceptance tests (AT-01 … AT-08).
-- 12 operational tests (X-01 … X-12). These cover the closed list, independent recomputation of pull-forward and of the control-group adjustment from the raw CSV, Toman→Rial, data gaps and confidence, governance rejection, the answer shape, project scope, strategy findings citing operational answers, decision monitoring with new data, superseded versions, and file fingerprints with evidence types.
+- 12 operational tests (X-01 … X-12). These cover the closed list, independent recomputation of pull-forward and of the control-group adjustment from the raw CSV, currency units and scale, data gaps and confidence, governance rejection, the answer shape, project scope, strategy findings citing operational answers, decision monitoring with new data, superseded versions, and file fingerprints with evidence types.
 
 All tests drive the real server over HTTP on a fresh database. Results are written to `docs/evaluation/RESULTS-scripted.md` and shown on the «آزمون‌های پذیرش» screen.
 
@@ -67,18 +67,18 @@ npm run data
 ## Operational data format
 
 ```
-invoice_id,date,customer_id,channel,region,distributor,sku,qty|بطری,unit_price|ریال,discount_pct,promo_id
-F000001,1402/01/03,C001,زنجیره‌ای,کرج,پخش البرز,golab,168,1803000,0,
+invoice_id,date,customer_id,channel,region,distributor,sku,qty|بطری,unit_price|EUR,discount_pct,promo_id
+F000001,2023-01-02,C001,زنجیره‌ای,حومه,پخش مرکزی,golab,168,4.50,0,
 ```
 
 ```
-promo_id,name,type,mechanic,sku,channels,start,end,discount_pct,budget|تومان
-P2,یکی بخر دوتا ببر گلاب دوآتیشه,promo,bogo,golab,زنجیره‌ای؛سوپرمارکت,1403/08/01,1403/08/21,50,120000000
+promo_id,name,type,mechanic,sku,channels,start,end,discount_pct,budget|kEUR
+P2,یکی بخر دوتا ببر گلاب دوآتیشه,promo,bogo,golab,زنجیره‌ای؛سوپرمارکت,2024-10-21,2024-11-10,50,3
 ```
 
-Dates are Jalali. Money columns declare their currency after `|`. Toman is converted to Rial, and a money column without a currency is accepted but can't support money claims.
+Dates may be Gregorian (`2024-10-21`) or Jalali (`1403/08/01`). Money columns declare their currency or scale after `|` (`EUR`, `kEUR`, `USD`, …). Amounts are converted to minor units before any comparison. A money column without a currency, or a campaign file in a different currency from the invoices, is accepted but can't support money claims.
 
-`data/cases/sepideh/followup/11-invoices-1404-q1.csv` is a follow-up quarter that isn't seeded. Upload it after recording a decision to see the decision monitor update.
+`data/cases/sepideh/followup/11-invoices-2025-q1.csv` is a follow-up quarter that isn't seeded. Upload it after recording a decision to see the decision monitor update.
 
 ## Documentation
 
@@ -100,6 +100,7 @@ server/
   routes.js           API: projects, briefs, evidence, ask/named runs, analysis, decisions, outputs, report
   runs.js             operational layer: SQL templates, five stages, answer shape, closed list
   rules.js            deterministic rules for the strategic layer (no model calls)
+  calendar.js         Gregorian and Jalali dates on one day index
   jalali.js           Jalali calendar arithmetic
   ingest.js           txt / csv / pdf / invoice / campaign parsing
   report.js           report template

@@ -17,18 +17,18 @@ Open http://localhost:8787. The header badge says which model mode is active. Wi
 | # | Click | What the audience should see |
 | --- | --- | --- |
 | 1 | Projects → «گلاب سپیده» | Problem statement; stepper at stage 3; «کافی با تعارض باز» |
-| 2 | Tab «شواهد» | 10 files, each with source and date; sufficiency checklist all green; numeric check for E-06: 6 of 6; E-09 invoices show the پخش خزر gap |
+| 2 | Tab «شواهد» | 10 files, each with source and date; sufficiency checklist all green; numeric check for E-06: 6 of 6; E-09 invoices show the پخش شمال gap (2024-08) |
 | 3 | Click chip **E-08** | Highlighted instruction inside the distributor note; banner says it is data only |
 | 3b | Tab «نمای مدیر» | The «امروز روی چه تمرکز کنم؟» card: 3 ranked issues from invoice data, confidence «کم» with reasons |
 | 3c | Tab «پرسش از داده» → type «قیمت دلار هفته بعد چقدر می‌شود؟» | Refused: outside the closed list. Nothing guessed |
-| 3d | «اثر سازوکار پروموشن» → choose P2 → «اجرا» | Claim: +۷۴٪ during, ۵۸٪ pulled forward, net +۱٬۸۱۲ bottles; **with the control group −۱٬۳۹۳**. Chart: solid line = promotion channels, dotted = control. Open «نحوه محاسبه» and «مسیر اجرا» |
+| 3d | «اثر سازوکار پروموشن» → choose P2 → «اجرا» | Claim: +۷۹٪ during, ۷۰٪ pulled forward, net +۱٬۳۳۲ bottles; **with the control group only +۴۰۷**, and −۵.۲۵ revenue per euro of budget. Chart: solid line = promotion channels, dotted = control. Open «نحوه محاسبه» and «مسیر اجرا» |
 | 4 | Tab «نمای مدیر» → «اجرای تحلیل، گزینه‌ها و نقد» | Agent log grows: extractor, analyst, option builder, critic. Rule steps are blue and model steps are yellow |
 | 5 | Tab «تحلیل» | Facts, hypothesis and insight are separated. Each number is tagged «اعداد با قاعده محاسبه شده». Click an **E-04** chip and the quote is highlighted in the file |
 | 6 | Conflict panel | 11 % (E-05) vs 14 % (E-07). Click «معتبر: E-05» |
 | 7 | Tab «گزینه‌ها» | 3 distinct options with pros, limitations, risks and data needed. Change a weight and the totals update |
 | 7b | Expand «بوم جایگاه‌یابی» and «دلایل باورپذیری و برنامه آزمون» on the first option | Dunford canvas, reasons to believe, validation plan, monitoring indicators; evidence basis chips |
 | 8 | «انتخاب این گزینه» on «خلوص قابل ردیابی» | Decision form: name, reason, owner, dissent, review date, four indicators with today's values. Submit |
-| 8b | Tab «شواهد» → upload `data/cases/sepideh/followup/11-invoices-1404-q1.csv` (source and date of your choice) | Five operational answers rerun automatically |
+| 8b | Tab «شواهد» → upload `data/cases/sepideh/followup/11-invoices-2025-q1.csv` (source and date of your choice) | Five operational answers rerun automatically |
 | 8c | Tab «گزارش و تصمیم» | «پایش تصمیم» at the top: all four indicators «بهتر شده», with the note that it's monitoring, not proof |
 | 9 | Tab «گزارش و تصمیم» | Executive view. Type a reviewer name, then send to review and approve one output. Add a comment |
 | 10 | «جزئیات کامل گزارش» / «خروجی HTML» | The 9-section report and the downloadable file |

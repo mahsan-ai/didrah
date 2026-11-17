@@ -58,7 +58,7 @@ Five question families, closed on purpose:
 | --- | --- | --- | --- |
 | `trend` | Which brand/SKU declined most, where? | `coverage`, `trend` | Last 6 months vs previous 6, by SKU × channel × region; only segments with ≥5 % of volume |
 | `promo` | Which promotion mechanic actually worked? | `campaigns`, `weekly` | 8-week baseline, uplift during, 4 weeks after; net effect and **pull-forward share** |
-| `campaign` | Campaign performance against budget | `campaigns`, `weekly` | Incremental net revenue per rial of budget (Toman converted ×10) |
+| `campaign` | Campaign performance against budget | `campaigns`, `weekly` | Incremental net revenue per unit of budget (both converted to minor units of one currency) |
 | `customers` | Distributor and customer concentration | `distributors`, `churn` | Top-1/top-3 share, HHI, customers active before but not in the last 6 months |
 | `focus` | What should I focus on this week? | none (reads published answers) | Ranks issues by money at stake per month, with a fixed rule; each item links to its answer |
 
@@ -74,7 +74,7 @@ Every run records five stages (`sources → run → shape → quantify → gover
 
 **Routing.** A free-text question is mapped to one family and its parameters: by Claude with an enum-constrained schema in `anthropic` mode, otherwise by a keyword rule. Unknown families or parameters are refused, and the run is recorded as out of scope.
 
-**Ingestion.** Invoice CSVs need `invoice_id, date, sku, qty`, and campaign CSVs need `promo_id, start, end, sku`. Money columns declare currency in the header (`unit_price|ریال`, `budget|تومان`). Dates are Jalali (`YYYY/MM/DD`); `server/jalali.js` converts them to day and week indexes (33-year leap rule). Data gaps are found automatically: a distributor with no invoices in a month between its first and last active month.
+**Ingestion.** Invoice CSVs need `invoice_id, date, sku, qty`, and campaign CSVs need `promo_id, start, end, sku`. Money columns declare currency or scale in the header (`unit_price|EUR`, `budget|kEUR`); amounts are stored in minor units (cents), and a campaign file in a different currency from the invoices is refused for money claims. Dates may be Gregorian or Jalali; `server/calendar.js` converts both to one day index (Jalali through `server/jalali.js`, 33-year leap rule). Data gaps are found automatically: a distributor with no invoices in a month between its first and last active month.
 
 ## Data model
 
@@ -107,9 +107,9 @@ erDiagram
 | OutputVersion (`outputs`) | key, version, status, brief version, decision, dependencies |
 | ChangeEvent (`changes`) | fields, before, after, reason, affected outputs, flagged outputs |
 | Audit (`audit`), AgentRun (`agent_runs`) | who did what; every model or rule task with mode and rejected items |
-| InvoiceLine (`invoice_lines`) | date (Jalali), day, week, month, customer, channel, region, distributor, SKU, qty, unit price in rial, discount, promo |
-| Campaign (`campaigns`) | id, name, type (promo / media), mechanic, SKU, channels, start/end, discount, budget in rial |
-| Decision (`decisions`) additions | owner, review date (Jalali), dissent, rejected alternatives, indicators `{metric id, label, value at decision, direction}` |
+| InvoiceLine (`invoice_lines`) | date, day, week, month, customer, channel, region, distributor, SKU, qty, unit price in minor units, discount, promo |
+| Campaign (`campaigns`) | id, name, type (promo / media), mechanic, SKU, channels, start/end, discount, budget in minor units |
+| Decision (`decisions`) additions | owner, review date, dissent, rejected alternatives, indicators `{metric id, label, value at decision, direction}` |
 | Evidence additions | sha256, bytes, version; findings carry `basis` (behavioral / perceptual / documentary) |
 | NamedRun (`named_runs`) | family, question, router, parameters, stages, templates with SQL, answer, metrics, status (published / rejected) |
 

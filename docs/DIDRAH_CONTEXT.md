@@ -14,7 +14,7 @@ Didrah describes itself as **"an agentic operating layer for FMCG distribution."
 | A closed list of questions | "That list is closed on purpose. A question outside it should go unanswered, not get filled with a guess." |
 | A fixed answer shape | "Every answer has a claim, evidence, confidence, recommended action, risk, and data gap." |
 | Start narrow | "We start from one process … We do not sell a company-wide transformation." |
-| Persian first | "Farsi paths are canonical … Dates are Jalali … because the data and the decisions happen in Iran." |
+| Persian first | Persian is the primary interface language; English mirrors it. |
 | First use cases | Promotion planning, campaign analysis, distributors |
 
 ## How the bootcamp brief relates
@@ -31,7 +31,7 @@ The project is a work in progress. We treat the brief as **our framework** and D
 | Strategic (the brief) | Documents + operational answers → findings → options → human decision → versioned report | `server/agents/`, `server/rules.js` |
 | Shared core | Projects, evidence with provenance, sufficiency, conflicts, versioning, approval, audit | `server/rules.js`, `server/db.js` |
 
-The strategic layer may only cite numbers that the operational layer or the rule engine computed. A strategy finding such as «یکی بخر دوتا ببر … ۵۸٪ از رشد را فقط جلو انداخت» carries the same number as the published operational answer it came from.
+The strategic layer may only cite numbers that the operational layer or the rule engine computed. A strategy finding such as «یکی بخر دوتا ببر … ۷۰٪ از رشد فقط پیش‌خرید بود» carries the same number as the published operational answer it came from.
 
 ### Mapping to Didrah's five stages
 
@@ -51,6 +51,6 @@ The brief says "an arbitrary model confidence score is not a validity measure." 
 
 1. Should the brand module use Didrah's invoice and campaign data as evidence (as done here), or documents only?
 2. Is there an anonymized sample of real invoice data to replace the synthetic one?
-3. Which model and infrastructure are acceptable for Didrah's customers in Iran?
+3. Which model providers and hosting are acceptable for Didrah's customers?
 4. Does Didrah have a house method for positioning and brand architecture?
 5. What would joining the project mean in practice?

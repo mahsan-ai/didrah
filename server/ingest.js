@@ -24,7 +24,7 @@ function parseCsv(text) {
 //   period,unit,<col1>,<col2>,...          header
 //   # def:<col>=<definition>               optional definition lines (anywhere)
 //   # reported:<col>=<number>              optional reported totals
-//   1402-01,کارتن,410,170,95               rows
+//   2024-01,کارتن,410,170,95               rows
 function parseTable(text) {
   const defs = {}, reported = {};
   const body = [];
@@ -44,13 +44,22 @@ function parseTable(text) {
 }
 
 // Operational data: invoice lines and campaigns. Money columns must declare
-// their currency in the header (unit_price|ریال, budget|تومان); Toman is
-// converted to Rial (x10). A money column without a currency is kept but
-// marked, and governance later refuses money claims from it.
-const J = require('./jalali');
-const CURRENCY = { 'ریال': 1, 'rial': 1, 'irr': 1, 'تومان': 10, 'toman': 10 };
+// their currency or unit in the header (unit_price|EUR, budget|kEUR). Every
+// amount is stored in the currency's minor unit (cents for EUR), so a price in
+// euros and a budget in thousands of euros are comparable. A money column
+// without a declared unit is kept but marked, and governance later refuses
+// money claims from it. Dates may be Gregorian or Jalali (see calendar.js).
+const Cal = require('./calendar');
+// unit -> { base currency, minor units per declared unit }
+const CURRENCY = {
+  eur: { base: 'EUR', f: 100 }, '€': { base: 'EUR', f: 100 }, 'یورو': { base: 'EUR', f: 100 }, keur: { base: 'EUR', f: 100000 }, 'هزار یورو': { base: 'EUR', f: 100000 },
+  usd: { base: 'USD', f: 100 }, '$': { base: 'USD', f: 100 }, kusd: { base: 'USD', f: 100000 },
+  gbp: { base: 'GBP', f: 100 }, kgbp: { base: 'GBP', f: 100000 },
+  aed: { base: 'AED', f: 100 }, try: { base: 'TRY', f: 100 },
+  irr: { base: 'IRR', f: 1 }, 'ریال': { base: 'IRR', f: 1 }, rial: { base: 'IRR', f: 1 }, 'تومان': { base: 'IRR', f: 10 }, toman: { base: 'IRR', f: 10 },
+};
 function headerMap(h) { return h.map((c) => { const [key, unit] = c.split('|'); return { key: key.trim(), unit: (unit || '').trim() }; }); }
-function money(col) { if (!col.unit) return { factor: null, unit: '' }; const f = CURRENCY[col.unit.toLowerCase()]; return { factor: f || null, unit: col.unit }; }
+function money(col) { if (!col.unit) return { factor: null, unit: '', base: '' }; const c = CURRENCY[col.unit.toLowerCase()]; return { factor: c ? c.f : null, unit: col.unit, base: c ? c.base : '' }; }
 function parseOperational(text) {
   const rows = parseCsv(text.split(/\r?\n/).filter((l) => !l.startsWith('#')).join('\n'));
   if (rows.length < 2) return null;
@@ -58,28 +67,30 @@ function parseOperational(text) {
   const has = (...k) => k.every((x) => x in idx);
   if (has('invoice_id', 'date', 'sku', 'qty')) {
     const pc = H[idx.unit_price] || { unit: '' }; const m = money(pc); const issues = [];
-    if (!m.factor) issues.push(m.unit ? `واحد پول ناشناخته در ستون قیمت: ${m.unit}` : 'ستون قیمت واحد پول ندارد (ریال یا تومان)');
-    const bad = []; const out = [];
+    if (!m.factor) issues.push(m.unit ? `واحد پول ناشناخته در ستون قیمت: ${m.unit}` : 'ستون قیمت واحد پول ندارد (مثلاً unit_price|EUR)');
+    const bad = []; const out = []; const cals = new Set();
     rows.slice(1).forEach((r, i) => {
-      const day = J.toDay(r[idx.date]); if (day === null) { bad.push(i + 2); return; }
-      const p = J.fromDay(day);
-      out.push({ invoice_id: r[idx.invoice_id], date: J.fmt(p), day, week: J.week(day), month: J.monthKey(p), customer_id: r[idx.customer_id] || '', channel: r[idx.channel] || '', region: r[idx.region] || '', distributor: r[idx.distributor] || '', sku: r[idx.sku], qty: Number(r[idx.qty]) || 0,
-        unit_price_rial: m.factor ? Math.round(Number(r[idx.unit_price]) * m.factor) : null, discount_pct: Number(r[idx.discount_pct]) || 0, promo_id: r[idx.promo_id] || '' });
+      const p = Cal.parse(r[idx.date]); if (!p) { bad.push(i + 2); return; }
+      cals.add(p.cal); const day = p.day;
+      out.push({ invoice_id: r[idx.invoice_id], date: Cal.fmt(p), day, week: Cal.week(day), month: Cal.monthKey(p), customer_id: r[idx.customer_id] || '', channel: r[idx.channel] || '', region: r[idx.region] || '', distributor: r[idx.distributor] || '', sku: r[idx.sku], qty: Number(r[idx.qty]) || 0,
+        unit_price_minor: m.factor ? Math.round(Number(String(r[idx.unit_price]).replace(/[^\d.-]/g, '')) * m.factor) : null, discount_pct: Number(r[idx.discount_pct]) || 0, promo_id: r[idx.promo_id] || '' });
     });
-    if (bad.length) issues.push(`${bad.length} ردیف با تاریخ شمسی نامعتبر کنار گذاشته شد (ردیف‌های ${bad.slice(0, 5).join('، ')}${bad.length > 5 ? '…' : ''})`);
+    if (cals.size > 1) issues.push('تاریخ‌ها با دو تقویم متفاوت نوشته شده‌اند؛ فایل باید یک تقویم داشته باشد');
+    const cal = [...cals][0] || 'gregorian';
+    if (bad.length) issues.push(`${bad.length} ردیف با تاریخ نامعتبر کنار گذاشته شد (ردیف‌های ${bad.slice(0, 5).join('، ')}${bad.length > 5 ? '…' : ''})`);
     // data gaps: a distributor with no lines in a month between its first and last active month
     const seen = {}; out.forEach((l) => { (seen[l.distributor] = seen[l.distributor] || new Set()).add(l.month); });
     const allMonths = [...new Set(out.map((l) => l.month))].sort(); const gaps = [];
     Object.entries(seen).forEach(([d, set]) => { const ms = [...set].sort(); allMonths.filter((x) => x > ms[0] && x < ms[ms.length - 1] && !set.has(x)).forEach((x) => gaps.push({ distributor: d, month: x })); });
     const qtyUnit = (H[idx.qty] || {}).unit || '';
-    return { kind: 'invoices', rows: out, summary: { lines: out.length, invoices: new Set(out.map((l) => l.invoice_id)).size, customers: new Set(out.map((l) => l.customer_id)).size, from: out.length ? J.fmt(J.fromDay(Math.min(...out.map((l) => l.day)))) : '', to: out.length ? J.fmt(J.fromDay(Math.max(...out.map((l) => l.day)))) : '', months: allMonths.length, qtyUnit, currency: m.unit || '', currencyOk: !!m.factor, gaps, issues } };
+    return { kind: 'invoices', rows: out, summary: { lines: out.length, invoices: new Set(out.map((l) => l.invoice_id)).size, customers: new Set(out.map((l) => l.customer_id)).size, from: out.length ? Cal.fmt(Cal.fromDay(Math.min(...out.map((l) => l.day)), cal)) : '', to: out.length ? Cal.fmt(Cal.fromDay(Math.max(...out.map((l) => l.day)), cal)) : '', months: allMonths.length, qtyUnit, calendar: cal, currency: m.unit || '', base: m.base, factor: m.factor, currencyOk: !!m.factor && cals.size <= 1, gaps, issues } };
   }
   if (has('promo_id', 'start', 'end', 'sku')) {
     const bc = H[idx.budget] || { unit: '' }; const m = money(bc); const issues = [];
     if (!m.factor) issues.push(m.unit ? `واحد پول ناشناخته در ستون بودجه: ${m.unit}` : 'ستون بودجه واحد پول ندارد');
-    const out = rows.slice(1).map((r) => ({ promo_id: r[idx.promo_id], name: r[idx.name] || r[idx.promo_id], type: r[idx.type] || 'promo', mechanic: r[idx.mechanic] || '', sku: r[idx.sku], channels: (r[idx.channels] || '').split(/[؛;|]/).map((x) => x.trim()).filter(Boolean), start: r[idx.start], end: r[idx.end], start_day: J.toDay(r[idx.start]), end_day: J.toDay(r[idx.end]), discount_pct: Number(r[idx.discount_pct]) || 0, budget_rial: m.factor ? Math.round(Number(r[idx.budget]) * m.factor) : null, budget_raw: Number(r[idx.budget]) || 0 }));
+    const out = rows.slice(1).map((r) => ({ promo_id: r[idx.promo_id], name: r[idx.name] || r[idx.promo_id], type: r[idx.type] || 'promo', mechanic: r[idx.mechanic] || '', sku: r[idx.sku], channels: (r[idx.channels] || '').split(/[؛;|]/).map((x) => x.trim()).filter(Boolean), start: r[idx.start], end: r[idx.end], start_day: (Cal.parse(r[idx.start]) || {}).day ?? null, end_day: (Cal.parse(r[idx.end]) || {}).day ?? null, discount_pct: Number(r[idx.discount_pct]) || 0, budget_minor: m.factor ? Math.round(Number(r[idx.budget]) * m.factor) : null, budget_raw: Number(r[idx.budget]) || 0 }));
     out.filter((c) => c.start_day === null || c.end_day === null).forEach((c) => issues.push(`تاریخ نامعتبر در ${c.promo_id}`));
-    return { kind: 'campaigns', rows: out.filter((c) => c.start_day !== null && c.end_day !== null), summary: { count: out.length, currency: m.unit || '', currencyOk: !!m.factor, factor: m.factor, issues } };
+    return { kind: 'campaigns', rows: out.filter((c) => c.start_day !== null && c.end_day !== null), summary: { count: out.length, currency: m.unit || '', base: m.base, currencyOk: !!m.factor, factor: m.factor, issues } };
   }
   return null;
 }
