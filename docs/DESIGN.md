@@ -64,6 +64,10 @@ Five question families, closed on purpose:
 
 Every run records five stages (`sources → run → shape → quantify → governance`). Governance checks include declared currency, a long enough window, enough baseline weeks, and links to published answers. A failed stage means the answer is stored as **not published**, with its reasons, and produces no metrics.
 
+**Control group.** For each promotion, the same SKU in channels that did not run it gives a counterfactual index for the campaign weeks and the four weeks after. Reported: uplift vs control, and net effect adjusted by the control index. Promotions are ranked on the adjusted effect. A campaign run in every channel has no control, and its confidence is lowered.
+
+**Formulas.** Every operational metric carries its formula, shown under «نحوه محاسبه».
+
 **Answer shape.** `claim`, `evidence[]`, `confidence {level, reasons[]}`, `action`, `risk`, `data_gap[]`. Claims, actions and risks are filled from templates with computed values. They are not generated text.
 
 **Confidence rule.** It starts at high and drops one level for each reason: the window overlaps a detected data gap, the campaign windows overlap on the same SKU and channel, or the worst segment has few rows. Two or more reasons give low.
@@ -105,6 +109,8 @@ erDiagram
 | Audit (`audit`), AgentRun (`agent_runs`) | who did what; every model or rule task with mode and rejected items |
 | InvoiceLine (`invoice_lines`) | date (Jalali), day, week, month, customer, channel, region, distributor, SKU, qty, unit price in rial, discount, promo |
 | Campaign (`campaigns`) | id, name, type (promo / media), mechanic, SKU, channels, start/end, discount, budget in rial |
+| Decision (`decisions`) additions | owner, review date (Jalali), dissent, rejected alternatives, indicators `{metric id, label, value at decision, direction}` |
+| Evidence additions | sha256, bytes, version; findings carry `basis` (behavioral / perceptual / documentary) |
 | NamedRun (`named_runs`) | family, question, router, parameters, stages, templates with SQL, answer, metrics, status (published / rejected) |
 
 Workflow progress, evidence sufficiency and approval status are three separate fields, as the brief proposes.

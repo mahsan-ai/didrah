@@ -518,8 +518,43 @@
        "owner": "تیم دیجیتال",
        "when": "ماه ۳"
       }
-     ]
-    }
+     ],
+     "canvas": {
+      "alternatives": "گلاب‌های «اصیل» رقبا، گلاب فله و خانگی",
+      "attributes": "شماره بچ موجود، باغ مبدأ مشخص، تقطیر دوآتیشه",
+      "value": "اطمینان قابل بررسی از طبیعی بودن، بدون اتکا به ادعا",
+      "customers": "خانواده‌های شهری که برای آشپزی و پوست، خلوص برایشان مهم است",
+      "category": "گلاب ممتاز قابل ردیابی، نه گلاب سنتی"
+     }
+    },
+    "rtb": [
+     "شماره بچ هر تولید از پیش وجود دارد",
+     "ده مورد از شانزده بازخورد درباره خلوص است",
+     "هیچ رقیبی ادعای قابل بررسی ندارد"
+    ],
+    "validation": [
+     "هشت مصاحبه کوتاه با خریداران زنجیره‌ای و آنلاین درباره برچسب ردیابی",
+     "آزمایش برچسب ردیابی در زنجیره‌ای‌های کرج و مقایسه با تهران به‌عنوان کنترل",
+     "سنجش تمایل به پرداخت پیش از هر تغییر قیمت"
+    ],
+    "indicators": [
+     {
+      "metric": "E-09.run.trend.channel.chain.change",
+      "direction": "up"
+     },
+     {
+      "metric": "E-09.run.trend.channel.online.change",
+      "direction": "up"
+     },
+     {
+      "metric": "E-09.run.trend.sku.golab.change",
+      "direction": "up"
+     },
+     {
+      "metric": "E-09.run.dist.top1.share",
+      "direction": "down"
+     }
+    ]
    },
    {
     "id": "o2",
@@ -567,8 +602,31 @@
        "owner": "تیم ارتباطات",
        "when": "ماه ۲"
       }
-     ]
-    }
+     ],
+     "canvas": {
+      "alternatives": "گلاب به‌عنوان مواد اولیه آشپزی",
+      "attributes": "تنوع کاربرد",
+      "value": "آرامش روزمره",
+      "customers": "زنان شهری",
+      "category": "محصول مراقبت روزانه"
+     }
+    },
+    "rtb": [
+     "کاربرد آشپزی و پوست در بازخوردها دیده می‌شود"
+    ],
+    "validation": [
+     "پژوهش موقعیت مصرف با ده خانوار"
+    ],
+    "indicators": [
+     {
+      "metric": "E-09.run.trend.sku.golab.change",
+      "direction": "up"
+     },
+     {
+      "metric": "E-09.run.trend.channel.online.change",
+      "direction": "up"
+     }
+    ]
    },
    {
     "id": "o3",
@@ -609,8 +667,31 @@
        "owner": "طراح",
        "when": "ماه ۱ تا ۲"
       }
-     ]
-    }
+     ],
+     "canvas": {
+      "alternatives": "سه رقیب با همین پیام",
+      "attributes": "قدمت تولید",
+      "value": "حس اصالت",
+      "customers": "خریداران سنتی",
+      "category": "گلاب سنتی کاشان"
+     }
+    },
+    "rtb": [
+     "تولید در قمصر از ۱۳۸۲"
+    ],
+    "validation": [
+     "آزمون پیام اصالت در برابر خلوص با دو گروه خریدار"
+    ],
+    "indicators": [
+     {
+      "metric": "E-09.run.trend.channel.chain.change",
+      "direction": "up"
+     },
+     {
+      "metric": "E-09.run.trend.sku.golab.change",
+      "direction": "up"
+     }
+    ]
    }
   ]
  },

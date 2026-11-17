@@ -5,7 +5,8 @@ A Persian, right-to-left prototype of the **brand and strategy module** for [Did
 Didrah answers a sales manager's operational question with a claim and its evidence. This module takes the same discipline one level up, to the strategic question a CEO asks:
 
 1. **Operational layer, «پرسش از داده»:** five closed question families on invoice and campaign data. Each is a **named run** (a parameterized SQL template) that passes Didrah's five stages (sources → run → shape check → quantifier → governance). It returns Didrah's answer shape: claim, evidence, confidence, action, risk, data gap.
-2. **Strategic layer (the brief):** documents plus operational answers → findings (fact, hypothesis, insight) → three distinct options → a **human** decision → a versioned, evidence-linked report. Changing an input flags the outputs that depend on it.
+2. **Strategic layer (the brief):** documents plus operational answers → findings (fact, hypothesis, insight; each tagged behavioural, perceptual or documentary) → three distinct options, each with a positioning canvas and a validation plan → a **human** decision with an owner, a review date and monitoring indicators → a versioned, evidence-linked report. Changing an input flags the outputs that depend on it.
+3. **Decision monitor:** when new invoices arrive, the indicators chosen at decision time are recomputed and compared. This is monitoring, not causal proof.
 
 In both layers, every number is computed by code. The model may only cite computed figures, and its output is verified before it's stored. See [docs/DIDRAH_CONTEXT.md](docs/DIDRAH_CONTEXT.md).
 
@@ -43,11 +44,11 @@ Copy `.env.example` to `.env` to set a key. No secrets are committed.
 npm test
 ```
 
-This runs **26 tests**:
+This runs **30 tests**:
 
 - 10 rule unit tests.
 - The brief's 8 acceptance tests (AT-01 … AT-08).
-- 8 operational tests (X-01 … X-08). These cover the closed list, an independent recomputation of promotion pull-forward from the raw CSV, Toman→Rial, data gaps and confidence, governance rejection, the answer shape, project scope, and strategy findings citing operational answers.
+- 12 operational tests (X-01 … X-12). These cover the closed list, independent recomputation of pull-forward and of the control-group adjustment from the raw CSV, Toman→Rial, data gaps and confidence, governance rejection, the answer shape, project scope, strategy findings citing operational answers, decision monitoring with new data, superseded versions, and file fingerprints with evidence types.
 
 All tests drive the real server over HTTP on a fresh database. Results are written to `docs/evaluation/RESULTS-scripted.md` and shown on the «آزمون‌های پذیرش» screen.
 
@@ -77,11 +78,14 @@ P2,یکی بخر دوتا ببر گلاب دوآتیشه,promo,bogo,golab,زنج
 
 Dates are Jalali. Money columns declare their currency after `|`. Toman is converted to Rial, and a money column without a currency is accepted but can't support money claims.
 
+`data/cases/sepideh/followup/11-invoices-1404-q1.csv` is a follow-up quarter that isn't seeded. Upload it after recording a decision to see the decision monitor update.
+
 ## Documentation
 
 | Document | Contents |
 | --- | --- |
 | [DIDRAH_CONTEXT.md](docs/DIDRAH_CONTEXT.md) | What Didrah is, how the brief and this repo relate to it, open questions |
+| [RESEARCH_NOTES.md](docs/RESEARCH_NOTES.md) | What the market research found and what changed in the app because of it |
 | [DESIGN.md](docs/DESIGN.md) | Components, named runs, data model, workflow and state rules, tool choices |
 | [EVALUATION.md](docs/EVALUATION.md) | Test data, planted errors and outcomes, all scenarios, rubric, limitations |
 | [DEMO_SCRIPTS.md](docs/DEMO_SCRIPTS.md) | Click-by-click normal and problematic demos |

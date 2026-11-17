@@ -5,6 +5,7 @@ const C = require('./agents/coordinator');
 const llm = require('./agents/llm');
 const report = require('./report');
 const RUNS = require('./runs');
+const crypto = require('node:crypto');
 
 const TRACKS = require('./tracks');
 
@@ -23,6 +24,9 @@ function bundle(db, pid) {
     sufficiency: g.suf, conflicts: g.conflicts, metrics: g.metrics,
     findings: db.findings(pid), options: db.options(pid), criteria: project.criteria,
     decisions, decision: decisions[decisions.length - 1] || null,
+    monitor: (() => { const d = decisions[decisions.length - 1]; if (!d || !(d.indicators || []).length) return null; const M = Object.fromEntries(g.metrics.map((m) => [m.id, m]));
+      return d.indicators.map((i) => { const m = M[i.id]; if (!m) return { ...i, status: 'missing' }; const moved = Math.abs(m.value - i.value) > 1e-9; const better = i.direction === 'up' ? m.value > i.value : m.value < i.value;
+        return { ...i, now: m.value, nowText: m.text, status: !moved ? 'unchanged' : better ? 'better' : 'worse' }; }); })(),
     outputs: Object.values(latest).sort((a, b) => R.OUT_DEFS.findIndex((d) => d.key === a.key) - R.OUT_DEFS.findIndex((d) => d.key === b.key)), allOutputs: outputs,
     comments: db.comments(pid), changes: db.changes(pid), audit: db.audit(pid), runs: db.runs(pid),
     notes: { analysis: db.note(pid, 'analysis'), critique: db.note(pid, 'critique') },
@@ -60,6 +64,7 @@ function generateOutputs(db, pid, actor) {
   const outputs = db.outputs(pid);
   const made = R.OUT_DEFS.map((def) => {
     const prev = outputs.filter((x) => x.key === def.key).sort((a, b) => b.version - a.version)[0];
+    if (prev && prev.status !== 'superseded') { prev.supersededFrom = prev.status; prev.status = 'superseded'; db.updateOutput(prev); }
     const out = { id: R.uid('o_'), project_id: pid, key: def.key, title: def.title, version: prev ? prev.version + 1 : 1, briefVersion: g.brief.version, decision: d.id, option: o.id, status: 'draft', deps: def.deps, created: R.nowISO(), by: actor };
     db.insertOutput(out); return out;
   });
@@ -98,8 +103,10 @@ async function handle(db, method, url, body) {
       const buf = Buffer.from(body.content_base64 || '', 'base64');
       if (!buf.length) throw new HttpError(400, 'محتوای فایل خالی است');
       const ing = ingest(name, buf);
+      const sha256 = crypto.createHash('sha256').update(buf).digest('hex');
+      const sameName = db.evidence(pid).filter((x) => x.name === name).length;
       const n = db.evidence(pid).length + 1;
-      const e = { id: R.uid('e_'), project_id: pid, label: 'E-' + String(n).padStart(2, '0'), name, type: ing.type, kind: ing.op ? ing.op.kind : ing.data.table ? 'table' : 'unclassified', source: body.source, date: body.date, status: ing.status, synthetic: !!body.synthetic, text: ing.text, data: { ...ing.data, note: ing.note }, created: R.nowISO() };
+      const e = { id: R.uid('e_'), project_id: pid, label: 'E-' + String(n).padStart(2, '0'), name, type: ing.type, kind: ing.op ? ing.op.kind : ing.data.table ? 'table' : 'unclassified', source: body.source, date: body.date, status: ing.status, synthetic: !!body.synthetic, text: ing.text, data: { ...ing.data, note: ing.note, sha256, bytes: buf.length, version: sameName + 1 }, created: R.nowISO() };
       db.insertEvidence(e);
       if (ing.op) {
         if (ing.op.kind === 'invoices') db.insertInvoiceLines(pid, e.id, ing.op.rows); else db.insertCampaigns(pid, e.id, ing.op.rows);
@@ -152,7 +159,14 @@ async function handle(db, method, url, body) {
     const by = need(body.by, 'نام تصمیم‌گیر الزامی است'); const rationale = need(body.rationale, 'دلیل تصمیم الزامی است');
     const g = C.gaps(db, project); if (!g.suf.canAnalyze) throw new HttpError(409, 'داده ناکافی: ثبت تصمیم قفل است');
     const o = db.options(pid).find((x) => x.id === body.option); if (!o) throw new HttpError(400, 'گزینه نامعتبر');
-    const d = { id: R.uid('d_'), project_id: pid, t: R.nowISO(), option: o.id, title: o.title, by, rationale, briefVersion: g.brief.version };
+    // decision record: owner, review date, dissent, rejected alternatives, and indicators
+    // snapshotted from computed metrics so the decision can be checked later against new data
+    const known = Object.fromEntries(g.metrics.map((m) => [m.id, m]));
+    const dirOf = Object.fromEntries((o.indicators || []).map((i) => [i.metric, i.direction]));
+    const indicators = (body.indicators || []).filter((id) => known[id]).map((id) => ({ id, label: known[id].label, value: known[id].value, text: known[id].text, direction: (body.directions || {})[id] || dirOf[id] || 'up' }));
+    const d = { id: R.uid('d_'), project_id: pid, t: R.nowISO(), option: o.id, title: o.title, by, rationale, briefVersion: g.brief.version,
+      owner: String(body.owner || '').trim(), review_date: String(body.review_date || '').trim(), dissent: String(body.dissent || '').trim(), indicators,
+      rejected: db.options(pid).filter((x) => x.id !== o.id).map((x) => ({ id: x.id, title: x.title })) };
     db.insertDecision(d); db.insertAudit({ id: R.uid('a_'), project_id: pid, t: R.nowISO(), who: by, what: `تصمیم ثبت شد: «${o.title}»` });
     generateOutputs(db, pid, 'هماهنگ‌کننده');
     return bundle(db, pid);

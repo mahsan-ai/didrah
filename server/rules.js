@@ -53,20 +53,20 @@ function computeMetrics(evidence) {
     const total = Object.values(sums).reduce((a, b) => a + b, 0);
     const unit = t.rows[0] && t.rows[0].unit;
     t.columns.forEach((c) => {
-      metrics.push({ id: `${e.label}.sum.${c.key}`, evidence: e.id, label: `جمع «${c.label}» در ${fa(t.rows.length)} دوره`, value: sums[c.key], text: `${num(sums[c.key])} ${unit}` });
-      if (total) metrics.push({ id: `${e.label}.share.${c.key}`, evidence: e.id, label: `سهم «${c.label}» از کل`, value: sums[c.key] / total * 100, text: pct(sums[c.key] / total * 100) });
+      metrics.push({ id: `${e.label}.sum.${c.key}`, evidence: e.id, label: `جمع «${c.label}» در ${fa(t.rows.length)} دوره`, value: sums[c.key], text: `${num(sums[c.key])} ${unit}`, formula: `جمع ستون ${c.key} در ${fa(t.rows.length)} ردیف ${e.label}` });
+      if (total) metrics.push({ id: `${e.label}.share.${c.key}`, evidence: e.id, label: `سهم «${c.label}» از کل`, value: sums[c.key] / total * 100, text: pct(sums[c.key] / total * 100), formula: `جمع ${c.key} ÷ جمع همه ستون‌ها` });
     });
     metrics.push({ id: `${e.label}.sum.total`, evidence: e.id, label: 'جمع کل', value: total, text: `${num(total)} ${unit}` });
     const years = {}; t.rows.forEach((r) => { const y = r.period.slice(0, 4); years[y] = (years[y] || 0) + Object.values(r.values).reduce((a, b) => a + (Number(b) || 0), 0); });
     const ys = Object.keys(years).sort();
-    ys.forEach((y) => metrics.push({ id: `${e.label}.year.${y}`, evidence: e.id, label: `جمع سال ${fa(y)}`, value: years[y], text: `${num(years[y])} ${unit}` }));
-    if (ys.length >= 2) { const a = years[ys[ys.length - 2]], b = years[ys[ys.length - 1]]; if (a) metrics.push({ id: `${e.label}.growth.${ys[ys.length - 1]}`, evidence: e.id, label: `رشد ${fa(ys[ys.length - 1])} نسبت به ${fa(ys[ys.length - 2])}`, value: (b - a) / a * 100, text: pct((b - a) / a * 100) }); }
+    ys.forEach((y) => metrics.push({ id: `${e.label}.year.${y}`, evidence: e.id, label: `جمع سال ${fa(y)}`, value: years[y], text: `${num(years[y])} ${unit}`, formula: `جمع همه ستون‌ها در ردیف‌های ${fa(y)}` }));
+    if (ys.length >= 2) { const a = years[ys[ys.length - 2]], b = years[ys[ys.length - 1]]; if (a) metrics.push({ id: `${e.label}.growth.${ys[ys.length - 1]}`, evidence: e.id, label: `رشد ${fa(ys[ys.length - 1])} نسبت به ${fa(ys[ys.length - 2])}`, value: (b - a) / a * 100, text: pct((b - a) / a * 100), formula: 'جمع سال اخیر ÷ جمع سال قبل − ۱' }); }
   });
   evidence.filter((e) => e.kind === 'feedback' && e.data && e.data.items).forEach((e) => {
     const items = e.data.items; const tags = {};
     items.forEach((i) => (i.tags || []).forEach((t) => { tags[t] = (tags[t] || 0) + 1; }));
     metrics.push({ id: `${e.label}.count`, evidence: e.id, label: 'تعداد بازخورد', value: items.length, text: fa(items.length) });
-    Object.entries(tags).forEach(([t, n]) => metrics.push({ id: `${e.label}.tag.${t}`, evidence: e.id, label: `بازخوردهای با برچسب «${t}»`, value: n, text: `${fa(n)} از ${fa(items.length)}` }));
+    Object.entries(tags).forEach(([t, n]) => metrics.push({ id: `${e.label}.tag.${t}`, evidence: e.id, label: `بازخوردهای با برچسب «${t}»`, value: n, text: `${fa(n)} از ${fa(items.length)}`, formula: `شمارش موارد ${e.label} با برچسب «${t}»؛ هر مورد عیناً در فایل یافت شده` }));
   });
   evidence.filter((e) => e.kind === 'competitors' && e.data && e.data.items).forEach((e) => {
     const items = e.data.items; const themes = {};
@@ -134,8 +134,8 @@ function impacted(fields) {
   while (grew) { grew = false; OUT_DEFS.forEach((d) => { if (hit.has(d.key)) return; if (d.deps.some((x) => fields.includes(x) || (x.startsWith('out.') && hit.has(x.slice(4))))) { hit.add(d.key); grew = true; } }); }
   return [...hit];
 }
-const APPROVAL = { draft: 'پیش‌نویس', in_review: 'در بازبینی', approved: 'تأییدشده', rejected: 'ردشده', needs_review: 'نیازمند بازبینی' };
-const ALLOWED = { draft: ['in_review'], in_review: ['approved', 'rejected', 'draft'], approved: ['needs_review'], rejected: ['draft'], needs_review: ['in_review', 'draft'] };
+const APPROVAL = { draft: 'پیش‌نویس', in_review: 'در بازبینی', approved: 'تأییدشده', rejected: 'ردشده', needs_review: 'نیازمند بازبینی', superseded: 'جایگزین‌شده' };
+const ALLOWED = { draft: ['in_review'], in_review: ['approved', 'rejected', 'draft'], approved: ['needs_review'], rejected: ['draft'], needs_review: ['in_review', 'draft'], superseded: [] };
 function checkTransition(out, to, actor, openConflicts) {
   if (!APPROVAL[to]) return { ok: false, reason: 'وضعیت نامعتبر' };
   if (actor.type !== 'human' && (to === 'approved' || to === 'rejected')) return { ok: false, reason: 'قاعده: فقط انسان می‌تواند تأیید یا رد کند' };

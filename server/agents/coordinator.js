@@ -17,6 +17,7 @@ function record(db, pid, task, agent, mode, status, summary, data) {
   db.insertRun(r); return r;
 }
 const KIND_FA = { brief: 'بریف', catalog: 'کاتالوگ', messaging: 'پیام برند', feedback: 'بازخورد مشتری', competitors: 'رقبا', plan: 'برنامه یا گزارش', note: 'یادداشت', table: 'جدول عملکرد', other: 'سایر' };
+const BASIS = { invoices: 'behavioral', campaigns: 'behavioral', table: 'behavioral', feedback: 'perceptual' };
 const norm = (s) => String(s || '').replace(/\s+/g, ' ').replace(/[‌\u200c]/g, '').trim();
 const contains = (hay, needle) => needle && norm(hay).includes(norm(needle));
 const digits = (s) => String(s || '').replace(/[۰-۹]/g, (d) => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٬,]/g, '');
@@ -80,7 +81,9 @@ async function analyze(db, project, actor) {
     if (r.missing.length) { rejected.push(`یافته ${f.id}: معیار ناشناخته ${r.missing.join('، ')}`); return; }
     const bare = f.text.replace(/\{m:[^}]+\}/g, '').replace(/(1[34]|۱[۳۴])[0-9۰-۹]{2}|20\d{2}/g, '').replace(/«[^»]*»/g, ''); // years and quoted names are labels, not figures
     if (/[0-9۰-۹]/.test(bare)) { rejected.push(`یافته ${f.id}: عدد خارج از معیارهای محاسبه‌شده («${f.text.slice(0, 50)}…»)`); return; }
-    findings.push({ id: f.id || 'f' + (i + 1), cat: f.cat, text: r.text, raw: f.text, refs, limit: f.limit || '', calc: /\{m:/.test(f.text) });
+    // evidence basis: behavioural (transactions), perceptual (what customers say), documentary (company/competitor documents)
+    const basis = [...new Set(refs.map((x) => BASIS[(g.ev.find((e) => e.id === x.evidence) || {}).kind] || 'documentary'))];
+    findings.push({ id: f.id || 'f' + (i + 1), cat: f.cat, text: r.text, raw: f.text, refs, limit: f.limit || '', calc: /\{m:/.test(f.text), basis });
   });
   const runId = R.uid('run_');
   db.replaceFindings(pid, runId, findings);
@@ -95,12 +98,14 @@ async function options(db, project, actor) {
   const pid = project.id; const g = gaps(db, project); const F = db.findings(pid);
   if (!g.suf.canAnalyze) return { ok: false, reason: 'داده ناکافی: ساخت گزینه قفل است' };
   if (!F.length) return { ok: false, reason: 'ابتدا تحلیل اجرا شود' };
-  const userText = `بریف:\n${JSON.stringify(g.brief.data)}\n\nیافته‌ها:\n${F.map((f) => `${f.id} [${f.cat}] ${f.text} (محدودیت: ${f.limit})`).join('\n')}\n\nخروجی: ۳ گزینهٔ راهبردی متمایز برای ${project.track === 'brand' ? 'جایگاه‌یابی برند' : 'راهبرد'}. هر گزینه با refs به شناسهٔ یافته‌ها، مزایا، محدودیت‌ها، ریسک‌ها، دادهٔ لازم، و پیش‌نویس خروجی (جایگاه‌یابی، پیشنهاد ارزش، معماری برند، اصول برند، بریف ارتباطات، بریف بصری، برنامهٔ اقدام با مسئول و زمان). هیچ عددی ننویس. شناسه‌ها o1، o2، o3.`;
+  const userText = `بریف:\n${JSON.stringify(g.brief.data)}\n\nیافته‌ها:\n${F.map((f) => `${f.id} [${f.cat}] ${f.text} (محدودیت: ${f.limit})`).join('\n')}\n\nخروجی: ۳ گزینهٔ راهبردی متمایز برای ${project.track === 'brand' ? 'جایگاه‌یابی برند' : 'راهبرد'}. هر گزینه با refs به شناسهٔ یافته‌ها، مزایا، محدودیت‌ها، ریسک‌ها، دادهٔ لازم، و پیش‌نویس خروجی (جایگاه‌یابی، پیشنهاد ارزش، معماری برند، اصول برند، بریف ارتباطات، بریف بصری، برنامهٔ اقدام با مسئول و زمان). هیچ عددی ننویس. برای هر گزینه: دلایل باورپذیری (rtb)، برنامه آزمون (validation)، بوم جایگاه‌یابی دانفورد (جایگزین‌های رقابتی، ویژگی‌های متمایز، ارزش برای مشتری، مشتری مناسب، دسته بازار) و دو تا چهار شاخص پایش فقط از شناسه‌های معیار زیر با جهت مطلوب (up/down):\n${g.metrics.filter((m) => m.id.includes('.run.')).map((m) => m.id + ' — ' + m.label).join('\n')}\nشناسه‌ها o1، o2، o3.`;
   let res;
   try { res = await llm.run({ task: 'ساخت گزینه‌های راهبردی', schema: schemas.options, userText, scripted: { case: caseSlug(project), task: 'options' } }); }
   catch (e) { record(db, pid, 'options', 'سازنده گزینه‌ها', llm.MODE, 'error', e.message); return { ok: false, reason: e.message }; }
   const rejected = []; const fids = new Set(F.map((f) => f.id));
   const opts = (res.output.options || []).map((o, i) => ({ ...o, id: o.id || 'o' + (i + 1), refs: (o.refs || []).filter((r) => { if (!fids.has(r)) rejected.push(`گزینه ${o.id}: ارجاع به یافته ناموجود ${r}`); return fids.has(r); }) })).filter((o) => { if (!o.refs.length) { rejected.push(`گزینه «${o.title}» بدون پشتوانه یافته حذف شد`); return false; } return true; });
+  const mids = new Set(g.metrics.map((m) => m.id));
+  opts.forEach((o) => { o.indicators = (o.indicators || []).filter((i) => { if (!mids.has(i.metric)) { rejected.push(`گزینه ${o.id}: شاخص پایش ناموجود ${i.metric}`); return false; } return true; }); });
   const titles = new Set(opts.map((o) => norm(o.title)));
   if (titles.size < opts.length) rejected.push('عنوان گزینه‌ها تکراری است');
   const runId = R.uid('run_'); db.replaceOptions(pid, runId, opts);

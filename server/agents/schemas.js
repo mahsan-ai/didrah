@@ -33,7 +33,10 @@ exports.options = S({
   options: arr(S({
     id: str, title: str, rationale: str, refs: arr(str),
     pros: arr(str), cons: arr(str), risks: arr(str), need: arr(str),
-    out: S({ pos: str, vp: str, arch: str, prin: arr(str), msg: str, vis: str, plan: arr(S({ action: str, owner: str, when: str })) }),
+    rtb: arr(str), validation: arr(str),
+    indicators: arr(S({ metric: str, direction: { type: 'string', enum: ['up', 'down'] } })),
+    out: S({ pos: str, vp: str, arch: str, prin: arr(str), msg: str, vis: str, plan: arr(S({ action: str, owner: str, when: str })),
+      canvas: S({ alternatives: str, attributes: str, value: str, customers: str, category: str }) }),
   })),
 });
 

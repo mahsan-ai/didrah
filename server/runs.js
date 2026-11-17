@@ -39,6 +39,7 @@ FROM invoice_lines WHERE project_id = :pid AND day BETWEEN :a1 AND :b2 AND (:sku
 GROUP BY sku, channel, region`, shape: { sku: 'text', channel: 'text', region: 'text', prev_qty: 'num', curr_qty: 'num', curr_rev: 'num', n: 'int' } },
   campaigns: { sql: `SELECT promo_id, name, type, mechanic, sku, channels, start, end, start_day, end_day, discount_pct, budget_rial
 FROM campaigns WHERE project_id = :pid AND (:promo = '' OR promo_id = :promo) ORDER BY start_day`, shape: { promo_id: 'text', name: 'text', type: 'text', sku: 'text', channels: 'text', start_day: 'int', end_day: 'int' } },
+  channels: { sql: `SELECT DISTINCT channel FROM invoice_lines WHERE project_id = :pid AND sku = :sku`, shape: { channel: 'text' }, allowEmpty: true },
   weekly: { sql: `SELECT week, SUM(qty) AS qty, SUM(qty * unit_price_rial * (1 - discount_pct / 100.0)) AS net_rev, COUNT(*) AS n
 FROM invoice_lines WHERE project_id = :pid AND sku = :sku AND channel IN (SELECT value FROM json_each(:channels)) AND week BETWEEN :w1 AND :w2
 GROUP BY week ORDER BY week`, shape: { week: 'int', qty: 'num', n: 'int' }, allowEmpty: true },
@@ -147,9 +148,10 @@ function runTrend(ctx, params, question, router) {
   const gaps = gapsIn(ctx, w.a1, w.b2); if (gaps.length) run.conf.push(`شکاف داده در بازه: ${gaps.map(gapText).join('، ')}`);
   if (worst.n < 60) run.conf.push(`نمونه کوچک در بخش بدترین (${fa(worst.n)} سطر)`);
   const L = ctx.label, ch = CH_SLUG[worst.channel] || worst.channel;
-  run.metrics.push({ id: `${L}.run.trend.worst.change`, label: `تغییر بدترین بخش (${skuFa(worst.sku)}، ${worst.channel}، ${worst.region})`, value: worst.change, text: spct(worst.change) });
-  bySku.forEach((s) => run.metrics.push({ id: `${L}.run.trend.sku.${s.k}.change`, label: `تغییر فروش ${skuFa(s.k)}`, value: s.change, text: spct(s.change) }));
-  byCh.forEach((c) => run.metrics.push({ id: `${L}.run.trend.channel.${CH_SLUG[c.k] || c.k}.change`, label: `تغییر فروش کانال ${c.k}`, value: c.change, text: spct(c.change) }));
+  const TF = `مقدار فروش ${windowText(w.b1, w.b2)} ÷ مقدار ${windowText(w.a1, w.a2)} − ۱`;
+  run.metrics.push({ id: `${L}.run.trend.worst.change`, label: `تغییر بدترین بخش (${skuFa(worst.sku)}، ${worst.channel}، ${worst.region})`, value: worst.change, text: spct(worst.change), formula: TF + '؛ فقط بخش‌های با دست‌کم ۵٪ حجم' });
+  bySku.forEach((s) => run.metrics.push({ id: `${L}.run.trend.sku.${s.k}.change`, label: `تغییر فروش ${skuFa(s.k)}`, value: s.change, text: spct(s.change), formula: TF }));
+  byCh.forEach((c) => run.metrics.push({ id: `${L}.run.trend.channel.${CH_SLUG[c.k] || c.k}.change`, label: `تغییر فروش کانال ${c.k}`, value: c.change, text: spct(c.change), formula: TF }));
   run.series = { kind: 'bars', unit: ctx.qtyUnit, items: segs.slice(0, 6).map((x) => ({ label: `${skuFa(x.sku)} · ${x.channel} · ${x.region}`, prev: x.prev_qty, curr: x.curr_qty, change: x.change })) };
   run.lostRevMonthly = lostRev; run.worst = worst;
   return finish(run, ctx, {
@@ -178,10 +180,25 @@ function effect(run, ctx, c) {
   const br = avg(ws - 8, ws - 1, 'net_rev'), dr = avg(ws, we, 'net_rev'), pr = avg(we + 1, we + 4, 'net_rev');
   const extra = (dq - bq) * dur, postDelta = (pq - bq) * 4;
   const incrRev = (dr - br) * dur + (pr - br) * 4;
-  const series = []; for (let w = ws - 8; w <= we + 4; w++) series.push({ w, qty: byW[w] ? byW[w].qty : 0, phase: w < ws ? 'base' : w <= we ? 'during' : 'post' });
+  // control group: the same SKU in channels that did not run the campaign, over the same weeks.
+  // Its change from its own baseline is the counterfactual for season, price and market drift.
+  const ctrlCh = run.exec('channels', { sku: c.sku }).rows.map((x) => x.channel).filter((x) => !chs.includes(x));
+  let ctrl = null;
+  if (ctrlCh.length) {
+    const rc = run.exec('weekly', { sku: c.sku, channels: JSON.stringify(ctrlCh), w1: ws - 8, w2: we + 4 });
+    const cW = Object.fromEntries(rc.rows.map((x) => [x.week, x]));
+    const cavg = (a, b) => { let t = 0; for (let w = a; w <= b; w++) t += cW[w] ? Number(cW[w].qty) || 0 : 0; return t / (b - a + 1); };
+    const cb = cavg(ws - 8, ws - 1), cd = cavg(ws, we), cp = cavg(we + 1, we + 4);
+    if (cb > 0) {
+      const kd = cd / cb, kp = cp / cb;                   // control's own during/post index
+      const extraAdj = (dq - bq * kd) * dur, postAdj = (pq - bq * kp) * 4;
+      ctrl = { channels: ctrlCh, kd, kp, vs: bq ? (dq / bq) / kd - 1 : null, extraAdj, postAdj, netAdj: extraAdj + postAdj, pullAdj: extraAdj > 0 && postAdj < 0 ? Math.min(1, -postAdj / extraAdj) : 0, shapeOk: rc.shapeOk, weekly: cW, cb };
+    }
+  }
+  const series = []; for (let w = ws - 8; w <= we + 4; w++) series.push({ w, qty: byW[w] ? byW[w].qty : 0, ctrl: ctrl ? (ctrl.weekly[w] ? ctrl.weekly[w].qty : 0) * bq / ctrl.cb : null, phase: w < ws ? 'base' : w <= we ? 'during' : 'post' });
   return { id: c.promo_id, name: c.name, type: c.type, mech: c.mechanic, sku: c.sku, chs, dur, bq, dq, pq, uplift: bq ? dq / bq - 1 : null, extra, postDelta,
     pull: extra > 0 && postDelta < 0 ? Math.min(1, -postDelta / extra) : 0, net: extra + postDelta, incrRev, budget: c.budget_rial, ret: c.budget_rial ? incrRev / c.budget_rial : null,
-    baseWeeksWithData, shapeOk: r.shapeOk, window: [(ws - 8) * 7, (we + 4) * 7 + 6], series };
+    ctrl, baseWeeksWithData, shapeOk: r.shapeOk && (!ctrl || ctrl.shapeOk), window: [(ws - 8) * 7, (we + 4) * 7 + 6], series };
 }
 const MECH_FA = { discount: 'تخفیف درصدی', bogo: 'یکی بخر دوتا ببر', gift: 'هدیه همراه خرید', media: 'تبلیغ رسانه‌ای' };
 
@@ -207,24 +224,30 @@ function runPromo(ctx, params, question, router, mode) {
   if (overlapGaps.length) run.conf.push(`پنجره محاسبه با شکاف داده هم‌پوشانی دارد: ${overlapGaps.join('، ')}`);
   const overlapping = E.filter((a) => E.some((b) => b !== a && b.sku === a.sku && b.chs.some((x) => a.chs.includes(x)) && !(b.window[1] < a.window[0] || b.window[0] > a.window[1])));
   if (overlapping.length) run.conf.push(`پنجره‌های ${overlapping.map((e) => e.id).join('، ')} با کمپین دیگری روی همان کالا هم‌پوشانی دارد`);
+  const noCtrl = E.filter((e) => !e.ctrl); if (noCtrl.length) run.conf.push(`بدون گروه کنترل برای ${noCtrl.map((e) => e.id).join('، ')} (در همه کانال‌ها اجرا شده)؛ پایه فقط هشت هفته قبل است`);
   const L = ctx.label;
   E.forEach((e) => {
-    if (family === 'campaign') { if (e.ret !== null) run.metrics.push({ id: `${L}.run.campaign.${e.id}.return`, label: `درآمد افزایشی به ازای هر ریال بودجه ${e.id}`, value: e.ret, text: ratio(e.ret) }); return; }
-    run.metrics.push({ id: `${L}.run.promo.${e.id}.uplift`, label: `رشد فروش هفتگی در دوره ${e.id}`, value: e.uplift, text: spct(e.uplift) });
-    run.metrics.push({ id: `${L}.run.promo.${e.id}.pullforward`, label: `سهم رشد ${e.id} که در چهار هفته بعد جبران شد`, value: e.pull, text: upct(e.pull) });
-    run.metrics.push({ id: `${L}.run.promo.${e.id}.net`, label: `فروش خالص افزایشی ${e.id}`, value: e.net, text: `${snum(e.net)} ${ctx.qtyUnit}` });
+    if (family === 'campaign') { if (e.ret !== null) run.metrics.push({ id: `${L}.run.campaign.${e.id}.return`, label: `درآمد افزایشی به ازای هر ریال بودجه ${e.id}`, value: e.ret, text: ratio(e.ret), formula: '[(میانگین درآمد خالص هفتگی دوره − پایه) × هفته‌های دوره + (میانگین چهار هفته بعد − پایه) × ۴] ÷ بودجه به ریال' }); return; }
+    run.metrics.push({ id: `${L}.run.promo.${e.id}.uplift`, label: `رشد فروش هفتگی در دوره ${e.id}`, value: e.uplift, text: spct(e.uplift), formula: 'میانگین هفتگی دوره ÷ میانگین هشت هفته قبل − ۱' });
+    run.metrics.push({ id: `${L}.run.promo.${e.id}.pullforward`, label: `سهم رشد ${e.id} که در چهار هفته بعد جبران شد`, value: e.pull, text: upct(e.pull), formula: 'افت چهار هفته بعد نسبت به پایه ÷ فروش اضافه دوره (حداکثر ۱۰۰٪)' });
+    run.metrics.push({ id: `${L}.run.promo.${e.id}.net`, label: `فروش خالص افزایشی ${e.id}`, value: e.net, text: `${snum(e.net)} ${ctx.qtyUnit}`, formula: '(میانگین دوره − پایه) × هفته‌های دوره + (میانگین بعد − پایه) × ۴' });
+    if (e.ctrl) {
+      run.metrics.push({ id: `${L}.run.promo.${e.id}.vs_control`, label: `رشد ${e.id} نسبت به گروه کنترل (${e.ctrl.channels.join('، ')})`, value: e.ctrl.vs, text: spct(e.ctrl.vs), formula: '(دوره ÷ پایه در کانال‌های پروموشن) ÷ (دوره ÷ پایه در کانال‌های بدون پروموشن) − ۱' });
+      run.metrics.push({ id: `${L}.run.promo.${e.id}.net_adj`, label: `فروش خالص افزایشی ${e.id} پس از تعدیل با گروه کنترل`, value: e.ctrl.netAdj, text: `${snum(e.ctrl.netAdj)} ${ctx.qtyUnit}`, formula: '(دوره − پایه × شاخص کنترل) × هفته‌ها + (بعد − پایه × شاخص کنترل) × ۴' });
+    }
   });
   const sel = params.promo_id ? E[0] : null;
-  run.series = { kind: 'weekly', unit: ctx.qtyUnit, items: (sel ? [sel] : E).map((e) => ({ id: e.id, name: e.name, baseline: e.bq, points: e.series })) };
+  run.series = { kind: 'weekly', unit: ctx.qtyUnit, items: (sel ? [sel] : E).map((e) => ({ id: e.id, name: e.name, baseline: e.bq, control: e.ctrl ? e.ctrl.channels : null, points: e.series })) };
   run.effects = E;
-  const ev = E.map((e) => ({ label: `${e.id} · ${e.name} (${MECH_FA[e.mech] || e.mech})`, value: `${family === 'campaign' ? 'درآمد افزایشی/بودجه ' + (e.ret === null ? '—' : ratio(e.ret)) + ' · ' : ''}رشد ${spct(e.uplift)} · پیش‌خرید ${upct(e.pull)} · خالص ${snum(e.net)} ${ctx.qtyUnit}`, ref: `${L}، ${ctx.campLabel}` }));
-  const data_gap = [...overlapGaps, 'حاشیه سود در داده نیست؛ بازده، درآمدی است نه سود', 'اثر رقبا و فصل در پایه هشت‌هفته‌ای کنترل نشده است'];
+  const ev = E.map((e) => ({ label: `${e.id} · ${e.name} (${MECH_FA[e.mech] || e.mech})`, value: `${family === 'campaign' ? 'درآمد افزایشی/بودجه ' + (e.ret === null ? '—' : ratio(e.ret)) + ' · ' : ''}رشد ${spct(e.uplift)}${e.ctrl ? ` (نسبت به کنترل ${spct(e.ctrl.vs)})` : ' (بدون کنترل)'} · پیش‌خرید ${upct(e.pull)} · خالص ${snum(e.net)} ${ctx.qtyUnit}${e.ctrl ? ` · خالص تعدیل‌شده ${snum(e.ctrl.netAdj)}` : ''}`, ref: `${L}، ${ctx.campLabel}` }));
+  const data_gap = [...overlapGaps, 'فاکتور فروش به فروشگاه است (sell-in) نه فروش به مصرف‌کننده؛ انبارکردن فروشگاه از پیش‌خرید مصرف‌کننده جدا نمی‌شود', 'حاشیه سود در داده نیست؛ بازده، درآمدی است نه سود', 'گروه کنترل همان کالا در کانال‌های بدون پروموشن است؛ اثر رقبا و تفاوت کانال‌ها کنترل نشده'];
   if (family === 'promo') {
-    const byNet = E.slice().sort((a, b) => b.net - a.net); const best = byNet[0];
+    const adj = (e) => (e.ctrl ? e.ctrl.netAdj : e.net); // rank on the control-adjusted effect where a control exists
+    const byNet = E.slice().sort((a, b) => adj(b) - adj(a)); const best = byNet[0];
     const pulled = E.filter((e) => e.pull >= 0.3).sort((a, b) => b.pull - a.pull);
     const claim = sel
-      ? `«${sel.name}» در دوره اجرا ${spct(sel.uplift)} رشد داد؛ ${upct(sel.pull)} از آن در چهار هفته بعد جبران شد و اثر خالص ${snum(sel.net)} ${ctx.qtyUnit} بود.`
-      : `بیشترین اثر خالص از «${best.name}» (${MECH_FA[best.mech]}) بود.${pulled.length ? ` «${pulled[0].name}» با وجود رشد ${spct(pulled[0].uplift)} در دوره، ${upct(pulled[0].pull)} از فروش را فقط جلو انداخت.` : ''}`;
+      ? `«${sel.name}» در دوره اجرا ${spct(sel.uplift)} رشد داد${sel.ctrl ? ` (${spct(sel.ctrl.vs)} نسبت به گروه کنترل)` : ''}؛ ${upct(sel.pull)} از آن در چهار هفته بعد جبران شد و اثر خالص ${snum(sel.net)} ${ctx.qtyUnit} بود${sel.ctrl ? `؛ با تعدیل گروه کنترل ${snum(sel.ctrl.netAdj)} ${ctx.qtyUnit}` : ''}.`
+      : `بیشترین اثر خالص پس از تعدیل با گروه کنترل از «${best.name}» (${MECH_FA[best.mech]}) بود.${byNet[byNet.length - 1].ctrl && byNet[byNet.length - 1].ctrl.netAdj < 0 ? ` «${byNet[byNet.length - 1].name}» پس از تعدیل اثر منفی داشت (${snum(byNet[byNet.length - 1].ctrl.netAdj)} ${ctx.qtyUnit}).` : ''}${pulled.length ? ` «${pulled[0].name}» با وجود رشد ${spct(pulled[0].uplift)} در دوره، ${upct(pulled[0].pull)} از فروش را فقط جلو انداخت.` : ''}`;
     return finish(run, ctx, { claim, evidence: ev,
       action: pulled.length ? `سازوکار ${MECH_FA[pulled[0].mech]} برای ${skuFa(pulled[0].sku)} تکرار نشود مگر با هدف پاک‌سازی موجودی؛ سازوکار ${MECH_FA[best.mech]} برای دور بعد آزمایش شود.` : `سازوکار ${MECH_FA[best.mech]} در دور بعد با گروه کنترل آزمایش شود.`,
       risk: 'تخفیف عمیق روی محصول اصلی، مشتری را به انتظار تخفیف عادت می‌دهد و ادراک کیفیت را پایین می‌آورد.', data_gap });
@@ -258,10 +281,10 @@ function runCustomers(ctx, params, question, router) {
   run.st('quantify', true, `سهم بزرگ‌ترین توزیع‌کننده، شاخص تمرکز و ریزش مشتری محاسبه شد`);
   const gaps = gapsIn(ctx, w.a1, w.b2); if (gaps.length) run.conf.push(`شکاف داده در بازه: ${gaps.map(gapText).join('، ')}؛ ممکن است ریزش یا سهم یک توزیع‌کننده کم‌برآورد شده باشد`);
   const L = ctx.label;
-  run.metrics.push({ id: `${L}.run.dist.top1.share`, label: `سهم ${top.distributor} از درآمد دوازده ماه`, value: top1, text: upct(top1) });
-  run.metrics.push({ id: `${L}.run.dist.top3.share`, label: 'سهم سه توزیع‌کننده اول', value: top3, text: upct(top3) });
-  run.metrics.push({ id: `${L}.run.churn.count`, label: 'مشتریان ریزش‌کرده در شش ماه اخیر', value: churned.length, text: `${fa(churned.length)} از ${fa(prevCust.length)}` });
-  run.metrics.push({ id: `${L}.run.churn.rev_share`, label: 'سهم درآمد مشتریان ریزش‌کرده در شش ماه قبل', value: churnRev / prevRev, text: upct(churnRev / prevRev) });
+  run.metrics.push({ id: `${L}.run.dist.top1.share`, label: `سهم ${top.distributor} از درآمد دوازده ماه`, value: top1, text: upct(top1), formula: 'درآمد خالص توزیع‌کننده اول ÷ درآمد خالص همه، دوازده ماه اخیر' });
+  run.metrics.push({ id: `${L}.run.dist.top3.share`, label: 'سهم سه توزیع‌کننده اول', value: top3, text: upct(top3), formula: 'درآمد سه توزیع‌کننده اول ÷ کل' });
+  run.metrics.push({ id: `${L}.run.churn.count`, label: 'مشتریان ریزش‌کرده در شش ماه اخیر', value: churned.length, text: `${fa(churned.length)} از ${fa(prevCust.length)}`, formula: 'مشتریان با خرید در شش ماه قبل و بدون خرید در شش ماه اخیر' });
+  run.metrics.push({ id: `${L}.run.churn.rev_share`, label: 'سهم درآمد مشتریان ریزش‌کرده در شش ماه قبل', value: churnRev / prevRev, text: upct(churnRev / prevRev), formula: 'درآمد شش ماه قبلِ مشتریان ریزش‌کرده ÷ درآمد همه مشتریان فعال در آن دوره' });
   run.series = { kind: 'share', items: d.rows.map((x) => ({ label: x.distributor, share: x.rev / tot })) };
   run.churnRevMonthly = churnRev / 6;
   return finish(run, ctx, {

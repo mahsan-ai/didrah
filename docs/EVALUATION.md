@@ -61,6 +61,10 @@ Full observed output: [evaluation/RESULTS-scripted.md](evaluation/RESULTS-script
 | X-06 | Every published answer has the six parts and the five stages; unscoped SQL refused | Pass |
 | X-07 | Operational queries never cross projects | Pass |
 | X-08 | Strategy findings citing operational answers carry the same numbers | Pass |
+| X-09 | Control-group uplift and adjusted net effect equal an independent recomputation; no control lowers confidence | Pass |
+| X-10 | Decision records indicators; follow-up invoices update the decision monitor | Pass |
+| X-11 | Regenerated outputs keep the old version as superseded and locked | Pass |
+| X-12 | File sha256 matches an independent hash; findings carry evidence basis | Pass |
 
 Plus 10 rule unit tests (`tests/rules.test.js`) and a browser walk-through (`npm run test:ui`, screenshots in `screenshots/`).
 
@@ -96,7 +100,8 @@ Reference judgement for the normal case: option «خلوص قابل ردیابی
 | Tracks | Four of five tracks are templates and examples only |
 | Data | Synthetic; not the official package |
 | Conflicts | Detected only between numeric claims with the same key and period |
-| Promotion effect | 8-week pre-period baseline; seasonality, competitor activity and price changes are not controlled (stated in every answer's data gap). No control group |
+| Promotion effect | 8-week pre-period baseline plus a control group (same SKU, channels without the promotion). Competitor activity and channel differences are not controlled; campaigns run in every channel have no control (confidence lowered). Invoices are sell-in, so retailer stockpiling and consumer pull-forward can't be separated |
+| Decision monitor | Compares 6-month windows; it is monitoring, not causal attribution. Season is not controlled |
 | Profit | No margin data; returns are revenue per rial of budget, not profit |
 | Router | Keyword rule without an API key; covers the demo questions, not every phrasing |
 | Operational data | Synthetic; generated to contain known patterns, so the runs are tested against a known truth |

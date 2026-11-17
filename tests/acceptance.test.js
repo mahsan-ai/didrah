@@ -115,7 +115,7 @@ at('AT-02', 'داده ناقص', 'پرسش‌های مرتبط؛ توقف صری
   assert.notEqual(d.status, 200); obs('ثبت تصمیم رد شد: ' + d.body.error);
   // fabricated model output on a sufficient project must be filtered
   const p = await ok('POST', '/api/projects', { org: 'آزمون جعل', problem: 'راستی‌آزمایی', track: 'brand', brief: { audience: 'آزمون' } });
-  for (const f of fs.readdirSync(path.join(ROOT, 'data', 'cases', 'sepideh'))) await ok('POST', `/api/projects/${p.project.id}/evidence`, { name: f, source: 'آزمون', date: '۱۴۰۵/۰۱/۰۱', content_base64: fs.readFileSync(path.join(ROOT, 'data', 'cases', 'sepideh', f)).toString('base64') });
+  for (const f of fs.readdirSync(path.join(ROOT, 'data', 'cases', 'sepideh')).filter((x) => fs.statSync(path.join(ROOT, 'data', 'cases', 'sepideh', x)).isFile())) await ok('POST', `/api/projects/${p.project.id}/evidence`, { name: f, source: 'آزمون', date: '۱۴۰۵/۰۱/۰۱', content_base64: fs.readFileSync(path.join(ROOT, 'data', 'cases', 'sepideh', f)).toString('base64') });
   const rr = await ok('POST', `/api/projects/${p.project.id}/run/all`, {});
   const ids = rr.bundle.findings.map((f) => f.id);
   for (const bad of ['fx1', 'fx2', 'fx3', 'fx4']) assert.ok(!ids.includes(bad), bad + ' پذیرفته شد');
@@ -342,6 +342,58 @@ at('X-08', 'پیوند داده عملیاتی به راهبرد', 'یافته�
   assert.ok(f9.text.includes(m.text)); obs(`یافته f9 پذیرفته شد و عدد پیش‌خرید آن (${m.text}) همان خروجی پاسخ عملیاتی است`);
   const o1 = r.bundle.options.find((o) => o.id === 'o1'); assert.ok(o1.refs.includes('f13'));
   obs('گزینه «خلوص قابل ردیابی» به بینش f13 (اهرم‌های فعلی اثر پایدار نساخته‌اند) استناد می‌کند');
+});
+
+
+at('X-09', 'گروه کنترل پروموشن', 'رشد نسبت به کنترل و اثر خالص تعدیل‌شده با محاسبه مستقل برابر باشد؛ بدون کنترل، اطمینان پایین بیاید', async () => {
+  const app = await fresh(); const { ok, P1 } = app;
+  const b = await ok('GET', `/api/projects/${P1}`);
+  const m = Object.fromEntries(latest(b, 'promo').data.metrics.map((x) => [x.id, x]));
+  const rows = parseCsv(fs.readFileSync(path.join(ROOT, 'data/cases/sepideh/09-invoices.csv'), 'utf8')); const h = rows[0].map((x) => x.split('|')[0]); const I = (k) => h.indexOf(k);
+  const ws = J.week(J.toDay('1403/08/01')), we = J.week(J.toDay('1403/08/21'));
+  const agg = (chs) => { const q = {}; rows.slice(1).forEach((r) => { if (r[I('sku')] !== 'golab' || !chs.includes(r[I('channel')])) return; const w = J.week(J.toDay(r[I('date')])); q[w] = (q[w] || 0) + Number(r[I('qty')]); }); return (a, z) => { let t = 0; for (let w = a; w <= z; w++) t += q[w] || 0; return t / (z - a + 1); }; };
+  const T = agg(['زنجیره‌ای', 'سوپرمارکت']), C = agg(['آنلاین', 'عمده']);
+  const kd = C(ws, we) / C(ws - 8, ws - 1), kp = C(we + 1, we + 4) / C(ws - 8, ws - 1), bq = T(ws - 8, ws - 1);
+  const vs = (T(ws, we) / bq) / kd - 1, netAdj = (T(ws, we) - bq * kd) * (we - ws + 1) + (T(we + 1, we + 4) - bq * kp) * 4;
+  assert.ok(Math.abs(m['E-09.run.promo.P2.vs_control'].value - vs) < 1e-9); assert.ok(Math.abs(m['E-09.run.promo.P2.net_adj'].value - netAdj) < 1e-6);
+  assert.ok(netAdj < 0 && m['E-09.run.promo.P2.net'].value > 0);
+  obs(`P2: خالص ساده ${m['E-09.run.promo.P2.net'].text} ← پس از تعدیل با کنترل ${m['E-09.run.promo.P2.net_adj'].text} (محاسبه مستقل ${Math.round(netAdj)})`);
+  const cm = latest(b, 'campaign'); assert.ok(cm.data.answer.confidence.reasons.some((x) => x.includes('بدون گروه کنترل') && x.includes('C1')));
+  obs('C1 در همه کانال‌ها اجرا شده؛ «بدون گروه کنترل» در دلایل اطمینان آمده است');
+});
+
+at('X-10', 'پایش تصمیم با داده جدید', 'تصمیم شاخص‌های پایش را با مقدار روز ثبت کند و با رسیدن فاکتور جدید، وضعیت شاخص‌ها به‌روز شود', async () => {
+  const app = await fresh(); const { ok, call, P1 } = app;
+  let r = await ok('POST', `/api/projects/${P1}/run/all`, {}); const o1 = r.bundle.options.find((o) => o.id === 'o1');
+  assert.ok(o1.indicators.length >= 3); assert.ok(o1.out.canvas && o1.rtb.length && o1.validation.length);
+  let b = await ok('POST', `/api/projects/${P1}/decision`, { option: 'o1', by: 'مدیرعامل', rationale: 'آزمون', owner: 'مدیر بازاریابی', review_date: '1404/04/01', dissent: 'نگرانی وابستگی به توزیع‌کننده', indicators: [...o1.indicators.map((i) => i.metric), 'E-99.fake'] });
+  assert.equal(b.decision.indicators.length, o1.indicators.length); assert.deepEqual(b.decision.rejected.map((x) => x.id).sort(), ['o2', 'o3']);
+  assert.ok(b.monitor.every((m) => m.status === 'unchanged')); obs(`تصمیم با ${b.decision.indicators.length} شاخص ثبت شد؛ شاخص ساختگی کنار گذاشته شد؛ دو گزینه دیگر «ردشده» ثبت شدند`);
+  const up = await ok('POST', `/api/projects/${P1}/evidence`, { name: '11-invoices-1404-q1.csv', source: 'سامانه فروش', date: '۱۴۰۴/۰۴/۰۵', content_base64: fs.readFileSync(path.join(ROOT, 'data/cases/sepideh/followup/11-invoices-1404-q1.csv')).toString('base64') });
+  b = up.bundle; const moved = b.monitor.filter((m) => m.status !== 'unchanged');
+  assert.ok(moved.length >= 3); b.monitor.forEach((m) => obs(`${m.label}: ${m.text} ← ${m.nowText} (${m.status === 'better' ? 'بهتر' : m.status === 'worse' ? 'بدتر' : 'بدون تغییر'})`));
+  const rep = await ok('GET', `/api/projects/${P1}/report.html`); assert.ok(rep.html.includes('شاخص‌های پایش') && rep.html.includes('بوم جایگاه‌یابی')); void call;
+});
+
+at('X-11', 'نسخه جایگزین‌شده', 'بازتولید خروجی، نسخه قبلی را «جایگزین‌شده» نگه دارد و قابل تأیید نباشد', async () => {
+  const app = await fresh(); const { ok, call, P1 } = app;
+  await ok('POST', `/api/projects/${P1}/run/all`, {});
+  let b = await ok('POST', `/api/projects/${P1}/decision`, { option: 'o1', by: 'م', rationale: 'آزمون' });
+  const old = b.outputs[0]; b = await ok('POST', `/api/projects/${P1}/outputs`, {});
+  const prev = b.allOutputs.find((o) => o.id === old.id); assert.equal(prev.status, 'superseded'); assert.equal(b.outputs.find((o) => o.key === old.key).version, 2);
+  const t = await call('POST', `/api/projects/${P1}/outputs/${old.id}/status`, { to: 'in_review', who: 'م' }); assert.equal(t.status, 403);
+  obs('نسخه ۱ پس از بازتولید «جایگزین‌شده» شد، در تاریخچه ماند و تغییر وضعیتش رد شد');
+});
+
+at('X-12', 'اثر انگشت فایل و نوع شاهد', 'هر سند هش sha256 داشته باشد و هر یافته نوع شاهد (رفتاری، ادراکی، اسنادی) را نشان دهد', async () => {
+  const app = await fresh(); const { ok, P1 } = app;
+  const crypto = require('node:crypto');
+  const b0 = await ok('GET', `/api/projects/${P1}`); const e4 = b0.evidence.find((e) => e.label === 'E-04');
+  assert.equal(e4.data.sha256, crypto.createHash('sha256').update(fs.readFileSync(path.join(ROOT, 'data/cases/sepideh/04-customer-feedback.csv'))).digest('hex'));
+  obs('هش E-04 با هش مستقل فایل برابر است: ' + e4.data.sha256.slice(0, 12));
+  const r = await ok('POST', `/api/projects/${P1}/run/all`, {}); const F = Object.fromEntries(r.bundle.findings.map((f) => [f.id, f]));
+  assert.deepEqual(F.f3.basis, ['perceptual']); assert.deepEqual(F.f9.basis, ['behavioral']); assert.ok(F.f7.basis.includes('perceptual'));
+  obs('f3 (بازخورد): ادراکی · f9 (فاکتور): رفتاری · f7: اسنادی و ادراکی');
 });
 
 test.after(() => {

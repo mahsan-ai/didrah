@@ -183,3 +183,10 @@ svg text{fill:var(--muted);font-family:var(--f-body)}
 
 .split{grid-template-columns:minmax(0,2fr) minmax(0,1fr)}
 ol{list-style-type:persian}
+
+/* presentation mode: larger type for the stage and projector */
+html.present{font-size:18.5px}
+html.present body{font-size:17px}
+html.present .shell{max-width:1500px}
+html.present .panel{padding:22px}
+fieldset{margin:0}
