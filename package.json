@@ -1,0 +1,27 @@
+{
+  "name": "didrah",
+  "version": "1.0.0",
+  "description": "DIDRAH — Persian RTL strategy decision-support app (bootcamp Brand & Strategy module)",
+  "main": "server/index.js",
+  "directories": {
+    "doc": "docs",
+    "test": "tests"
+  },
+  "scripts": {
+    "start": "node --no-warnings --env-file-if-exists=.env server/index.js",
+    "seed": "node --no-warnings --env-file-if-exists=.env scripts/seed.js",
+    "seed:reset": "node --no-warnings --env-file-if-exists=.env scripts/seed.js --reset",
+    "test": "node --no-warnings --env-file-if-exists=.env --test --test-concurrency=1 tests/rules.test.js tests/acceptance.test.js",
+    "test:live": "DIDRAH_LLM=anthropic node --no-warnings --env-file-if-exists=.env --test --test-concurrency=1 tests/acceptance.test.js",
+    "test:ui": "node --no-warnings --env-file-if-exists=.env tests/ui-smoke.js",
+    "demo": "node --no-warnings --env-file-if-exists=.env scripts/seed.js --reset && node --no-warnings --env-file-if-exists=.env server/index.js"
+  },
+  "license": "UNLICENSED",
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.9.0"
+  },
+  "private": true,
+  "engines": {
+    "node": ">=22.9"
+  }
+}

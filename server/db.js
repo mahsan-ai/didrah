@@ -1,0 +1,78 @@
+'use strict';
+// SQLite storage. Every table that holds project data carries project_id, and
+// every query in routes.js filters by it: project isolation is enforced here,
+// not by the model.
+const { DatabaseSync } = require('node:sqlite');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const SCHEMA = `
+CREATE TABLE IF NOT EXISTS projects (id TEXT PRIMARY KEY, org TEXT, problem TEXT, track TEXT, kind TEXT, created TEXT, criteria TEXT);
+CREATE TABLE IF NOT EXISTS briefs (id TEXT PRIMARY KEY, project_id TEXT, version INTEGER, created TEXT, data TEXT);
+CREATE TABLE IF NOT EXISTS evidence (id TEXT PRIMARY KEY, project_id TEXT, label TEXT, name TEXT, type TEXT, kind TEXT, source TEXT, date TEXT, status TEXT, synthetic INTEGER, text TEXT, data TEXT, created TEXT);
+CREATE TABLE IF NOT EXISTS findings (id TEXT PRIMARY KEY, project_id TEXT, run_id TEXT, data TEXT);
+CREATE TABLE IF NOT EXISTS options (id TEXT PRIMARY KEY, project_id TEXT, run_id TEXT, data TEXT);
+CREATE TABLE IF NOT EXISTS resolutions (project_id TEXT, key TEXT, data TEXT, PRIMARY KEY(project_id,key));
+CREATE TABLE IF NOT EXISTS decisions (id TEXT PRIMARY KEY, project_id TEXT, t TEXT, data TEXT);
+CREATE TABLE IF NOT EXISTS outputs (id TEXT PRIMARY KEY, project_id TEXT, key TEXT, version INTEGER, status TEXT, data TEXT, created TEXT);
+CREATE TABLE IF NOT EXISTS comments (id TEXT PRIMARY KEY, project_id TEXT, t TEXT, author TEXT, text TEXT, output_id TEXT);
+CREATE TABLE IF NOT EXISTS changes (id TEXT PRIMARY KEY, project_id TEXT, t TEXT, data TEXT);
+CREATE TABLE IF NOT EXISTS audit (id TEXT PRIMARY KEY, project_id TEXT, t TEXT, who TEXT, what TEXT);
+CREATE TABLE IF NOT EXISTS agent_runs (id TEXT PRIMARY KEY, project_id TEXT, t TEXT, task TEXT, agent TEXT, mode TEXT, status TEXT, summary TEXT, data TEXT);
+CREATE TABLE IF NOT EXISTS notes (project_id TEXT, key TEXT, data TEXT, PRIMARY KEY(project_id,key));
+`;
+
+function open(file) {
+  if (file !== ':memory:') fs.mkdirSync(path.dirname(file), { recursive: true });
+  const db = new DatabaseSync(file);
+  db.exec('PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON;');
+  db.exec(SCHEMA);
+  const q = (sql) => db.prepare(sql);
+  const J = (row) => row ? ({ ...row, ...JSON.parse(row.data || '{}') }) : null;   // spread: the json is the record
+  const JD = (row) => row ? ({ ...row, data: JSON.parse(row.data || '{}') }) : null; // nested: data stays an object
+  return {
+    raw: db,
+    close: () => db.close(),
+    // projects
+    projects: () => q('SELECT * FROM projects ORDER BY created').all().map(r => ({ ...r, criteria: JSON.parse(r.criteria || 'null') })),
+    project: (id) => { const r = q('SELECT * FROM projects WHERE id=?').get(id); return r ? { ...r, criteria: JSON.parse(r.criteria || 'null') } : null; },
+    insertProject: (p) => q('INSERT INTO projects VALUES (?,?,?,?,?,?,?)').run(p.id, p.org, p.problem, p.track, p.kind, p.created, JSON.stringify(p.criteria || null)),
+    setCriteria: (pid, c) => q('UPDATE projects SET criteria=? WHERE id=?').run(JSON.stringify(c), pid),
+    // briefs
+    briefs: (pid) => q('SELECT * FROM briefs WHERE project_id=? ORDER BY version').all(pid).map(r => JD(r)),
+    insertBrief: (b) => q('INSERT INTO briefs VALUES (?,?,?,?,?)').run(b.id, b.project_id, b.version, b.created, JSON.stringify(b.data)),
+    // evidence
+    evidence: (pid) => q('SELECT * FROM evidence WHERE project_id=? ORDER BY created').all(pid).map(r => JD(r)),
+    evidenceOne: (pid, eid) => JD(q('SELECT * FROM evidence WHERE project_id=? AND id=?').get(pid, eid)),
+    insertEvidence: (e) => q('INSERT INTO evidence VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)').run(e.id, e.project_id, e.label, e.name, e.type, e.kind, e.source, e.date, e.status, e.synthetic ? 1 : 0, e.text, JSON.stringify(e.data || {}), e.created),
+    updateEvidence: (e) => q('UPDATE evidence SET kind=?, status=?, data=? WHERE project_id=? AND id=?').run(e.kind, e.status, JSON.stringify(e.data || {}), e.project_id, e.id),
+    // findings / options (replaced per run)
+    findings: (pid) => q('SELECT * FROM findings WHERE project_id=?').all(pid).map(r => J(r)),
+    replaceFindings: (pid, runId, list) => { q('DELETE FROM findings WHERE project_id=?').run(pid); const s = q('INSERT INTO findings VALUES (?,?,?,?)'); list.forEach(f => s.run(f.id, pid, runId, JSON.stringify(f))); },
+    options: (pid) => q('SELECT * FROM options WHERE project_id=?').all(pid).map(r => J(r)),
+    replaceOptions: (pid, runId, list) => { q('DELETE FROM options WHERE project_id=?').run(pid); const s = q('INSERT INTO options VALUES (?,?,?,?)'); list.forEach(o => s.run(o.id, pid, runId, JSON.stringify(o))); },
+    // resolutions
+    resolutions: (pid) => Object.fromEntries(q('SELECT * FROM resolutions WHERE project_id=?').all(pid).map(r => [r.key, JSON.parse(r.data)])),
+    setResolution: (pid, key, data) => q('INSERT OR REPLACE INTO resolutions VALUES (?,?,?)').run(pid, key, JSON.stringify(data)),
+    // decisions
+    decisions: (pid) => q('SELECT * FROM decisions WHERE project_id=? ORDER BY t').all(pid).map(r => J(r)),
+    insertDecision: (d) => q('INSERT INTO decisions VALUES (?,?,?,?)').run(d.id, d.project_id, d.t, JSON.stringify(d)),
+    // outputs
+    outputs: (pid) => q('SELECT * FROM outputs WHERE project_id=? ORDER BY created').all(pid).map(r => J(r)),
+    outputOne: (pid, oid) => J(q('SELECT * FROM outputs WHERE project_id=? AND id=?').get(pid, oid)),
+    insertOutput: (o) => q('INSERT INTO outputs VALUES (?,?,?,?,?,?,?)').run(o.id, o.project_id, o.key, o.version, o.status, JSON.stringify(o), o.created),
+    updateOutput: (o) => q('UPDATE outputs SET status=?, data=? WHERE project_id=? AND id=?').run(o.status, JSON.stringify(o), o.project_id, o.id),
+    // comments / changes / audit / runs
+    comments: (pid) => q('SELECT * FROM comments WHERE project_id=? ORDER BY t').all(pid),
+    insertComment: (c) => q('INSERT INTO comments VALUES (?,?,?,?,?,?)').run(c.id, c.project_id, c.t, c.author, c.text, c.output_id || null),
+    changes: (pid) => q('SELECT * FROM changes WHERE project_id=? ORDER BY t').all(pid).map(r => J(r)),
+    insertChange: (c) => q('INSERT INTO changes VALUES (?,?,?,?)').run(c.id, c.project_id, c.t, JSON.stringify(c)),
+    audit: (pid) => q('SELECT * FROM audit WHERE project_id=? ORDER BY t').all(pid),
+    insertAudit: (a) => q('INSERT INTO audit VALUES (?,?,?,?,?)').run(a.id, a.project_id, a.t, a.who, a.what),
+    runs: (pid) => q('SELECT * FROM agent_runs WHERE project_id=? ORDER BY t').all(pid).map(r => JD(r)),
+    insertRun: (r) => q('INSERT INTO agent_runs VALUES (?,?,?,?,?,?,?,?,?)').run(r.id, r.project_id, r.t, r.task, r.agent, r.mode, r.status, r.summary, JSON.stringify(r.data || {})),
+    note: (pid, key) => { const r = q('SELECT data FROM notes WHERE project_id=? AND key=?').get(pid, key); return r ? JSON.parse(r.data) : null; },
+    setNote: (pid, key, data) => q('INSERT OR REPLACE INTO notes VALUES (?,?,?)').run(pid, key, JSON.stringify(data)),
+  };
+}
+module.exports = { open };

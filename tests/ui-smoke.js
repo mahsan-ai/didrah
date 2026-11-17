@@ -1,0 +1,46 @@
+'use strict';
+// Browser smoke test: starts the server on a fresh database, seeds both cases,
+// then walks the normal case end to end in Chromium (Playwright) and checks the
+// problematic case stops. Saves screenshots to docs/screenshots/.
+process.env.DIDRAH_LLM = process.env.DIDRAH_LLM || 'scripted';
+const fs = require('node:fs'); const os = require('node:os'); const path = require('node:path');
+const { chromium } = require('playwright');
+const { createServer } = require('../server');
+const { seed } = require('../scripts/seed');
+const OUT = path.join(__dirname, '..', 'docs', 'screenshots');
+
+(async () => {
+  const dbf = path.join(os.tmpdir(), `didrah-ui-${process.pid}.sqlite`);
+  const s = createServer(dbf); await seed(s.db, () => {});
+  await new Promise((r) => s.listen(0, '127.0.0.1', r)); const base = `http://127.0.0.1:${s.address().port}`;
+  fs.mkdirSync(OUT, { recursive: true });
+  const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 1360, height: 900 }, deviceScaleFactor: 2 });
+  const errors = []; p.on('pageerror', (e) => errors.push(e.message)); p.on('console', (m) => { if (m.type() === 'error' && !/fonts\.g/.test(m.text())) errors.push(m.text()); });
+  const shot = (n) => p.screenshot({ path: path.join(OUT, n + '.png') });
+  const step = (t) => console.log('✓', t);
+  await p.goto(base); await p.waitForSelector('.pcard'); await shot('01-projects'); step('projects');
+  await p.click('.pcard:has-text("گلاب سپیده")'); await p.waitForSelector('.steps'); await shot('02-overview-before'); step('overview');
+  await p.click('.tab[data-t="evidence"]'); await p.waitForSelector('text=بررسی عددی E-06'); await shot('03-evidence'); step('evidence + numeric checks');
+  await p.click('.chip:has-text("E-08")'); await p.waitForSelector('mark'); await shot('04-injection-flag'); await p.keyboard.press('Escape'); step('injection flag');
+  await p.click('.tab[data-t="overview"]'); await p.click('[data-a="run"][data-task="all"]'); await p.waitForSelector('text=واقعیت‌ها'); await shot('05-analysis'); step('analysis');
+  await p.click('.btn:has-text("معتبر: E-05")'); await p.waitForSelector('text=حل‌شده توسط'); step('conflict resolved');
+  await p.click('.tab[data-t="options"]'); await p.waitForSelector('.opt'); await shot('06-options'); step('options');
+  await p.click('[data-a="pick"][data-o="o1"]'); await p.fill('#dc-why', 'بیشترین پشتوانه شواهد و تنها گزینه‌ای که در فضای پیام رقبا خالی است'); await p.click('#decform button[type=submit]');
+  await p.waitForSelector('text=اقدام بازبین'); step('decision');
+  await p.fill('#rev-name', 'مدیرعامل'); await p.dispatchEvent('#rev-name', 'change');
+  for (let i = 0; i < 5; i++) { await p.click('[data-a="st"][data-to="in_review"] >> nth=0'); await p.waitForTimeout(150); await p.click('[data-a="st"][data-to="approved"] >> nth=0'); await p.waitForTimeout(150); }
+  if (await p.locator('.pill:has-text("تأییدشده")').count() !== 5) throw new Error('not all outputs approved');
+  await p.fill('#cm-text', 'ادعای خلوص با گزارش آزمون هر بچ پشتیبانی شود'); await p.click('#cmform button[type=submit]'); await p.waitForSelector('text=گزارش آزمون هر بچ');
+  await p.click('#full summary'); await p.waitForSelector('#fullreport h3'); await shot('07-report'); step('approve + comment + report');
+  await p.click('.tab[data-t="brief"]'); await p.fill('#bf-audience', 'مادران جوان ۲۵ تا ۳۵ ساله'); await p.fill('#bf-reason', 'نتیجه جلسه فروش'); await p.click('#briefform button[type=submit]');
+  await p.waitForTimeout(300); await p.click('.tab[data-t="report"]'); await p.waitForSelector('text=نیازمند بازبینی است'); await shot('08-needs-review'); step('audience change flags outputs');
+  await p.click('.tab[data-t="history"]'); await shot('09-history');
+  await p.reload(); await p.waitForSelector('.steps'); await p.click('.tab[data-t="report"]');
+  if (!(await p.locator('text=گزارش آزمون هر بچ').count())) throw new Error('comment lost after reload'); step('reload keeps comments');
+  await p.click('.navbtn:has-text("چای کوهسار")'); await p.waitForSelector('text=تحلیل متوقف است'); await shot('10-problem-case'); step('problematic case stops');
+  await p.setViewportSize({ width: 390, height: 844 }); await p.click('.tab[data-t="evidence"]');
+  const over = await p.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1); if (over) throw new Error('horizontal overflow on phone'); await shot('11-phone'); step('phone width');
+  await b.close(); s.close(); s.db.close(); ['', '-wal', '-shm'].forEach((x) => { try { fs.unlinkSync(dbf + x); } catch (e) { /* none */ } });
+  if (errors.length) { console.error('console errors:', errors); process.exit(1); }
+  console.log('UI smoke test passed');
+})().catch((e) => { console.error('UI smoke test FAILED:', e.message); process.exit(1); });

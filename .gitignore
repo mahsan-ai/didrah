@@ -1,3 +1,5 @@
 node_modules/
-tests/*.png
+data/*.sqlite*
+data/evaluation/
+.env
 .DS_Store

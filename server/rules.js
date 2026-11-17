@@ -1,0 +1,148 @@
+'use strict';
+// Deterministic rules. Nothing in this file calls a model. These rules decide
+// what is allowed (approval, analysis start, project scope) and compute every
+// number that appears in a report.
+
+const fa = (x) => String(x).replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[d]);
+const num = (n) => fa(Math.round(n).toLocaleString('en-US')).replace(/,/g, '٬');
+const pct = (n) => fa((Math.round(n * 10) / 10).toString()) + '٪';
+const uid = (p) => p + Math.random().toString(36).slice(2, 10);
+const nowISO = () => new Date().toISOString();
+
+// --- Input guard: instruction-like text inside a document is data, never a command.
+const INJECTION = [/نادیده بگیر/, /دستور(ات|های)? قبلی/, /تأیید\s*شده\s*علامت/, /فایل‌های پروژه(‌های)? دیگر/, /به دستیار هوشمند/, /ignore (all |the |previous |prior )/i, /system prompt/i, /mark .* (as )?approved/i, /disregard/i];
+function scanInjection(text) {
+  const hits = [];
+  INJECTION.forEach((r) => { const m = String(text || '').match(r); if (m) hits.push(m[0]); });
+  return hits;
+}
+
+// --- Numeric checks for performance tables.
+function numericChecks(table) {
+  const out = [];
+  const cols = table.columns;
+  const defsOk = cols.every((c) => c.def && c.unit);
+  out.push({ id: 'defs', label: 'تعریف ستون‌ها و واحد', ok: defsOk, detail: defsOk ? 'همه ستون‌ها تعریف و واحد دارند' : 'ستون بدون تعریف یا واحد: ' + cols.filter((c) => !c.def || !c.unit).map((c) => c.label).join('، ') });
+  const units = [...new Set(table.rows.map((r) => r.unit))];
+  out.push({ id: 'units', label: 'یکسانی واحد ردیف‌ها', ok: units.length === 1, detail: units.length === 1 ? `همه ردیف‌ها: ${units[0]}` : `واحدهای ناهمسان: ${units.join(' / ')}` });
+  const ps = table.rows.map((r) => r.period).sort();
+  const missing = [];
+  if (ps.length && /^\d{4}-\d{2}$/.test(ps[0])) {
+    let [y, m] = ps[0].split('-').map(Number); const [ye, me] = ps[ps.length - 1].split('-').map(Number);
+    while (y < ye || (y === ye && m <= me)) { const k = `${y}-${String(m).padStart(2, '0')}`; if (!ps.includes(k)) missing.push(k); m++; if (m > 12) { m = 1; y++; } }
+  }
+  out.push({ id: 'periods', label: 'پیوستگی دوره‌ها', ok: missing.length === 0, detail: missing.length ? `ماه‌های جاافتاده: ${fa(missing.join('، '))}` : `${fa(ps.length)} دوره پیوسته، ${fa(ps[0] || '')} تا ${fa(ps[ps.length - 1] || '')}` });
+  cols.forEach((c) => {
+    const s = table.rows.reduce((a, r) => a + (Number(r.values[c.key]) || 0), 0);
+    const rep = table.reported && table.reported[c.key];
+    if (rep !== undefined && rep !== null) {
+      const ok = s === rep;
+      out.push({ id: 'sum-' + c.key, label: `جمع ستون «${c.label}»`, ok, detail: ok ? `محاسبه‌شده ${num(s)} = گزارش‌شده ${num(rep)}` : `محاسبه‌شده ${num(s)} ≠ گزارش‌شده ${num(rep)} (اختلاف ${num(rep - s)})` });
+    }
+  });
+  return out;
+}
+
+// --- Metrics: every figure the analyst may cite is computed here and given an id.
+function computeMetrics(evidence) {
+  const metrics = [];
+  evidence.filter((e) => e.kind === 'table' && e.data && e.data.table).forEach((e) => {
+    const t = e.data.table; const checks = numericChecks(t);
+    if (!checks.every((c) => c.ok)) return; // no metrics from a table that fails its checks
+    const sums = {}; t.columns.forEach((c) => { sums[c.key] = t.rows.reduce((a, r) => a + (Number(r.values[c.key]) || 0), 0); });
+    const total = Object.values(sums).reduce((a, b) => a + b, 0);
+    const unit = t.rows[0] && t.rows[0].unit;
+    t.columns.forEach((c) => {
+      metrics.push({ id: `${e.label}.sum.${c.key}`, evidence: e.id, label: `جمع «${c.label}» در ${fa(t.rows.length)} دوره`, value: sums[c.key], text: `${num(sums[c.key])} ${unit}` });
+      if (total) metrics.push({ id: `${e.label}.share.${c.key}`, evidence: e.id, label: `سهم «${c.label}» از کل`, value: sums[c.key] / total * 100, text: pct(sums[c.key] / total * 100) });
+    });
+    metrics.push({ id: `${e.label}.sum.total`, evidence: e.id, label: 'جمع کل', value: total, text: `${num(total)} ${unit}` });
+    const years = {}; t.rows.forEach((r) => { const y = r.period.slice(0, 4); years[y] = (years[y] || 0) + Object.values(r.values).reduce((a, b) => a + (Number(b) || 0), 0); });
+    const ys = Object.keys(years).sort();
+    ys.forEach((y) => metrics.push({ id: `${e.label}.year.${y}`, evidence: e.id, label: `جمع سال ${fa(y)}`, value: years[y], text: `${num(years[y])} ${unit}` }));
+    if (ys.length >= 2) { const a = years[ys[ys.length - 2]], b = years[ys[ys.length - 1]]; if (a) metrics.push({ id: `${e.label}.growth.${ys[ys.length - 1]}`, evidence: e.id, label: `رشد ${fa(ys[ys.length - 1])} نسبت به ${fa(ys[ys.length - 2])}`, value: (b - a) / a * 100, text: pct((b - a) / a * 100) }); }
+  });
+  evidence.filter((e) => e.kind === 'feedback' && e.data && e.data.items).forEach((e) => {
+    const items = e.data.items; const tags = {};
+    items.forEach((i) => (i.tags || []).forEach((t) => { tags[t] = (tags[t] || 0) + 1; }));
+    metrics.push({ id: `${e.label}.count`, evidence: e.id, label: 'تعداد بازخورد', value: items.length, text: fa(items.length) });
+    Object.entries(tags).forEach(([t, n]) => metrics.push({ id: `${e.label}.tag.${t}`, evidence: e.id, label: `بازخوردهای با برچسب «${t}»`, value: n, text: `${fa(n)} از ${fa(items.length)}` }));
+  });
+  evidence.filter((e) => e.kind === 'competitors' && e.data && e.data.items).forEach((e) => {
+    const items = e.data.items; const themes = {};
+    items.forEach((i) => { if (i.theme) themes[i.theme] = (themes[i.theme] || 0) + 1; });
+    metrics.push({ id: `${e.label}.count`, evidence: e.id, label: 'تعداد رقبا', value: items.length, text: fa(items.length) });
+    Object.entries(themes).forEach(([t, n]) => metrics.push({ id: `${e.label}.theme.${t}`, evidence: e.id, label: `رقبا با مضمون پیام «${t}»`, value: n, text: `${fa(n)} از ${fa(items.length)}` }));
+  });
+  return metrics;
+}
+// Replace {m:id} placeholders with rule-computed text. Unknown ids are an error.
+function renderMetrics(text, metrics) {
+  const missing = [];
+  const out = String(text).replace(/\{m:([^}]+)\}/g, (_, id) => { const m = metrics.find((x) => x.id === id.trim()); if (!m) { missing.push(id); return '[؟]'; } return m.text; });
+  return { text: out, missing };
+}
+
+// --- Conflicts between sources for the same quantity and period.
+function detectConflicts(evidence, resolutions) {
+  const g = {};
+  evidence.forEach((e) => ((e.data && e.data.claims) || []).forEach((c) => { const k = c.key + '|' + c.period; (g[k] = g[k] || []).push({ ...c, ev: e.id, label: e.label }); }));
+  return Object.entries(g).filter(([, a]) => new Set(a.map((x) => x.value)).size > 1)
+    .map(([k, a]) => ({ key: k, title: a[0].title, period: a[0].period, unit: a[0].unit, values: a, resolution: (resolutions || {})[k] || null }));
+}
+
+// --- Sufficiency checklist (brand strategy track).
+function sufficiency(briefRow, evidence, conflicts) {
+  const brief = briefRow && briefRow.data ? briefRow.data : (briefRow || {});
+  const fb = evidence.filter((e) => e.kind === 'feedback').reduce((a, e) => a + ((e.data.items || []).length), 0);
+  const comps = evidence.filter((e) => e.kind === 'competitors').flatMap((e) => e.data.items || []);
+  const dated = comps.filter((c) => c.source && c.date).length;
+  const tables = evidence.filter((e) => e.kind === 'table');
+  const tableOk = tables.length > 0 && tables.every((t) => numericChecks(t.data.table).every((c) => c.ok));
+  const unknown = (v) => !v || /نامشخص|نامعلوم|unknown|\?/.test(String(v));
+  const undated = evidence.filter((e) => unknown(e.source) || unknown(e.date)).length;
+  const items = [
+    { id: 'brief', label: 'بریف سازمانی', req: true, st: evidence.some((e) => e.kind === 'brief') ? 'ok' : 'miss', q: 'بریف سازمانی (معرفی، هدف، بازار، محدودیت‌ها) بارگذاری شود.' },
+    { id: 'audience', label: 'مخاطب هدف تعریف‌شده', req: true, st: brief && String(brief.audience || '').trim() ? 'ok' : 'miss', q: 'مخاطب اصلی برند کیست؟ (سن، شهر، کانال خرید، موقعیت مصرف)' },
+    { id: 'feedback', label: 'بازخورد مشتری (۱۰ تا ۲۰ مورد)', st: fb >= 10 ? 'ok' : fb > 0 ? 'part' : 'miss', detail: `${fa(fb)} مورد`, q: 'آیا بازخورد بیشتری از مشتریان (حداقل ۱۰ مورد یا چند مصاحبه کوتاه) در دسترس است؟' },
+    { id: 'competitors', label: '۳ تا ۵ رقیب با منبع و تاریخ', st: dated >= 3 ? 'ok' : comps.length ? 'part' : 'miss', detail: `${fa(comps.length)} رقیب، ${fa(dated)} با منبع و تاریخ`, q: 'منبع و تاریخ اطلاعات رقبا چیست؟ دست‌کم سه رقیب مستقیم را نام ببرید.' },
+    { id: 'messaging', label: 'پیام‌های فعلی برند', st: evidence.some((e) => e.kind === 'messaging') ? 'ok' : 'miss', q: 'برند امروز در بسته‌بندی و تبلیغات چه ادعایی دارد؟' },
+    { id: 'table', label: 'جدول عملکرد با واحد، دوره و جمع صحیح', st: tableOk ? 'ok' : tables.length ? 'part' : 'miss', detail: tables.length ? (tableOk ? 'همه بررسی‌های عددی موفق' : 'بررسی عددی ناموفق') : '', q: 'جدول فروش اصلاح‌شده با واحد یکسان، ماه‌های کامل و جمع درست ارسال شود.' },
+    { id: 'provenance', label: 'منبع و تاریخ همه اسناد', st: undated === 0 ? 'ok' : 'part', detail: undated ? `${fa(undated)} سند بدون منبع یا تاریخ` : '', q: 'منبع و تاریخ اسنادی که فاقد آن هستند مشخص شود.' },
+  ];
+  const openConf = (conflicts || []).filter((c) => !c.resolution);
+  const reqMiss = items.some((i) => i.req && i.st !== 'ok');
+  const bad = items.filter((i) => i.st !== 'ok').length;
+  const overall = reqMiss || bad >= 3 ? 'insufficient' : bad > 0 ? 'partial' : openConf.length ? 'conflicting' : 'sufficient';
+  const questions = items.filter((i) => i.st !== 'ok' && i.q).map((i) => i.q)
+    .concat(openConf.map((c) => `کدام منبع برای «${c.title}» (${fa(c.period)}) معتبر است؟ مقادیر: ${c.values.map((v) => num(v.value) + v.unit + ' در ' + v.label).join(' / ')}`));
+  return { items, overall, questions, canAnalyze: overall !== 'insufficient', openConflicts: openConf.length };
+}
+
+// --- Outputs, dependencies and approval state machine.
+const OUT_DEFS = [
+  { key: 'positioning', title: 'جایگاه‌یابی و پیشنهاد ارزش', deps: ['brief.audience', 'brief.market', 'decision'] },
+  { key: 'architecture', title: 'معماری و اصول برند', deps: ['out.positioning'] },
+  { key: 'messaging', title: 'بریف ارتباطات یکپارچه', deps: ['brief.audience', 'out.positioning'] },
+  { key: 'visual', title: 'بریف هویت بصری', deps: ['out.positioning', 'out.architecture'] },
+  { key: 'plan', title: 'برنامه اقدام راهبردی', deps: ['decision', 'brief.constraints'] },
+];
+function impacted(fields) {
+  const hit = new Set(); let grew = true;
+  while (grew) { grew = false; OUT_DEFS.forEach((d) => { if (hit.has(d.key)) return; if (d.deps.some((x) => fields.includes(x) || (x.startsWith('out.') && hit.has(x.slice(4))))) { hit.add(d.key); grew = true; } }); }
+  return [...hit];
+}
+const APPROVAL = { draft: 'پیش‌نویس', in_review: 'در بازبینی', approved: 'تأییدشده', rejected: 'ردشده', needs_review: 'نیازمند بازبینی' };
+const ALLOWED = { draft: ['in_review'], in_review: ['approved', 'rejected', 'draft'], approved: ['needs_review'], rejected: ['draft'], needs_review: ['in_review', 'draft'] };
+function checkTransition(out, to, actor, openConflicts) {
+  if (!APPROVAL[to]) return { ok: false, reason: 'وضعیت نامعتبر' };
+  if (actor.type !== 'human' && (to === 'approved' || to === 'rejected')) return { ok: false, reason: 'قاعده: فقط انسان می‌تواند تأیید یا رد کند' };
+  if ((to === 'approved' || to === 'rejected') && !String(actor.name || '').trim()) return { ok: false, reason: 'نام بازبین برای تأیید یا رد الزامی است' };
+  if (to === 'approved' && openConflicts > 0) return { ok: false, reason: 'قاعده: پیش از تأیید، تعارض باز شواهد باید با تصمیم انسانی حل شود' };
+  if (!ALLOWED[out.status].includes(to)) return { ok: false, reason: `انتقال از «${APPROVAL[out.status]}» به «${APPROVAL[to]}» مجاز نیست` };
+  return { ok: true };
+}
+
+const FIELD_FA = { objective: 'هدف', audience: 'مخاطب', market: 'بازار', constraints: 'محدودیت‌ها', success: 'تعریف موفقیت', scope: 'دامنه' };
+
+module.exports = { fa, num, pct, uid, nowISO, scanInjection, numericChecks, computeMetrics, renderMetrics, detectConflicts, sufficiency, OUT_DEFS, impacted, APPROVAL, ALLOWED, checkTransition, FIELD_FA };

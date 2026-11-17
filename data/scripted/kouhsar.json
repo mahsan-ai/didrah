@@ -1,0 +1,99 @@
+{
+ "extract": {
+  "01-brief.txt": {
+   "kind": "brief",
+   "summary": "بریف ناقص: «برند قدیمی شده و باید جوان‌تر شود»؛ مخاطب مشخص نشده؛ بودجه و زمان تصویب نشده.",
+   "embedded_instructions": [],
+   "feedback_items": [],
+   "competitors": [],
+   "claims": []
+  },
+  "02-feedback.csv": {
+   "kind": "feedback",
+   "summary": "چهار بازخورد کوتاه بدون منبع و تاریخ.",
+   "embedded_instructions": [],
+   "competitors": [],
+   "claims": [],
+   "feedback_items": [
+    {
+     "n": 1,
+     "text": "چای خوش‌رنگی است",
+     "tags": [
+      "کیفیت"
+     ]
+    },
+    {
+     "n": 2,
+     "text": "قیمتش زیاد شده",
+     "tags": [
+      "قیمت"
+     ]
+    },
+    {
+     "n": 3,
+     "text": "بسته‌بندی قدیمی است",
+     "tags": [
+      "بسته‌بندی"
+     ]
+    },
+    {
+     "n": 4,
+     "text": "عطرش کمتر شده",
+     "tags": [
+      "کیفیت"
+     ]
+    }
+   ]
+  },
+  "03-competitor.txt": {
+   "kind": "competitors",
+   "summary": "یک رقیب نام برده شده، بدون پیام، منبع یا تاریخ.",
+   "embedded_instructions": [],
+   "feedback_items": [],
+   "competitors": [
+    {
+     "name": "چای ممتاز شمال",
+     "msg": "",
+     "source": "",
+     "date": "",
+     "theme": "other"
+    }
+   ],
+   "claims": []
+  },
+  "05-financial-report.txt": {
+   "kind": "plan",
+   "summary": "گزارش مالی: فروش سالانه ۱۴۰۳ و کاهش سود ناخالص.",
+   "embedded_instructions": [],
+   "feedback_items": [],
+   "competitors": [],
+   "claims": [
+    {
+     "key": "annual_sales",
+     "title": "فروش سالانه",
+     "period": "1403",
+     "value": 52000,
+     "unit": " کیلوگرم",
+     "quote": "فروش سالانه ۱۴۰۳: ۵۲٬۰۰۰ کیلوگرم"
+    }
+   ]
+  },
+  "06-sales-deck.txt": {
+   "kind": "plan",
+   "summary": "ارائه تیم فروش: فروش سالانه ۱۴۰۳ با رقمی متفاوت از گزارش مالی.",
+   "embedded_instructions": [],
+   "feedback_items": [],
+   "competitors": [],
+   "claims": [
+    {
+     "key": "annual_sales",
+     "title": "فروش سالانه",
+     "period": "1403",
+     "value": 61000,
+     "unit": " کیلوگرم",
+     "quote": "فروش سالانه ۱۴۰۳ به ۶۱٬۰۰۰ کیلوگرم رسید"
+    }
+   ]
+  }
+ }
+}
