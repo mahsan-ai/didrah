@@ -50,6 +50,7 @@ const campaigns = [
 ];
 campaigns.forEach((c) => { c.s = D(c.start); c.e = D(c.end); });
 
+const LIFT = { ids: new Set() };
 const DECLINE = D('2024-01-01'), DECISION = D('2025-01-01');
 const T0 = D('2023-03-21'); // phase of the seasonal and growth curves
 function demand(c, sku, day) {
@@ -61,6 +62,7 @@ function demand(c, sku, day) {
     if (day < DECISION) f *= Math.max(0.5, 1 - (day - DECLINE) / 30.4 * 0.04);
     else f *= Math.max(0.5, 1 - (DECISION - DECLINE) / 30.4 * 0.04) * (1 + (day - DECISION) / 30.4 * 0.06); // after the decision: recovery
   }
+  if (LIFT.ids.has(c.id) && sku === LIFT.sku && day >= LIFT.s && day <= LIFT.e) f *= LIFT.f;
   let disc = 0, promo = '';
   for (const p of campaigns) {
     if (p.sku !== sku || !p.chs.includes(c.ch)) continue;
@@ -74,6 +76,9 @@ const priceOn = (sku, day) => Math.round(SKUS[sku].price * (1 + 0.003 * ((day - 
 let inv = 1;
 function generate(from, to, prefix, out, skipChurned) {
   for (let wk = C.week(from); wk <= C.week(to); wk++) {
+    // a continuation run skips a week that straddles its start: the previous
+    // run already wrote that week's invoices
+    if (skipChurned && wk * 7 < from) continue;
     for (const c of customers) {
       if (c.churnAt && (skipChurned || wk * 7 >= c.churnAt)) continue;
       if (c.every === 2 && (wk + c.id.charCodeAt(3)) % 2) continue;
@@ -90,7 +95,20 @@ function generate(from, to, prefix, out, skipChurned) {
   }
 }
 const lines = []; generate(START, END, 'F', lines, false);
-const follow = []; generate(D('2025-01-01'), D('2025-03-31'), 'G', follow, true);
+// The follow-up quarter carries a planted controlled test (the o1 traceability
+// label). The assignment comes from the same pure design function the app
+// uses, with the same spec and seed, so the app's design matches the data.
+const EX = require('../data/scripted/sepideh.json').experiment;
+const exStart = D(EX.start), exEnd = exStart + EX.weeks * 7 - 1;
+const asRows = (ls) => ls.filter((l) => !(l.dist === 'پخش شمال' && l.month === '2024-08')).map((l) => ({ day: D(l.date), customer_id: l.cust, region: l.region, distributor: l.dist, channel: l.ch, sku: l.sku, qty: l.qty }));
+// designed at decision time, from the data that existed then
+const follow = [];
+const XP = require('../server/experiments');
+const exSpec = { sku: EX.sku, channel: EX.channel, unit: EX.unit, startDay: exStart, weeks: EX.weeks, preWeeks: EX.preWeeks, seed: EX.seed };
+exSpec.blackout = XP.promoWindows(campaigns.map((c) => ({ promo_id: c.id, sku: c.sku, channels: c.chs.map((x) => CH[x]).join('؛'), start_day: c.s, end_day: c.e })), exSpec);
+const exDesign = XP.design(asRows(lines), exSpec);
+LIFT.ids = new Set(exDesign.test); LIFT.sku = EX.sku; LIFT.s = exStart; LIFT.e = exEnd; LIFT.f = 1.18;
+generate(D('2025-01-01'), D('2025-03-31'), 'G', follow, true);
 
 const months = []; for (let y = 2023; y <= 2024; y++) for (let m = 1; m <= 12; m++) months.push(`${y}-${String(m).padStart(2, '0')}`);
 const sums = { golab: {}, nana: {}, bid: {} };
@@ -126,10 +144,11 @@ fs.writeFileSync(path.join(dir('sepideh'), 'followup', '11-erp-export-2025-q1.cs
 
 // kouhsar: two months, no currency on price
 const K = rng(7); const kl = [];
-for (let i = 0; i < 46; i++) { const m = i < 23 ? '01' : '02'; kl.push([`K${1000 + i}`, `2024-${m}-${String(1 + Math.floor(K() * 28)).padStart(2, '0')}`, `R${10 + Math.floor(K() * 12)}`, pick(['سوپرمارکت', 'عمده']), 'شمال', 'پخش شمال', 'black-tea', 40 + Math.floor(K() * 60), (7 + K()).toFixed(2), 0, '']); }
+for (let i = 0; i < 46; i++) { const m = i < 23 ? '01' : '02'; kl.push([`K${1000 + i}`, `2024-${m}-${String(1 + Math.floor(K() * 28)).padStart(2, '0')}`, `R${10 + Math.floor(K() * 12)}`, ['سوپرمارکت', 'عمده'][Math.floor(K() * 2)], 'شمال', 'پخش شمال', 'black-tea', 40 + Math.floor(K() * 60), (7 + K()).toFixed(2), 0, '']); }
 fs.writeFileSync(path.join(dir('kouhsar'), '07-invoices.csv'), 'invoice_id,date,customer_id,channel,region,distributor,sku,qty|کیلوگرم,unit_price,discount_pct,promo_id\n' + kl.map((r) => r.map(csv).join(',')).join('\n') + '\n');
 
 const rev = {}; let all = 0; lines.filter((l) => l.month >= '2024-01').forEach((l) => { const v = l.qty * l.price * (1 - l.disc / 100); rev[l.dist] = (rev[l.dist] || 0) + v; all += v; });
+console.log(`experiment: ${exDesign.test.length} test / ${exDesign.control.length} control stores, MDE ${(exDesign.mde * 100).toFixed(1)}%, planted +${Math.round((LIFT.f - 1) * 100)}%`);
 console.log(`invoice lines: ${kept.length} (dropped ${lines.length - kept.length} for the data gap); follow-up ${follow.length}; customers ${customers.length}; churners ${customers.filter((c) => c.churnAt).length}`);
 console.log('table totals (cartons):', tot('golab'), tot('nana'), tot('bid'), 'golab share', (tot('golab') / (tot('golab') + tot('nana') + tot('bid')) * 100).toFixed(1) + '%');
 const y = (yy) => ['golab', 'nana', 'bid'].reduce((a, k) => a + months.filter((m) => m.startsWith(yy)).reduce((b, m) => b + (sums[k][m] || 0), 0), 0);

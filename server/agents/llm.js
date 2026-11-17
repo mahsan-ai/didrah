@@ -71,4 +71,4 @@ async function run({ task, schema, userText, scripted }) {
   throw new Error('هیچ ارائه‌دهندهٔ مدلی فعال نیست (DIDRAH_LLM=none)');
 }
 
-module.exports = { run, MODE, MODEL };
+module.exports = { run, MODE, MODEL, loadScripted };

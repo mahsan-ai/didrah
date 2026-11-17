@@ -5,7 +5,9 @@
 1. **Import from any system:** CSV, TSV or Excel, with headers in any of several languages, decimal commas, day-first dates and any currency. The app proposes a column mapping, matches category values through shared customer IDs, and asks a person to confirm. Mappings are remembered per source system.
 2. **Operational layer, «پرسش از داده»:** five defined commercial questions on invoice and campaign data, each a tested SQL template. Each answer passes five recorded steps (inputs → query → structure check → effect → release check) and comes back as a **decision card**: claim, evidence, confidence with reasons, action, risk, missing data. Promotions are compared with a control group.
 3. **Strategic layer (the brief):** documents plus operational answers → findings (fact, hypothesis, insight; each tagged behavioural, perceptual or documentary) → three distinct options with a positioning canvas and a test plan → a **human** decision with an owner, a review date and monitoring indicators → a versioned, evidence-linked report. Changing an input flags the outputs that depend on it.
-4. **Decision monitor:** when new data arrives, the indicators chosen at decision time are recomputed and compared. This is monitoring, not causal proof.
+4. **Customer pulse, «نبض مشتری»:** a concept test built from the options themselves (each positioning statement rated for appeal, believability, distinctiveness and purchase intent) plus one item per open hypothesis, with an interview guide. Answers are uploaded as evidence and read by rules: means with 95 % intervals, paired comparisons (a lead counts only if its interval excludes zero), hypotheses supported / not supported / inconclusive, straight-liners removed, samples under 30 kept exploratory, cuts by purchase channel. Positioning gets perceptual evidence, not only sales data.
+5. **Test before rollout, «آزمون اقدام»:** a chosen action becomes a controlled store test. Stores are paired on baseline volume and randomized within pairs with a recorded seed; promotion periods and distributor data gaps are kept out of the baseline; the minimum detectable effect comes from placebo read-outs. The design is registered and locked (sha256) before the data exists. When the quarter arrives, the read-out reports the lift with a 95 % interval, plus a revenue guardrail.
+6. **Decision monitor:** when new data arrives, the indicators chosen at decision time are recomputed and compared. This is monitoring, not causal proof; the controlled test is the causal check.
 
 The model may only cite computed figures, and its output is verified before it's stored. See [docs/CONTEXT.md](docs/CONTEXT.md) for positioning and [docs/VISION.md](docs/VISION.md) for where this goes next.
 
@@ -43,11 +45,11 @@ Copy `.env.example` to `.env` to set a key. No secrets are committed.
 npm test
 ```
 
-This runs **33 tests**:
+This runs **37 tests**:
 
 - 10 rule unit tests.
 - The brief's 8 acceptance tests (AT-01 … AT-08).
-- 15 operational and import tests (X-01 … X-15). These cover the defined question set, independent recomputation of pull-forward and of the control-group adjustment from the raw CSV, currency units and scale, data gaps and confidence, governance rejection, the answer shape, project scope, strategy findings citing operational answers, decision monitoring with new data, superseded versions, and file fingerprints with evidence types.
+- 19 operational, import, pulse and experiment tests (X-01 … X-19). These cover the defined question set, independent recomputation of pull-forward and of the control-group adjustment from the raw CSV, currency units and scale, data gaps and confidence, governance rejection, the answer shape, project scope, strategy findings citing operational answers, decision monitoring with new data, superseded versions, file fingerprints with evidence types, imports from three formats, the pulse instrument and its analysis (recomputed independently from the answers file), experiment design determinism and the registration lock, and the experiment read-out (recomputed independently from the raw invoices, plus a placebo test that must not find an effect).
 
 All tests drive the real server over HTTP on a fresh database. Results are written to `docs/evaluation/RESULTS-scripted.md` and shown on the «آزمون‌های پذیرش» screen.
 
@@ -57,7 +59,7 @@ npm run test:ui
 
 This browser walk-through needs Playwright and Chromium, and it saves the screenshots in `docs/screenshots/`.
 
-To regenerate the synthetic invoice data (it's seeded, so the output is identical every time):
+To regenerate the synthetic invoice data, pulse answers and the Excel sample (all seeded, so the output is identical every time):
 
 ```bash
 npm run data
@@ -77,7 +79,9 @@ P2,یکی بخر دوتا ببر گلاب دوآتیشه,promo,bogo,golab,زنج
 
 Dates may be Gregorian (`2024-10-21`) or Jalali (`1403/08/01`). Money columns declare their currency or scale after `|` (`EUR`, `kEUR`, `USD`, …). Amounts are converted to minor units before any comparison. A money column without a currency, or a campaign file in a different currency from the invoices, is accepted but can't support money claims.
 
-`data/cases/sepideh/followup/` holds the quarter after the decision in three formats: the canonical CSV, an ERP export (semicolons, English headers and values, day-first dates, decimal commas) and a Persian Excel workbook with line totals. None is seeded. Upload any of them after recording a decision; the last two go through the import step, and all three produce identical data.
+`data/cases/sepideh/followup/` holds the quarter after the decision in three formats: the canonical CSV, an ERP export (semicolons, English headers and values, day-first dates, decimal commas) and a Persian Excel workbook with line totals. None is seeded. Upload any of them after recording a decision; the last two go through the import step, and all three produce identical data. The quarter contains a planted +18 % effect of the traceability label in the stores the experiment designer assigns to the test group (same pure design function, same seed), so the read-out has something real to find.
+
+`data/cases/sepideh/pulse/12-pulse-responses.csv` holds 152 synthetic answers to the pulse survey (not seeded; upload it after the options are built). Survey answers use the columns of the template the app generates: `respondent_id,channel,order,o1_appeal,…,o3_intent,h_f6,h_f12,comment`, ratings 1 to 5.
 
 ## Documentation
 
@@ -104,13 +108,15 @@ server/
   jalali.js           Jalali calendar arithmetic
   ingest.js           txt / csv / pdf / invoice / campaign parsing
   importer.js         import from other systems: column and value mapping, number/date/currency normalization
+  pulse.js            customer pulse: survey instrument from options, deterministic analysis of answers
+  experiments.js      store test: matched pairs, seeded randomization, power, difference-in-differences read-out
   report.js           report template
   db.js               SQLite schema; every query scoped by project
   agents/             coordinator, model access, JSON schemas
 web/                  Persian RTL client (no build step)
 data/cases/           synthetic sample files, uploaded through the API by the seed script
 data/scripted/        recorded model outputs for the sample cases
-scripts/              seed, invoice data generator, PDF text helper
+scripts/              seed, invoice and pulse data generators, Excel sample, PDF text helper
 tests/                unit, acceptance, operational and browser tests
 docs/                 design, evaluation, demos, context, brief, screenshots
 ```

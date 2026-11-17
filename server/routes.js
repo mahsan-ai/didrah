@@ -7,6 +7,9 @@ const report = require('./report');
 const RUNS = require('./runs');
 const crypto = require('node:crypto');
 const IMP = require('./importer');
+const PULSE = require('./pulse');
+const EXP = require('./experiments');
+const Cal = require('./calendar');
 
 const TRACKS = require('./tracks');
 
@@ -33,8 +36,53 @@ function bundle(db, pid) {
     notes: { analysis: db.note(pid, 'analysis'), critique: db.note(pid, 'critique') },
     namedRuns: db.namedRuns(pid).slice(-40).reverse(), families: RUNS.FAMILIES,
     operational: (() => { const k = RUNS.known(db, pid); return { skus: k.skus, promos: k.promos }; })(),
+    pulse: pulseView(db, project), experiments: experimentsView(db, project),
     llm: { mode: llm.MODE, model: llm.MODEL },
   };
+}
+
+// ---------- customer pulse ----------
+const caseConf = (project) => { const slug = C.caseSlug(project); return (slug && llm.loadScripted(slug)) || {}; };
+function pulseView(db, project) {
+  const pid = project.id; const options = db.options(pid); if (!options.length) return null;
+  const wording = { ...((caseConf(project).pulse || {}).wording || {}), ...(db.note(pid, 'pulse_wording') || {}) };
+  const channels = db.scoped(pid, 'SELECT DISTINCT channel FROM invoice_lines WHERE project_id = :pid ORDER BY channel').map((r) => r.channel).filter(Boolean);
+  const instrument = PULSE.instrument({ options, findings: db.findings(pid), channels, wording });
+  const ev = db.evidence(pid).filter((e) => e.kind === 'responses').slice(-1)[0];
+  const analysis = ev ? PULSE.analyze(ev.text, Object.fromEntries(options.map((o) => [o.id, o.title]))) : null;
+  return { instrument, evidence: ev ? { id: ev.id, label: ev.label, name: ev.name, date: ev.date, synthetic: !!ev.synthetic } : null, analysis };
+}
+
+// ---------- experiments ----------
+function opRows(db, pid) {
+  return db.scoped(pid, `SELECT day, customer_id, region, distributor, channel, sku, qty, CASE WHEN unit_price_minor IS NULL THEN NULL ELSE qty * unit_price_minor * (1 - discount_pct / 100.0) END AS net
+FROM invoice_lines WHERE project_id = :pid`);
+}
+function campaignRows(db, pid) { return db.scoped(pid, 'SELECT promo_id, sku, channels, start_day, end_day FROM campaigns WHERE project_id = :pid').map((c) => ({ ...c, channels: JSON.parse(c.channels || '[]') })); }
+function experimentsView(db, project) {
+  const pid = project.id; const list = db.experiments(pid);
+  const rows = list.length ? opRows(db, pid) : [];
+  const conf = caseConf(project).experiment || null;
+  return {
+    defaults: conf ? { ...conf, option: conf.option } : null,
+    list: list.map((x) => ({ id: x.id, t: x.t, status: x.status, ...x.data, readout: x.status === 'registered' ? EXP.readout(rows, x.data.design) : null })),
+  };
+}
+function designExperiment(db, pid, body) {
+  need(body.name, 'نام آزمون الزامی است'); need(body.action, 'اقدام آزمون الزامی است'); need(body.sku, 'کالا الزامی است');
+  const start = Cal.parse(need(body.start, 'تاریخ شروع الزامی است')); if (!start) throw new HttpError(400, 'تاریخ شروع نامعتبر است');
+  const weeks = Math.round(Number(body.weeks)); if (!(weeks >= 2 && weeks <= 26)) throw new HttpError(400, 'مدت آزمون باید بین ۲ تا ۲۶ هفته باشد');
+  const preWeeks = Math.round(Number(body.preWeeks) || 26); if (!(preWeeks >= 8 && preWeeks <= 52)) throw new HttpError(400, 'دوره پیش از آزمون باید بین ۸ تا ۵۲ هفته باشد');
+  const spec = { sku: String(body.sku), channel: EXP.channelList(body.channel || ''), unit: body.unit === 'region' ? 'region' : 'store', startDay: start.day, weeks, preWeeks, seed: String(body.seed || R.uid('seed_')) };
+  spec.blackout = EXP.promoWindows(campaignRows(db, pid), spec);
+  const rows = opRows(db, pid);
+  const cov = rows.reduce((m, r) => Math.max(m, r.day), -Infinity);
+  if (!rows.length) throw new HttpError(409, 'برای طراحی آزمون به داده فاکتور نیاز است');
+  if (cov < start.day - 7) throw new HttpError(409, 'داده فروش تا نزدیک تاریخ شروع نمی‌رسد؛ دوره پیش از آزمون قابل سنجش نیست');
+  const design = EXP.design(rows, spec);
+  const input = Object.fromEntries(['name', 'option', 'action', 'metric', 'guardrail', 'sku', 'channel', 'unit', 'start', 'weeks', 'preWeeks', 'seed'].map((k) => [k, k === 'seed' ? spec.seed : body[k] ?? '']));
+  return { input, name: String(body.name), option: body.option || '', action: String(body.action), metric: String(body.metric || 'فروش دوهفته‌ای (تعداد)'), guardrail: String(body.guardrail || 'درآمد خالص همان کالا'),
+    start: Cal.fmt(start), calendar: start.cal, end: Cal.fmt(Cal.fromDay(design.endDay, start.cal)), design };
 }
 
 function newBrief(db, pid, data, version) {
@@ -144,7 +192,7 @@ async function handle(db, method, url, body) {
       const sha256 = crypto.createHash('sha256').update(original).digest('hex');
       const sameName = db.evidence(pid).filter((x) => x.name === name).length;
       const n = db.evidence(pid).length + 1;
-      const e = { id: R.uid('e_'), project_id: pid, label: 'E-' + String(n).padStart(2, '0'), name, type: ing.type, kind: ing.op ? ing.op.kind : ing.data.table ? 'table' : 'unclassified', source: body.source, date: body.date, status: ing.status, synthetic: !!body.synthetic, text: ing.text, data: { ...ing.data, note: ing.note, sha256, bytes: original.length, version: sameName + 1 }, created: R.nowISO() };
+      const e = { id: R.uid('e_'), project_id: pid, label: 'E-' + String(n).padStart(2, '0'), name, type: ing.type, kind: ing.op ? ing.op.kind : ing.data.table ? 'table' : ing.data.responses ? 'responses' : 'unclassified', source: body.source, date: body.date, status: ing.status, synthetic: !!body.synthetic, text: ing.text, data: { ...ing.data, note: ing.note, sha256, bytes: original.length, version: sameName + 1 }, created: R.nowISO() };
       db.insertEvidence(e);
       if (ing.op) {
         if (ing.op.kind === 'invoices') db.insertInvoiceLines(pid, e.id, ing.op.rows); else db.insertCampaigns(pid, e.id, ing.op.rows);
@@ -191,6 +239,36 @@ async function handle(db, method, url, body) {
     if (!RUNS.FAMILIES[body.family]) throw new HttpError(400, 'این پرسش جزو پرسش‌های تعریف‌شده نیست');
     const rec = RUNS.ask(db, pid, body.question || RUNS.FAMILIES[body.family].title, { family: body.family, params: body.params || {}, router: 'closed-list' });
     return { run: rec, bundle: bundle(db, pid) };
+  }
+  if (sub === 'pulse' && seg[4] === 'wording' && method === 'POST') {
+    const f = db.findings(pid).find((x) => x.id === body.finding && x.cat === 'hypothesis'); if (!f) throw new HttpError(400, 'فرضیه پیدا نشد');
+    const w = { ...(db.note(pid, 'pulse_wording') || {}), [f.id]: need(body.item, 'متن پرسش خالی است').slice(0, 300) }; db.setNote(pid, 'pulse_wording', w);
+    db.insertAudit({ id: R.uid('a_'), project_id: pid, t: R.nowISO(), who: actor, what: `متن پرسش نظرسنجی برای فرضیه ${f.id} ویرایش شد` });
+    return bundle(db, pid);
+  }
+  if (sub === 'experiments') {
+    const xid = seg[4];
+    if (!xid && method === 'POST') {
+      const data = designExperiment(db, pid, body);
+      const x = { id: R.uid('x_'), project_id: pid, t: R.nowISO(), status: 'draft', data: { ...data, by: actor } };
+      db.saveExperiment(x); db.insertAudit({ id: R.uid('a_'), project_id: pid, t: R.nowISO(), who: actor, what: `طرح آزمون «${data.name}» ساخته شد: ${R.fa(data.design.test.length)} واحد آزمون و ${R.fa(data.design.control.length)} واحد کنترل` });
+      return { experiment: x, bundle: bundle(db, pid) };
+    }
+    const x = xid && db.experiment(pid, xid); if (!x) throw new HttpError(404, 'آزمون پیدا نشد');
+    if (method === 'PUT') {
+      if (x.status !== 'draft') throw new HttpError(403, 'آزمون ثبت و قفل شده است؛ طرح، معیار و گروه‌ها پس از ثبت تغییر نمی‌کنند');
+      x.data = { ...designExperiment(db, pid, { ...x.data.input, ...body }), by: actor }; x.t = R.nowISO(); db.saveExperiment(x);
+      return { experiment: x, bundle: bundle(db, pid) };
+    }
+    if (seg[5] === 'register' && method === 'POST') {
+      if (x.status !== 'draft') throw new HttpError(409, 'آزمون پیش‌تر ثبت شده است');
+      const who = need(body.who, 'نام ثبت‌کننده الزامی است');
+      if (!x.data.design.ok) throw new HttpError(409, 'طرح آزمون مشکل دارد: ' + x.data.design.issues.join('؛ '));
+      const sha256 = crypto.createHash('sha256').update(JSON.stringify(x.data.design)).digest('hex');
+      x.status = 'registered'; x.data = { ...x.data, registered: { by: who, t: R.nowISO(), sha256 } }; db.saveExperiment(x);
+      db.insertAudit({ id: R.uid('a_'), project_id: pid, t: R.nowISO(), who, what: `آزمون «${x.data.name}» پیش از اجرا ثبت و قفل شد (اثر انگشت ${sha256.slice(0, 12)})` });
+      return { experiment: x, bundle: bundle(db, pid) };
+    }
   }
   if (sub === 'criteria' && method === 'PUT') { db.setCriteria(pid, body.criteria); return bundle(db, pid); }
   if (sub === 'decision' && method === 'POST') {

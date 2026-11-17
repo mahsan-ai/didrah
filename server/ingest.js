@@ -124,6 +124,12 @@ function ingest(name, buffer) {
       const note = op.kind === 'invoices' ? `فاکتور: ${s.lines} سطر، ${s.customers} مشتری، ${s.from} تا ${s.to}` : `${s.count} کمپین/پروموشن`;
       return { text: head + (text.split(/\n/).length > 25 ? '\n…' : ''), type: ext, op, data: { [op.kind]: s, flags: flags.length ? flags : undefined }, status: flags.length ? 'flagged' : 'processed', note };
     }
+    if (require('./pulse').isResponses(text)) {
+      const a = require('./pulse').analyze(text);
+      data.responses = { total: a.total, valid: a.n, excluded: a.excluded, options: a.options.map((o) => o.id), hypotheses: a.hypotheses.map((h) => h.finding) };
+      const flags = scanInjection(text);
+      return { text, type: ext, data: { ...data, flags: flags.length ? flags : undefined }, status: flags.length ? 'flagged' : 'processed', note: `پاسخ نظرسنجی: ${a.total} پاسخ، ${a.n} معتبر` };
+    }
     const t = parseTable(text);
     if (t) { data.table = t; note = `جدول عملکرد: ${t.rows.length} ردیف، ${t.columns.length} ستون`; }
     else { data.records = parseRecords(text); note = `${data.records.length} رکورد`; }

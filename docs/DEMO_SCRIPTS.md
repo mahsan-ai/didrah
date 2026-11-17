@@ -27,8 +27,11 @@ Open http://localhost:8787. The header badge says which model mode is active. Wi
 | 6 | Conflict panel | 11 % (E-05) vs 14 % (E-07). Click «معتبر: E-05» |
 | 7 | Tab «گزینه‌ها» | 3 distinct options with pros, limitations, risks and data needed. Change a weight and the totals update |
 | 7b | Expand «بوم جایگاه‌یابی» and «دلایل باورپذیری و برنامه آزمون» on the first option | Dunford canvas, reasons to believe, validation plan, monitoring indicators; evidence basis chips |
+| 7c | Tab «نبض مشتری» | Survey built from the three options (positioning text, four scales) plus the two open hypotheses worded for customers, interview guide, «دانلود قالب پاسخ» |
+| 7d | Tab «شواهد» → upload `data/cases/sepideh/pulse/12-pulse-responses.csv` (source «نظرسنجی آنلاین», date 2024-12-20) → tab «نبض مشتری» | 143 valid of 152 (6 straight-liners, 3 incomplete removed). «خلوص قابل ردیابی» leads on intent (3.70 vs 3.13 and 2.92) and belief, with intervals; «میراث کوهپایه» scores 2.55 on distinctiveness. f6 supported, f12 inconclusive. Back on «گزینه‌ها», each card now shows its pulse scores |
 | 8 | «انتخاب این گزینه» on «خلوص قابل ردیابی» | Decision form: name, reason, owner, dissent, review date, four indicators with today's values. Submit |
-| 8b | Tab «شواهد» → upload `data/cases/sepideh/followup/11-invoices-2025-q1.csv` (source and date of your choice) | Five operational answers rerun automatically |
+| 8a | Tab «آزمون اقدام» → «طراحی آزمون» (defaults filled) → type a name → «ثبت و قفل پیش از اجرا» | 26 + 26 stores in matched pairs, minimum detectable effect 12 %, P2 removed from the baseline, the northern data gap treated as missing. Registered with a fingerprint; «هنوز داده‌ای از دوره آزمون نرسیده» |
+| 8b | Tab «شواهد» → upload `data/cases/sepideh/followup/11-invoices-2025-q1.csv` (source and date of your choice) | Five operational answers rerun automatically. Tab «آزمون اقدام»: «اثر مثبت» +19.7 % (95 %: +12.4 % to +27.4 %), revenue guardrail +20.1 %, chart of test vs control |
 | 8c | Tab «گزارش و تصمیم» | «پایش تصمیم» at the top: all four indicators «بهتر شده», with the note that it's monitoring, not proof |
 | 9 | Tab «گزارش و تصمیم» | Executive view. Type a reviewer name, then send to review and approve one output. Add a comment |
 | 10 | «جزئیات کامل گزارش» / «خروجی HTML» | The 9-section report and the downloadable file |

@@ -85,6 +85,21 @@ Every run records five steps (inputs → query → structure check → effect �
 5. **Confirm:** a person reviews the mapping, values and a converted preview. Missing required columns or an unknown currency block the import.
 6. **Convert and store:** the result is the canonical CSV, ingested through the normal path. The evidence keeps the original file's fingerprint and the mapping used. The column layout is saved as a profile for that source system; profiles hold no data.
 
+## Customer pulse (server/pulse.js)
+
+- **Instrument.** Built from the stored options and findings, with no model call: each option's positioning statement is rated 1–5 on appeal, believability, distinctiveness and purchase intent; each open hypothesis becomes one agreement item; a screening column records where the person usually buys; option order rotates per respondent. Hypothesis items are worded for respondents (recorded with the case, editable by a person, every edit audited). An interview guide asks the same questions in conversation.
+- **Analysis.** Rules only. Rows with fewer than 80 % of ratings are incomplete; rows with the same answer everywhere are straight-liners; both are removed and counted. Means with t intervals; top-two-box shares; paired differences between options (every respondent saw every option), and a lead is declared only when the interval of every difference excludes zero. Hypotheses: Wilson interval on the share agreeing; supported if the whole interval is above one half, not supported if below, otherwise inconclusive. Fewer than 30 valid answers: exploratory, no verdicts and no citable metrics. Channel cuts below 15 answers are hidden.
+- **Metrics.** Valid analyses add perceptual metrics (`E-11.pulse.o1.intent`, `E-11.pulse.h.f6`, …) to the same metric list findings cite.
+
+## Test before rollout (server/experiments.js)
+
+- **Design.** Units are stores (or regions) selling the product in the chosen channels. A unit qualifies if it sold in at least 75 % of the baseline periods and in the last two. Units are ranked by baseline volume, paired with their neighbour, and a seeded coin flip inside each pair picks test and control. Same inputs and seed, same design.
+- **Periods.** Two-week periods from the start day: many shops order every other week, so weekly totals measure the ordering rhythm, not demand.
+- **Baseline hygiene.** Periods overlapping a promotion on the same product in an overlapping channel, plus four weeks after it, are left out. A distributor with no invoice lines at all in a period it normally reports in is a data gap: its stores' zeros there are missing data, not zero sales.
+- **Power.** Every split of the baseline into an earlier and later part is read out as a placebo test; the pooled spread between pairs gives the minimum detectable effect at 80 % power.
+- **Registration.** A person registers the design before the test period; the design is hashed (sha256) and further edits are refused (403).
+- **Read-out.** Only after the data covers the whole test window. Per pair: log(test after/before) − log(control after/before); the mean over pairs is the effect, the spread between pairs is the error (t interval). Store-level shocks (a store stops buying, a local decline) widen the interval instead of posing as an effect. Revenue net of discount is read the same way as a guardrail. On the sample data, placebo starts across 2024 found an effect in 3 of 48 runs, in line with a 5 % test.
+
 ## Data model
 
 ```mermaid

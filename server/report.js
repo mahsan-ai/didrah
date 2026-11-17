@@ -4,6 +4,19 @@
 const R = require('./rules');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
+const f2 = (x) => R.fa((Math.round(x * 100) / 100).toFixed(2));
+const pc = (x) => (x >= 0 ? '+' : '−') + R.fa(Math.abs(Math.round(x * 1000) / 10).toFixed(1)) + '٪';
+// section 6, continued: what customers said (pulse) and what a controlled test showed
+function tested(b, o) {
+  const A = b.pulse && b.pulse.analysis; const X = ((b.experiments || {}).list || []).filter((x) => x.option === o.id && x.status === 'registered');
+  if (!A && !X.length) return '';
+  const pulse = A ? `<h4>نبض مشتری (${esc(b.pulse.evidence.label)}، ${R.fa(A.n)} پاسخ معتبر${A.exploratory ? '، اکتشافی' : ''})</h4><table><tr><th>گزینه</th><th>جذابیت</th><th>باورپذیری</th><th>تمایز</th><th>قصد خرید</th></tr>${A.options.map((p) => `<tr><td>${esc(p.title)}${A.lead.intent === p.id ? ' (جلوتر در قصد خرید)' : ''}</td>${['appeal', 'believe', 'unique', 'intent'].map((k) => `<td>${f2(p.dims[k].mean)} <small>(${f2(p.dims[k].low)} تا ${f2(p.dims[k].high)})</small></td>`).join('')}</tr>`).join('')}</table>
+    <ul>${A.hypotheses.map((h) => `<li>فرضیه ${esc(h.finding)}: ${R.fa(Math.round(h.agree * 100))}٪ موافق (${R.fa(Math.round(h.low * 100))} تا ${R.fa(Math.round(h.high * 100))}٪) · ${{ supported: 'تأیید شد', not_supported: 'رد شد', inconclusive: 'نامعلوم', exploratory: 'اکتشافی' }[h.verdict]}</li>`).join('')}</ul>` : '';
+  const tests = X.map((x) => { const r = x.readout; return `<h4>آزمون «${esc(x.name)}» (${R.fa(x.start)} تا ${R.fa(x.end)})</h4><p>${esc(x.action)}. ${R.fa(x.design.test.length)} واحد آزمون و ${R.fa(x.design.control.length)} واحد کنترل، جفت‌شده و تصادفی؛ ثبت پیش از اجرا توسط ${esc(x.registered.by)} (اثر انگشت ${esc(x.registered.sha256.slice(0, 12))}). کمترین اثر قابل تشخیص: ${R.fa(Math.round(x.design.mde * 100))}٪.</p>
+    <p>${r.status === 'complete' ? `نتیجه: ${pc(r.primary.lift)} (بازه ۹۵٪: ${pc(r.primary.low)} تا ${pc(r.primary.high)}) · ${{ positive: 'اثر مثبت', negative: 'اثر منفی', inconclusive: 'نامعلوم' }[r.verdict]}${r.guardrail ? ` · معیار محافظ: ${pc(r.guardrail.lift)}` : ''}` : `در جریان: ${R.fa(r.observedWeeks)} از ${R.fa(r.weeks)} هفته داده رسیده است.`}</p>`; }).join('');
+  return `<section><h3>پشتوانه آزموده: گفته مشتری و آزمون اقدام</h3>${pulse}${tests}</section>`;
+}
+
 function render(b, standalone) {
   const { project, brief, evidence, findings, options, decision, outputs, comments, conflicts, sufficiency, notes } = b;
   const o = options.find((x) => x.id === (decision && decision.option)); if (!o) return '<p>تصمیمی ثبت نشده است.</p>';
@@ -20,6 +33,7 @@ function render(b, standalone) {
     sec('۶. گزینه منتخب و دلیل انسانی', `<p>${esc(decision.by)} · ${esc(new Date(decision.t).toLocaleString('fa-IR-u-ca-gregory'))}</p><blockquote>${esc(decision.rationale)}</blockquote>
       <dl>${decision.owner ? `<dt>مسئول اجرا</dt><dd>${esc(decision.owner)}</dd>` : ''}${decision.review_date ? `<dt>تاریخ بازبینی</dt><dd>${R.fa(decision.review_date)}</dd>` : ''}${decision.dissent ? `<dt>نظر مخالف ثبت‌شده</dt><dd>${esc(decision.dissent)}</dd>` : ''}${(decision.rejected || []).length ? `<dt>گزینه‌های ردشده</dt><dd>${decision.rejected.map((x) => esc(x.title)).join('، ')}</dd>` : ''}</dl>
       ${(b.monitor || []).length ? `<h4>شاخص‌های پایش</h4><table><tr><th>شاخص</th><th>جهت مطلوب</th><th>هنگام تصمیم</th><th>اکنون</th></tr>${b.monitor.map((m) => `<tr><td>${esc(m.label)}</td><td>${m.direction === 'up' ? 'افزایش' : 'کاهش'}</td><td>${esc(m.text)}</td><td>${esc(m.nowText || '—')}</td></tr>`).join('')}</table><p><small>پایش است نه اثبات علّی؛ اثر فصل و رقبا کنترل نشده است.</small></p>` : ''}`) +
+    tested(b, o) +
     sec('۷. جایگاه‌یابی، پیشنهاد ارزش، معماری، اصول', `<dl><dt>جایگاه‌یابی</dt><dd>${esc(o.out.pos)}</dd><dt>پیشنهاد ارزش</dt><dd>${esc(o.out.vp)}</dd><dt>معماری برند</dt><dd>${esc(o.out.arch)}</dd><dt>اصول برند</dt><dd>${o.out.prin.map(esc).join(' · ')}</dd></dl>
       ${o.out.canvas ? `<h4>بوم جایگاه‌یابی (دانفورد)</h4><table><tr><th>جایگزین‌های رقابتی</th><td>${esc(o.out.canvas.alternatives)}</td></tr><tr><th>ویژگی‌های متمایز</th><td>${esc(o.out.canvas.attributes)}</td></tr><tr><th>ارزش برای مشتری</th><td>${esc(o.out.canvas.value)}</td></tr><tr><th>مشتری مناسب</th><td>${esc(o.out.canvas.customers)}</td></tr><tr><th>دسته بازار</th><td>${esc(o.out.canvas.category)}</td></tr></table>` : ''}
       ${(o.rtb || []).length ? `<h4>دلایل باورپذیری</h4><ul>${o.rtb.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}`) +

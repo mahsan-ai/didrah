@@ -6,6 +6,7 @@ const R = require('../rules');
 const llm = require('./llm');
 const schemas = require('./schemas');
 const RUNS = require('../runs');
+const PULSE = require('../pulse');
 const fs = require('node:fs');
 const path = require('node:path');
 
@@ -17,7 +18,7 @@ function record(db, pid, task, agent, mode, status, summary, data) {
   db.insertRun(r); return r;
 }
 const KIND_FA = { brief: 'بریف', catalog: 'کاتالوگ', messaging: 'پیام برند', feedback: 'بازخورد مشتری', competitors: 'رقبا', plan: 'برنامه یا گزارش', note: 'یادداشت', table: 'جدول عملکرد', other: 'سایر' };
-const BASIS = { invoices: 'behavioral', campaigns: 'behavioral', table: 'behavioral', feedback: 'perceptual' };
+const BASIS = { invoices: 'behavioral', campaigns: 'behavioral', table: 'behavioral', feedback: 'perceptual', responses: 'perceptual' };
 const norm = (s) => String(s || '').replace(/\s+/g, ' ').replace(/[‌\u200c]/g, '').trim();
 const contains = (hay, needle) => needle && norm(hay).includes(norm(needle));
 const digits = (s) => String(s || '').replace(/[۰-۹]/g, (d) => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٬,]/g, '');
@@ -27,6 +28,10 @@ async function extract(db, project, ev) {
   const pid = project.id;
   if (ev.status === 'needs_text') { record(db, pid, 'extract', 'دریافت‌کننده', 'rule', 'skipped', `${ev.label}: متن در دسترس نیست`); return; }
   if (ev.kind === 'invoices' || ev.kind === 'campaigns') return; // operational data: parsed and checked by rules at ingest
+  if (ev.kind === 'responses') { // survey answers: analysed by rules (server/pulse.js), never by the model
+    const r = ev.data.responses; record(db, pid, 'extract', 'نبض مشتری', 'rule', r.valid >= PULSE.MIN_N ? 'ok' : 'failed', `${ev.label}: ${R.fa(r.total)} پاسخ، ${R.fa(r.valid)} معتبر؛ ${R.fa(r.excluded.straight)} پاسخ یکنواخت و ${R.fa(r.excluded.incomplete)} پاسخ ناقص کنار گذاشته شد${r.valid < PULSE.MIN_N ? '؛ کمتر از ' + R.fa(PULSE.MIN_N) + ' پاسخ: فقط اکتشافی' : ''}`);
+    return;
+  }
   if (ev.data.table) { // performance tables are handled fully by rules
     ev.kind = 'table'; db.updateEvidence(ev);
     const ch = R.numericChecks(ev.data.table);
@@ -54,11 +59,13 @@ async function extract(db, project, ev) {
 }
 
 // ---------- 2. Gaps (rule) ----------
+const optionTitles = (db, pid) => Object.fromEntries(db.options(pid).map((o) => [o.id, o.title]));
 function gaps(db, project) {
   const pid = project.id; const briefs = db.briefs(pid); const brief = briefs[briefs.length - 1];
   const ev = db.evidence(pid); const conflicts = R.detectConflicts(ev, db.resolutions(pid));
   const suf = R.sufficiency(brief, ev, conflicts);
-  return { suf, conflicts, metrics: [...R.computeMetrics(ev), ...RUNS.runMetrics(db, project.id)], brief, ev };
+  const pulse = ev.filter((e) => e.kind === 'responses').flatMap((e) => PULSE.metrics(e, PULSE.analyze(e.text, optionTitles(db, pid))));
+  return { suf, conflicts, metrics: [...R.computeMetrics(ev), ...pulse, ...RUNS.runMetrics(db, project.id)], brief, ev };
 }
 
 // ---------- 3. Analyze ----------

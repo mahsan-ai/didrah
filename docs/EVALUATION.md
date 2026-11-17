@@ -68,6 +68,15 @@ Full observed output: [evaluation/RESULTS-scripted.md](evaluation/RESULTS-script
 
 Plus 10 rule unit tests (`tests/rules.test.js`) and a browser walk-through (`npm run test:ui`, screenshots in `screenshots/`).
 
+### Pulse and experiment scenarios
+
+| ID | Scenario | Pass condition |
+| --- | --- | --- |
+| X-16 | Instrument from options | One stimulus per option with its positioning text, four scales each, one item per hypothesis; editing a non-hypothesis is refused; edits are audited |
+| X-17 | Pulse analysis | Means equal an independent recomputation from the answers file; 6 straight-liners and 3 incomplete rows removed; «خلوص قابل ردیابی» leads on intent and belief with intervals excluding zero; f6 supported, f12 inconclusive; a 19-answer file stays exploratory and yields no citable metrics |
+| X-18 | Experiment design and lock | Same seed gives the same groups, another seed different ones; P2 and its after-period leave the baseline; the northern distributor's missing month counts as missing data; registration needs a name; after it, edits (403) and re-registration (409) are refused; no result before data |
+| X-19 | Experiment read-out | Positive lift with an interval inside (+5 %, +40 %) against a planted +18 %; an independent pooled recomputation from the raw invoice files agrees within 8 points; a placebo test started in April 2024 does not come back positive; the result appears in the decision report |
+
 ### What these tests do and do not prove
 
 - They prove the **rules, verification and workflow** behave as required, through the same HTTP API the UI uses.

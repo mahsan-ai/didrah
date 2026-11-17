@@ -31,8 +31,19 @@ const OUT = path.join(__dirname, '..', 'docs', 'screenshots');
   await p.click('[data-a="present"]'); await p.waitForTimeout(200); await shot('05b-presentation-mode'); await p.click('[data-a="present"]'); step('presentation mode');
   await p.click('.btn:has-text("معتبر: E-05")'); await p.waitForSelector('text=حل‌شده توسط'); step('conflict resolved');
   await p.click('.tab[data-t="options"]'); await p.waitForSelector('.opt'); await shot('06-options'); step('options');
+  // customer pulse: the instrument comes from the options; answers are uploaded as evidence
+  await p.click('.tab[data-t="pulse"]'); await p.waitForSelector('text=پرسش‌نامه آزمون مفهوم'); await shot('06b-pulse-instrument'); step('pulse instrument from options');
+  await p.click('.tab[data-t="evidence"]'); await p.setInputFiles('#up-file', path.join(__dirname, '..', 'data', 'cases', 'sepideh', 'pulse', '12-pulse-responses.csv'));
+  await p.fill('#up-src', 'نظرسنجی آنلاین'); await p.fill('#up-date', '2024-12-20'); await p.click('#upform button[type=submit]'); await p.waitForSelector('text=پاسخ نظرسنجی');
+  await p.click('.tab[data-t="pulse"]'); await p.waitForSelector('text=آنچه مشتری‌ها گفتند'); await p.locator('.panel:has-text("آنچه مشتری‌ها گفتند")').screenshot({ path: path.join(OUT, '06c-pulse-results.png') }); step('pulse results: o1 leads, hypotheses checked');
+  await p.click('.tab[data-t="options"]'); await p.waitForSelector('text=جلوتر در قصد خرید'); await p.evaluate(() => { document.querySelector('#toast').hidden = true; }); await p.locator('.opt').first().screenshot({ path: path.join(OUT, '06d-option-with-pulse.png') });
   await p.click('[data-a="pick"][data-o="o1"]'); await p.fill('#dc-why', 'بیشترین پشتوانه شواهد و تنها گزینه‌ای که در فضای پیام رقبا خالی است'); await p.click('#decform button[type=submit]');
   await p.waitForSelector('text=اقدام بازبین'); await p.waitForSelector('text=پایش تصمیم'); step('decision with owner, review date and indicators');
+  // test before rollout: design from the 2024 data, register before the quarter starts
+  await p.click('.tab[data-t="test"]'); await p.click('#xform button[type=submit]'); await p.waitForSelector('text=کمترین اثر قابل تشخیص');
+  await p.locator('input[id^="xr-who-"]').fill('مدیر بازاریابی'); await p.click('form[id^="xreg-"] button[type=submit]'); await p.waitForSelector('text=ثبت و قفل‌شده'); await p.waitForSelector('text=هنوز داده‌ای از دوره آزمون نرسیده');
+  await p.locator('.panel:has-text("آزمون برچسب ردیابی")').last().screenshot({ path: path.join(OUT, '07c-test-registered.png') }); step('test designed and registered before data');
+  await p.click('.tab[data-t="report"]');
   await p.fill('#rev-name', 'مدیرعامل'); await p.dispatchEvent('#rev-name', 'change');
   for (let i = 0; i < 5; i++) { await p.click('[data-a="st"][data-to="in_review"] >> nth=0'); await p.waitForTimeout(150); await p.click('[data-a="st"][data-to="approved"] >> nth=0'); await p.waitForTimeout(150); }
   if (await p.locator('.pill:has-text("تأییدشده")').count() !== 5) throw new Error('not all outputs approved');
@@ -45,7 +56,8 @@ const OUT = path.join(__dirname, '..', 'docs', 'screenshots');
   await p.waitForSelector('text=ورود فایل از سامانه دیگر'); await p.waitForSelector('text=مشتری مشترک');
   await p.setViewportSize({ width: 1360, height: 3200 }); await p.waitForTimeout(150);
   await p.locator('.modal').screenshot({ path: path.join(OUT, '07a-import.png') }); await p.setViewportSize({ width: 1360, height: 900 }); step('import step proposes column and value mappings');
-  await p.click('[data-a="imp-go"]'); await p.waitForSelector('text=E-11 ثبت شد');
+  await p.click('[data-a="imp-go"]'); await p.waitForSelector('text=E-12 ثبت شد');
+  await p.click('.tab[data-t="test"]'); await p.waitForSelector('text=اثر مثبت'); await p.evaluate(() => { document.querySelector('#toast').hidden = true; }); await p.locator('.panel:has-text("آزمون برچسب ردیابی")').last().screenshot({ path: path.join(OUT, '07d-test-readout.png') }); step('test read-out after the quarter');
   await p.click('.tab[data-t="report"]'); await p.waitForSelector('text=بهتر شده'); await p.evaluate(() => { document.querySelector('.top').style.position = 'static'; }); await p.locator('.panel:has-text("پایش تصمیم")').first().screenshot({ path: path.join(OUT, '07b-decision-monitor.png') }); step('follow-up data updates the decision monitor');
   await p.click('.tab[data-t="brief"]'); await p.fill('#bf-audience', 'مادران جوان ۲۵ تا ۳۵ ساله'); await p.fill('#bf-reason', 'نتیجه جلسه فروش'); await p.click('#briefform button[type=submit]');
   await p.waitForTimeout(300); await p.click('.tab[data-t="report"]'); await p.waitForSelector('text=نیازمند بازبینی است'); await shot('08-needs-review'); step('audience change flags outputs');

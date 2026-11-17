@@ -13,39 +13,35 @@ The direction: **one desk where a consumer brand goes from its own files to a te
 | Control-group estimates for promotions | Separates real effect from season and drift |
 | Evidence-linked strategy with human decisions | The brief's core |
 | Decision monitoring | Strategy becomes a cycle, not a deck |
+| Customer pulse: concept test generated from the options, deterministic analysis with intervals | Positioning gets perceptual evidence: what customers believe, not only what they bought |
+| Test before rollout: matched-pair store test, registered before the data, read out with an interval | The one causal check in the workflow: monitoring says what moved, the test says why |
 
 ## Next ideas, ranked
 
-### 1. Customer pulse: the missing perceptual evidence
-**Problem.** Invoices can't say what a brand means to customers. The app already flags options with no perceptual evidence, but it can't fill the gap.
-**Idea.** From each option's open hypotheses, generate a short survey or a 6–8 question interview guide. Import responses (any format, through the importer) and code them against the hypotheses. Then join them to purchase behaviour by customer or segment.
-**Research basis.** dunnhumby links attitudes to transactions as a research service; AnswerRocket with Kantar announced this direction, but no completed deployment was documented. Strategyzer: a value proposition stays a claim until customers confirm it.
-**Effect on the demo.** The «خلوص قابل ردیابی» option goes from "supported by 16 feedback lines" to "tested with customers".
+Customer pulse and the experiment designer were ideas 1 and 2 on this list; both are now built (see the table above). What they still lack:
 
-### 2. Test, don't guess: an experiment designer
-**Problem.** Even with a control group, past promotions are observational.
-**Idea.** Turn a chosen action into a test before it rolls out. Pick test and control regions or stores of similar size, register the success metric and duration in advance, then read the result automatically with the same control-group engine.
-**Research basis.** Eversight ran randomized price tests; the FMCG report recommends randomized or matched-control tests for causal decisions.
+- **Pulse:** coding open comments against hypotheses (a bounded model task with quote verification), and joining answers to purchase behaviour by customer ID where a loyalty programme allows it. Today the link is by purchase channel only.
+- **Experiments:** region-level tests with synthetic control for brands with few stores, sequential monitoring with a pre-registered stopping rule, and costs next to the lift (incremental margin per unit of spend).
 
-### 3. Brand memory and a method library
+### 1. Brand memory and a method library
 **Problem.** Every project starts from zero.
 **Idea.** Approved templates, examples, critique rules, rejected ideas and lessons learned, reusable across projects (sharing method only, never another client's data).
 **Research basis.** Huayuhua packages its method as agents; Schbang stores rejected ideas; McKinsey's Lilli depends on curated knowledge.
 
-### 4. Scenario simulator
+### 2. Scenario simulator
 **Idea.** What-if for price, pack and promotion depth, using elasticities estimated from the company's own invoices, with explicit uncertainty.
 **Research basis.** Buynomics, XTEL. Caution: simulated shoppers are not proof of changing perceptions.
 
-### 5. Sell-out connection
+### 3. Sell-out connection
 **Idea.** Import retailer POS or loyalty data next to invoices to separate retailer stocking from consumer demand.
 **Research basis.** The FMCG report's main data warning: shipments are not consumer demand.
 
-### 6. Multilingual interface
+### 4. Multilingual interface
 **Idea.** English, Arabic and Turkish interfaces next to Persian. The data layer is already language- and currency-neutral.
 
-### 7. Provider-neutral model layer
+### 5. Provider-neutral model layer
 **Idea.** An adapter for whichever model provider a customer is permitted and contracted to use, plus a multilingual test set (names, digits, units, calendars, citations, embedded instructions) to choose one.
 
 ## Recommendation
 
-Build **1 (customer pulse)** next. It closes the gap the research found, and it is the one thing that turns this from "a better analytics tool" into "a brand-strategy tool". **2 (experiment designer)** follows naturally from the control-group work and makes a strong demo.
+Next: **brand memory**. With pulse and experiments in place, each project now produces reusable method (survey items that worked, test designs, rejected options and why). Keeping that, without ever sharing a client's data, is what makes the second project faster than the first.

@@ -428,8 +428,9 @@ at('X-14', 'ورود فایل اکسل فارسی', 'اکسل با سرستون 
   assert.equal(pv.table.format, 'xlsx'); assert.equal(pv.proposal.mapping.line_total, 'مبلغ کل (یورو)'); assert.ok(!pv.proposal.mapping.unit_price); assert.ok(pv.proposal.ready);
   obs(`برگه «${pv.table.sheet}» خوانده شد؛ قیمت واحد از «مبلغ کل ÷ تعداد ÷ (۱ − تخفیف)» ساخته می‌شود؛ واحد پول از سرستون: ${pv.proposal.opts.currency}`);
   await ok('POST', `/api/projects/${P1}/evidence`, { name: 'acc.xlsx', source: 'حسابداری', date: '2025-04-05', content_base64: b64, import: { mapping: pv.proposal.mapping, opts: pv.proposal.opts } });
-  const got = totals(app, P1); assert.equal(got.n, 2045); assert.equal(got.q, 74988);
-  const ref = fs.readFileSync(path.join(FU, '11-invoices-2025-q1.csv'), 'utf8').trim().split('\n').slice(1).reduce((a, l) => { const c = l.split(','); return a + Number(c[7]) * Math.round(Number(c[8]) * 100) * (1 - Number(c[9]) / 100); }, 0);
+  const refLines = fs.readFileSync(path.join(FU, '11-invoices-2025-q1.csv'), 'utf8').trim().split('\n').slice(1).map((l) => l.split(','));
+  const got = totals(app, P1); assert.equal(got.n, refLines.length); assert.equal(got.q, refLines.reduce((a, c) => a + Number(c[7]), 0));
+  const ref = refLines.reduce((a, c) => a + Number(c[7]) * Math.round(Number(c[8]) * 100) * (1 - Number(c[9]) / 100), 0);
   assert.ok(Math.abs(got.rev - Math.round(ref)) <= 1); obs(`${got.n} سطر، درآمد ${got.rev} سنت؛ برابر محاسبه مستقل از فایل استاندارد (${Math.round(ref)})`);
 });
 
@@ -449,6 +450,89 @@ at('X-15', 'کنترل‌های ورود', 'واحد پول نامعلوم ثب�
   assert.equal(again.profileApplied, true); obs('بار دوم فایلی از همان سامانه، حتی در پروژه دیگر: نگاشت ذخیره‌شده به‌کار رفت (فقط چیدمان ستون‌ها ذخیره می‌شود، نه داده)');
 });
 const P2Of = (app) => app.P2;
+
+
+const PU = path.join(ROOT, 'data/cases/sepideh/pulse/12-pulse-responses.csv');
+function csvRows(file) { // small independent CSV reader (quotes, commas) for recomputation
+  const lines = fs.readFileSync(file, 'utf8').split('\n').filter((l) => l.trim() && !l.startsWith('#'));
+  const split = (l) => { const out = []; let cur = '', q = false; for (const ch of l) { if (ch === '"') q = !q; else if ((ch === ',' || ch === ';') && !q) { out.push(cur); cur = ''; } else cur += ch; } out.push(cur); return out; };
+  const h = split(lines[0]); return lines.slice(1).map((l) => Object.fromEntries(split(l).map((v, i) => [h[i], v])));
+}
+
+at('X-16', 'پرسش‌نامه از گزینه‌ها', 'پرسش‌نامه از گزینه‌ها و فرضیه‌های باز ساخته شود، بدون مدل؛ ویرایش متن پرسش ثبت و ممیزی شود', async () => {
+  const app = await fresh(); const { ok, call, P1 } = app;
+  let b = await ok('GET', `/api/projects/${P1}`); assert.equal(b.pulse, null); obs('پیش از ساخت گزینه‌ها پرسش‌نامه‌ای وجود ندارد');
+  b = (await ok('POST', `/api/projects/${P1}/run/all`, {})).bundle; const I = b.pulse.instrument;
+  assert.deepEqual(I.options.map((o) => o.id), b.options.map((o) => o.id)); assert.equal(I.columns.filter((c) => /^o\d_/.test(c)).length, b.options.length * 4);
+  assert.deepEqual(I.hypotheses.map((h) => h.finding), b.findings.filter((f) => f.cat === 'hypothesis').map((f) => f.id));
+  assert.ok(I.options.every((o) => o.statement === b.options.find((x) => x.id === o.id).out.pos));
+  obs(`${I.options.length} گزینه × ۴ مقیاس و ${I.hypotheses.length} فرضیه (${I.hypotheses.map((h) => h.finding).join('، ')})؛ ${I.columns.length} ستون قالب؛ ${I.guide.length} پرسش مصاحبه`);
+  const r = await call('POST', `/api/projects/${P1}/pulse/wording`, { finding: 'f1', item: 'x' }); assert.equal(r.status, 400); obs('ویرایش متن برای یافته‌ای که فرضیه نیست رد شد (400)');
+  b = await ok('POST', `/api/projects/${P1}/pulse/wording`, { finding: 'f12', item: 'متن تازه', who: 'پژوهشگر' });
+  assert.equal(b.pulse.instrument.hypotheses.find((h) => h.finding === 'f12').item, 'متن تازه'); assert.ok(b.audit.some((a) => a.what.includes('f12'))); obs('متن پرسش f12 ویرایش و در ممیزی ثبت شد');
+});
+
+at('X-17', 'تحلیل نبض مشتری', 'میانگین، بازه و برتری با محاسبه مستقل از فایل یکی باشد؛ پاسخ یکنواخت حذف شود؛ کمتر از ۳۰ پاسخ اکتشافی بماند و معیار نسازد', async () => {
+  const app = await fresh(); const { ok, P1 } = app;
+  await ok('POST', `/api/projects/${P1}/run/all`, {});
+  const up = await ok('POST', `/api/projects/${P1}/evidence`, { name: '12-pulse-responses.csv', source: 'نظرسنجی', date: '2024-12-20', synthetic: true, content_base64: fs.readFileSync(PU).toString('base64') });
+  assert.equal(up.evidence.kind, 'responses'); const A = up.bundle.pulse.analysis;
+  // independent recomputation
+  const cols = Object.keys(csvRows(PU)[0]).filter((c) => /^(o\d_|h_)/.test(c));
+  const valid = csvRows(PU).filter((r) => { const v = cols.map((c) => Number(r[c])).filter((x) => x >= 1 && x <= 5); return v.length >= cols.length * 0.8 && !(v.length >= 8 && v.every((x) => x === v[0])); });
+  assert.equal(A.n, valid.length); assert.equal(A.excluded.straight, 6); assert.equal(A.excluded.incomplete, 3);
+  const m = (c) => valid.reduce((a, r) => a + Number(r[c]), 0) / valid.length;
+  for (const o of ['o1', 'o2', 'o3']) for (const d of ['appeal', 'believe', 'unique', 'intent']) assert.ok(Math.abs(A.options.find((x) => x.id === o).dims[d].mean - m(`${o}_${d}`)) < 1e-9);
+  assert.equal(A.lead.intent, 'o1'); assert.equal(A.lead.believe, 'o1');
+  const h = Object.fromEntries(A.hypotheses.map((x) => [x.finding, x.verdict])); assert.equal(h.f6, 'supported'); assert.equal(h.f12, 'inconclusive');
+  obs(`${A.n} پاسخ معتبر از ${A.total} (۶ یکنواخت، ۳ ناقص کنار رفت)؛ میانگین‌ها برابر محاسبه مستقل؛ قصد خرید: ${A.options.map((o) => o.title + ' ' + o.dims.intent.mean.toFixed(2)).join('، ')}؛ برتری «خلوص قابل ردیابی» با بازه‌ای که صفر را در بر نمی‌گیرد`);
+  obs(`فرضیه f6 تأیید شد (${Math.round(A.hypotheses[0].agree * 100)}٪ موافق)؛ f12 نامعلوم ماند`);
+  assert.ok(up.bundle.metrics.some((x) => x.id === `${up.evidence.label}.pulse.o1.intent` && x.basis === 'perceptual'));
+  // a small sample stays exploratory
+  const small = fs.readFileSync(PU, 'utf8').split('\n').slice(0, 22).join('\n') + '\n';
+  const up2 = await ok('POST', `/api/projects/${P1}/evidence`, { name: 'small.csv', source: 'نظرسنجی', date: '2024-12-21', content_base64: Buffer.from(small).toString('base64') });
+  const A2 = up2.bundle.pulse.analysis; assert.ok(A2.exploratory); assert.ok(A2.hypotheses.every((x) => x.verdict === 'exploratory'));
+  assert.ok(!up2.bundle.metrics.some((x) => x.id.startsWith(up2.evidence.label + '.pulse'))); obs(`نمونه ${A2.n} پاسخی: اکتشافی، بدون معیار قابل استناد و بدون حکم درباره فرضیه‌ها`);
+});
+
+at('X-18', 'طراحی و قفل آزمون', 'طرح با بذر یکسان تکرارپذیر باشد؛ پروموشن و شکاف داده از پایه کنار برود؛ پس از ثبت، طرح تغییرناپذیر باشد', async () => {
+  const app = await fresh(); const { ok, call, P1 } = app;
+  const b0 = (await ok('POST', `/api/projects/${P1}/run/all`, {})).bundle; const D = b0.experiments.defaults;
+  const x1 = (await ok('POST', `/api/projects/${P1}/experiments`, D)).experiment, x2 = (await ok('POST', `/api/projects/${P1}/experiments`, D)).experiment;
+  assert.deepEqual(x1.data.design.test, x2.data.design.test); const x3 = (await ok('POST', `/api/projects/${P1}/experiments`, { ...D, seed: 'another' })).experiment;
+  assert.notDeepEqual(x1.data.design.test, x3.data.design.test); const d = x1.data.design;
+  assert.equal(new Set([...d.test, ...d.control]).size, d.test.length * 2); assert.ok(d.ok && d.mde > 0 && d.mde < 0.18);
+  assert.ok(d.blackout.some((w) => w[2] === 'P2')); assert.ok(d.dataGaps.some((g) => g.distributor === 'پخش شمال'));
+  obs(`بذر یکسان ← گروه‌های یکسان؛ بذر دیگر ← گروه‌های دیگر. ${d.test.length} جفت فروشگاه، ${d.excluded.length} کنار گذاشته؛ کمترین اثر قابل تشخیص ${Math.round(d.mde * 100)}٪`);
+  obs(`پروموشن P2 و چهار هفته پس از آن از پایه حذف شد (${d.skippedPeriods} دوره)؛ ماه بی‌فاکتور پخش شمال داده ناموجود حساب شد، نه فروش صفر`);
+  let r = await call('POST', `/api/projects/${P1}/experiments/${x1.id}/register`, {}); assert.equal(r.status, 400);
+  r = await ok('POST', `/api/projects/${P1}/experiments/${x1.id}/register`, { who: 'مدیر بازاریابی' }); assert.match(r.experiment.data.registered.sha256, /^[0-9a-f]{64}$/);
+  r = await call('PUT', `/api/projects/${P1}/experiments/${x1.id}`, { weeks: 4 }); assert.equal(r.status, 403);
+  r = await call('POST', `/api/projects/${P1}/experiments/${x1.id}/register`, { who: 'x' }); assert.equal(r.status, 409);
+  const ro = (await ok('GET', `/api/projects/${P1}`)).experiments.list.find((x) => x.id === x1.id).readout; assert.equal(ro.status, 'waiting');
+  obs('ثبت بدون نام رد شد (400)؛ پس از ثبت، ویرایش (403) و ثبت دوباره (409) رد شد؛ پیش از رسیدن داده نتیجه‌ای اعلام نمی‌شود');
+  r = await call('POST', `/api/projects/${app.P2}/experiments`, { ...D }); assert.notEqual(r.status, 200); obs(`پروژه بدون داده فروش کافی: طراحی رد شد (${r.status})`);
+});
+
+at('X-19', 'نتیجه آزمون', 'پس از رسیدن داده، اثر با بازه گزارش شود و با محاسبه مستقل از فایل‌های خام هم‌جهت و نزدیک باشد؛ آزمون ساختگی پیش از اقدام اثری نشان ندهد', async () => {
+  const app = await fresh(); const { ok, P1 } = app;
+  const D = (await ok('POST', `/api/projects/${P1}/run/all`, {})).bundle.experiments.defaults;
+  const x = (await ok('POST', `/api/projects/${P1}/experiments`, D)).experiment; await ok('POST', `/api/projects/${P1}/experiments/${x.id}/register`, { who: 'مدیر بازاریابی' });
+  const pl = (await ok('POST', `/api/projects/${P1}/experiments`, { ...D, name: 'آزمون ساختگی', start: '2024-04-04' })).experiment; await ok('POST', `/api/projects/${P1}/experiments/${pl.id}/register`, { who: 'ارزیاب' });
+  const up = await ok('POST', `/api/projects/${P1}/evidence`, { name: '11-invoices-2025-q1.csv', source: 'سامانه فروش', date: '2025-04-05', content_base64: fs.readFileSync(path.join(FU, '11-invoices-2025-q1.csv')).toString('base64') });
+  const L = up.bundle.experiments.list; const r = L.find((e) => e.id === x.id).readout, rp = L.find((e) => e.id === pl.id).readout;
+  assert.equal(r.status, 'complete'); assert.equal(r.verdict, 'positive'); assert.ok(r.primary.low > 0.05 && r.primary.high < 0.4);
+  obs(`نتیجه: ${(r.primary.lift * 100).toFixed(1)}٪ (بازه ${(r.primary.low * 100).toFixed(1)} تا ${(r.primary.high * 100).toFixed(1)}٪)؛ اثر کاشته‌شده در داده مصنوعی: ۱۸٪`);
+  // independent: pooled test vs control, golab in the two channels, Jul–Sep 2024 baseline vs the test window
+  const rows = [...csvRows(path.join(ROOT, 'data/cases/sepideh/09-invoices.csv')), ...csvRows(path.join(FU, '11-invoices-2025-q1.csv'))];
+  const d = x.data.design, T = new Set(d.test), Cn = new Set(d.control), chs = ['زنجیره‌ای', 'سوپرمارکت'];
+  const sum = (set, a, b) => rows.filter((l) => set.has(l.customer_id) && l.sku === 'golab' && chs.includes(l.channel) && l.date >= a && l.date <= b).reduce((s, l) => s + Number(l['qty|بطری']), 0);
+  const indep = (sum(T, '2025-01-02', '2025-03-26') / sum(T, '2024-09-05', '2024-10-17')) / (sum(Cn, '2025-01-02', '2025-03-26') / sum(Cn, '2024-09-05', '2024-10-17')) - 1;
+  assert.ok(indep > 0.08 && Math.abs(indep - r.primary.lift) < 0.08); obs(`محاسبه مستقل از فایل‌های خام (مجموع گروه‌ها، پایه پیش از پروموشن P2): ${(indep * 100).toFixed(1)}٪`);
+  assert.equal(rp.status, 'complete'); assert.notEqual(rp.verdict, 'positive'); obs(`آزمون ساختگی با شروع ۲۰۲۴/۰۴/۰۴ (پیش از هر اقدامی): ${(rp.primary.lift * 100).toFixed(1)}٪، حکم: ${{ inconclusive: 'نامعلوم', negative: 'منفی' }[rp.verdict]}`);
+  const rep = await ok('POST', `/api/projects/${P1}/decision`, { option: 'o1', by: 'مدیرعامل', rationale: 'آزمون' }); void rep;
+  const html = (await ok('GET', `/api/projects/${P1}/report.html`)).html; assert.ok(html.includes('آزمون «آزمون برچسب ردیابی»')); obs('نتیجه آزمون در گزارش تصمیم آمد');
+});
 
 test.after(() => {
   const llm = process.env.DIDRAH_LLM;
