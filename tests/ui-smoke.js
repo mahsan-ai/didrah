@@ -25,7 +25,7 @@ const OUT = path.join(__dirname, '..', 'docs', 'screenshots');
   await p.click('.tab[data-t="overview"]'); await p.waitForSelector('text=روی ۳ مورد تمرکز کنید'); await shot('04b-focus'); step('weekly focus from operational data');
   await p.click('.tab[data-t="ask"]'); await p.waitForSelector('text=پرسش از داده');
   await p.fill('#ask-q', 'قیمت دلار هفته بعد چقدر می‌شود؟'); await p.click('#askform button[type=submit]'); await p.waitForSelector('text=پرسش خارج از فهرست بسته است'); step('out-of-scope question refused');
-  await p.selectOption('#fp-promo', 'P2'); await p.click('[data-a="named"][data-f="promo"]'); await p.waitForSelector('text=از آن در چهار هفته بعد جبران شد'); await p.locator('.answers .panel').first().screenshot({ path: path.join(OUT, '04c-ask-promo.png') }); step('named run: P2 pull-forward');
+  await p.selectOption('#fp-promo', 'P2'); await p.click('[data-a="named"][data-f="promo"]'); await p.waitForSelector('text=از آن در چهار هفته بعد جبران شد'); await p.evaluate(() => { document.querySelector('.top').style.position = 'static'; }); await p.locator('.answers .panel').first().screenshot({ path: path.join(OUT, '04c-ask-promo.png') }); step('named run: P2 pull-forward');
   await p.click('.panel:has-text("از آن در چهار هفته بعد جبران شد") summary:has-text("مسیر اجرا")'); await p.waitForSelector('text=SELECT week'); await shot('04d-run-path'); step('run path with SQL template');
   await p.click('.tab[data-t="overview"]'); await p.click('[data-a="run"][data-task="all"]'); await p.waitForSelector('text=واقعیت‌ها'); await shot('05-analysis'); step('analysis');
   await p.click('[data-a="present"]'); await p.waitForTimeout(200); await shot('05b-presentation-mode'); await p.click('[data-a="present"]'); step('presentation mode');
@@ -41,7 +41,7 @@ const OUT = path.join(__dirname, '..', 'docs', 'screenshots');
   // three months later: upload the follow-up quarter and watch the decision monitor move
   await p.click('.tab[data-t="evidence"]'); await p.setInputFiles('#up-file', path.join(__dirname, '..', 'data', 'cases', 'sepideh', 'followup', '11-invoices-1404-q1.csv'));
   await p.fill('#up-src', 'سامانه فروش و توزیع'); await p.fill('#up-date', '۱۴۰۴/۰۴/۰۵'); await p.click('#upform button[type=submit]'); await p.waitForSelector('text=E-11 ثبت شد');
-  await p.click('.tab[data-t="report"]'); await p.waitForSelector('text=بهتر شده'); await p.locator('.panel:has-text("پایش تصمیم")').first().screenshot({ path: path.join(OUT, '07b-decision-monitor.png') }); step('follow-up data updates the decision monitor');
+  await p.click('.tab[data-t="report"]'); await p.waitForSelector('text=بهتر شده'); await p.evaluate(() => { document.querySelector('.top').style.position = 'static'; }); await p.locator('.panel:has-text("پایش تصمیم")').first().screenshot({ path: path.join(OUT, '07b-decision-monitor.png') }); step('follow-up data updates the decision monitor');
   await p.click('.tab[data-t="brief"]'); await p.fill('#bf-audience', 'مادران جوان ۲۵ تا ۳۵ ساله'); await p.fill('#bf-reason', 'نتیجه جلسه فروش'); await p.click('#briefform button[type=submit]');
   await p.waitForTimeout(300); await p.click('.tab[data-t="report"]'); await p.waitForSelector('text=نیازمند بازبینی است'); await shot('08-needs-review'); step('audience change flags outputs');
   await p.click('.tab[data-t="history"]'); await shot('09-history');
