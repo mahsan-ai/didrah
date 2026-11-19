@@ -91,14 +91,15 @@ function viewProjects() {
   ].filter(([o]) => byOrg(o));
   const intro = TOURS.length ? `<div class="panel stack" style="background:var(--sunk)"><div><h1 style="margin-bottom:6px">دیدراه چیست؟</h1><p style="max-width:70ch">میز تصمیم راهبردی برای برندها: فایل‌های خود شرکت را می‌گیرد (سند، جدول فروش، فاکتور، خروجی شبکه‌های اجتماعی و تبلیغات)، هر عدد را با کد حساب می‌کند، هر ادعا را به سند وصل می‌کند، و تصمیم را با نام یک انسان ثبت می‌کند. اگر داده کافی نباشد، حدس نمی‌زند.</p></div>
     <h3>از کجا شروع کنم؟</h3><div class="grid g3">${TOURS.map(([o, tab, t, d, hint], i) => `<button class="panel pcard" data-a="tour" data-p="${byOrg(o).id}" data-t="${tab}"><span class="small muted">مسیر ${fa(i + 1)} · ${esc(o)}</span><h3>${esc(t)}</h3><p class="small">${esc(d)}</p><span class="small" style="color:var(--accent)">${esc(hint)}</span></button>`).join('')}</div>
-    <p class="small muted">همه داده‌ها ساختگی‌اند. متن تحلیل از خروجی ضبط‌شده مدل خوانده می‌شود تا هر بار یکسان باشد؛ همه محاسبه‌ها و بررسی‌ها واقعی اجرا می‌شوند.</p></div>` : '';
+    <div class="note"><b>داده خودتان را بیاورید.</b> پایین همین صفحه «پروژه جدید» بسازید، بعد در برگه «شواهد» فایل‌ها را بارگذاری کنید. ${SYS.llm.mode === 'anthropic' ? 'مدل زنده وصل است: اسناد متنی خوانده می‌شوند و تحلیل و گزینه‌ها برای داده شما ساخته می‌شود.' : 'در این نسخه نمایشی مدل زنده وصل نیست. جدول فروش، فاکتور، خروجی اینستاگرام و تلگرام، هزینه تبلیغات، پاسخ نظرسنجی، آزمون‌ها و همه بررسی‌ها برای داده شما کامل کار می‌کنند؛ خواندن متن اسناد و ساختن یافته و گزینه به کلید ANTHROPIC_API_KEY در فایل .env نیاز دارد.'} <button class="btn sm" data-a="gonew">رفتن به پروژه جدید</button></div>
+    <p class="small muted">همه داده‌های نمونه ساختگی‌اند. ${SYS.llm.mode === 'anthropic' ? '' : 'متن تحلیل پرونده‌های نمونه از خروجی ضبط‌شده مدل خوانده می‌شود تا هر بار یکسان باشد؛ همه محاسبه‌ها و بررسی‌ها واقعی اجرا می‌شوند.'}</p></div>` : '';
   const official = PROJECTS.filter((p) => /رسمی/.test(p.kind || ''));
   const group = (title, note, list) => list.length ? `<div class="stack"><div><h2>${title}</h2><p class="small muted">${note}</p></div><div class="grid g3">${list.map((p) => cards[PROJECTS.indexOf(p)]).join('')}</div></div>` : '';
   return `${intro}
   ${group('پرونده‌های رسمی دوره', 'داده آموزشی رسمی بوت‌کمپ، بدون تغییر', official)}
   ${group('پرونده‌های نمونه', 'ساخته‌شده برای این نمونه اولیه، برای چیزهایی که پرونده رسمی ندارد: فاکتور، نظرسنجی، آزمون، محتوا و تبلیغات', PROJECTS.filter((p) => !official.includes(p)))}
   ${PROJECTS.length ? '' : '<div class="empty">هنوز پروژه‌ای نیست. با فرم زیر بسازید یا <span class="mono">npm run seed</span> را اجرا کنید.</div>'}
-  <div class="panel"><div class="panel-h"><h2>پروژه جدید</h2></div>
+  <div class="panel" id="newproject"><div class="panel-h"><div><h2>پروژه جدید</h2><p class="small muted">نام شرکت، مسئله و مسیر را بنویسید. بعد از ساخت، به برگه «شواهد» بروید و فایل‌ها را بارگذاری کنید؛ منبع و تاریخ هر فایل لازم است، مگر خود سند جدول سرآیند داشته باشد.</p></div></div>
   <form id="newp" class="grid g4"><label class="f">سازمان<input id="np-org" required placeholder="مثلاً نان‌آوران"></label><label class="f">مسئله<input id="np-prob" required placeholder="مسئله راهبردی در یک جمله"></label>
   <label class="f">مسیر<select id="np-track">${SYS.tracks.map((t) => `<option value="${t.id}">${t.name}${t.partial ? ' (تحلیل محتوا)' : t.live ? '' : ' (نمایشی)'}</option>`).join('')}</select></label>
   <div class="row" style="align-self:end"><button class="btn primary" type="submit">ساخت پروژه</button></div></form></div>`;
@@ -165,6 +166,8 @@ const runBtn = (task, label, primary) => `<button class="btn ${primary ? 'primar
 function tOverview(b) {
   const suf = b.sufficiency, d = b.decision, o = d && b.options.find((x) => x.id === d.option);
   const nr = b.outputs.filter((x) => x.status === 'needs_review').length;
+  const ruleOnly = b.evidence.filter((e) => e.data && e.data.ruleOnly);
+  const modelNote = ruleOnly.length && b.llm.mode !== 'anthropic' ? `<div class="note">${fa(ruleOnly.length)} سند متنی بدون مدل زنده فقط از روی نام و عنوانش طبقه‌بندی شد و متنش خوانده نشد. جدول‌ها و بررسی‌ها کامل کار می‌کنند؛ برای خواندن اسناد و ساختن یافته و گزینه، کلید ANTHROPIC_API_KEY را در فایل .env بگذارید.</div>` : '';
   let next;
   if (!b.evidence.length) next = `<div class="note">گام بعد: اسناد را با منبع و تاریخ بارگذاری کنید. <button class="btn sm primary" data-a="tab" data-t="evidence">کتابخانه شواهد</button></div>`;
   else if (!suf.canAnalyze) next = `<div class="note bad"><b>تحلیل متوقف است.</b> داده الزامی کم است. به جای حدس زدن، این پرسش‌ها باید پاسخ داده شوند:<ol style="margin:6px 0 0">${suf.questions.map((q) => `<li>${esc(q)}</li>`).join('')}</ol></div>`;
@@ -176,7 +179,7 @@ function tOverview(b) {
   const runs = b.runs.slice().reverse().slice(0, 14).map((r) => `<li><span class="who ${r.mode === 'rule' ? 'ag-rule' : 'ag-model'}">${esc(r.agent)}</span> <span class="small muted">(${r.mode === 'rule' ? 'قاعده قطعی' : MODE[r.mode] || r.mode} · ${faTime(r.t)})</span> ${r.status === 'error' || r.status === 'blocked' || r.status === 'failed' ? `<span class="pill s-bad">${r.status === 'blocked' ? 'متوقف' : 'خطا'}</span>` : ''}<br>${esc(r.summary)}${(r.data.rejected || []).length ? `<details style="margin-top:4px"><summary class="small">رد شده در راستی‌آزمایی (${fa(r.data.rejected.length)})</summary><div class="d-body rej">${r.data.rejected.map(esc).join('<br>')}</div></details>` : ''}</li>`).join('');
   const focus = (b.namedRuns || []).find((r) => r.family === 'focus' && r.status === 'published');
   const focusCard = focus ? `<div class="panel stack"><div class="panel-h"><div><span class="small muted">از داده فاکتور و کمپین · ${faTime(focus.t)}</span><h2>${esc(focus.data.title)}</h2></div><button class="btn sm" data-a="tab" data-t="ask">همه پاسخ‌ها</button></div>${answerBody(focus, true)}</div>` : '';
-  return `${next}${b.decision ? monitorPanel(b) + changeRequestsPanel(b) : ''}${focusCard}<div class="grid g4">
+  return `${modelNote}${next}${b.decision ? monitorPanel(b) + changeRequestsPanel(b) : ''}${focusCard}<div class="grid g4">
    <div class="panel stat"><span class="small muted">کفایت شواهد</span><span class="v">${SUFF[suf.overall][0]}</span><span class="small muted">${fa(suf.items.filter((i) => i.st === 'ok').length)} از ${fa(suf.items.length)} معیار کامل</span></div>
    <div class="panel stat"><span class="small muted">اسناد</span><span class="v">${fa(b.evidence.length)}</span><span class="small muted">${fa(b.evidence.filter((e) => e.status === 'flagged').length)} پرچم‌خورده</span></div>
    <div class="panel stat"><span class="small muted">تعارض باز</span><span class="v">${fa(suf.openConflicts)}</span><span class="small muted">بی‌صدا انتخاب نمی‌شود</span></div>
@@ -573,6 +576,7 @@ document.addEventListener('click', async (ev) => {
   try {
     if (a === 'present') { ui.present = !ui.present; render(); return; }
     if (a === 'nav') { ui.view = t.dataset.v; if (ui.view === 'tests') EVAL = await api('GET', '/api/system/evaluation').catch(() => null); render(); scrollTo(0, 0); }
+    else if (a === 'gonew') { const el = document.getElementById('newproject'); if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); const f = document.getElementById('np-org'); if (f) setTimeout(() => f.focus(), 400); } }
     else if (a === 'tour') { ui.view = 'project'; ui.pid = t.dataset.p; ui.tab = t.dataset.t; B = await api('GET', `/api/projects/${ui.pid}`); render(); scrollTo(0, 0); }
     else if (a === 'open') { ui.view = 'project'; ui.pid = t.dataset.p; ui.tab = 'overview'; /* viewProject moves a comms project to its first tab */ B = await api('GET', `/api/projects/${ui.pid}`); render(); scrollTo(0, 0); }
     else if (a === 'tab') { ui.tab = t.dataset.t; render(); }

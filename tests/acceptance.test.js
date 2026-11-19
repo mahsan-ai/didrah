@@ -682,6 +682,23 @@ at('X-26', 'آزمون نگه‌داشتن تبلیغات', 'توقف یک کا�
   obs(`توقف Meta: ${(ro.primary.lift * 100).toFixed(1)}٪ (بازه ${(ro.primary.low * 100).toFixed(1)} تا ${(ro.primary.high * 100).toFixed(1)}٪)؛ Meta پیش از آزمون ${(share * 100).toFixed(0)}٪ سفارش‌های همین مناطق را به خودش نسبت می‌داد. در داده مصنوعی، اثر واقعی کاشته‌شده حدود ۹٪ بود`);
 });
 
+at('X-27', 'کاربر تازه با داده خودش، بدون مدل زنده', 'سند متنی از روی نام و عنوانش طبقه‌بندی شود و متنش تفسیرشده جا زده نشود؛ جدول‌ها کامل کار کنند؛ تحلیل راهبردی پیام روشن بدهد که به مدل زنده نیاز دارد', async () => {
+  const app = await fresh(); const { ok, call } = app;
+  const p = await ok('POST', '/api/projects', { org: 'چای برگ', problem: 'جذاب‌تر شدن برای جوانان', brief: { audience: 'جوانان شهری ۲۰ تا ۳۰ سال', market: 'چای سیاه بسته‌بندی' } }); const P = p.project.id;
+  const up = (name, text, source, date) => ok('POST', `/api/projects/${P}/evidence`, { name, source, date, content_base64: Buffer.from(text).toString('base64') });
+  let r = await up('brief.md', '# بریف شرکت\n\nما چای سیاه می‌فروشیم.', 'مدیرعامل', '1405/08/01');
+  assert.equal(r.evidence.kind, 'brief'); assert.ok(r.evidence.data.ruleOnly); assert.ok(r.bundle.runs.some((x) => x.mode === 'rule' && x.summary.includes('متن سند تفسیر نشد')));
+  r = await up('feedback.csv', 'id,text\n' + Array.from({ length: 12 }, (_, i) => `${i + 1},نظر شماره ${i + 1} درباره طعم و قیمت چای`).join('\n') + '\n', 'پشتیبانی', '1405/08/01');
+  assert.equal(r.evidence.kind, 'feedback'); assert.equal(r.evidence.data.items.length, 12);
+  r = await up('competitors.md', '# رقبا\n\nچای الف و چای ب', 'بازاریابی', '1405/08/01');
+  assert.equal(r.bundle.sufficiency.items.find((i) => i.id === 'competitors').st, 'part');
+  r = await up('sales.csv', 'month,channel,units,net_sales_million_toman\n1404-01,online,100,50\n1404-02,online,120,60\n1404-03,online,90,45\n', 'واحد مالی', '1405/08/01');
+  assert.equal(r.evidence.kind, 'panel'); assert.ok(r.bundle.metrics.some((m) => m.id === 'E-04.periods'));
+  obs('بریف از نام و عنوانش «بریف» شناخته شد و برچسب «متن تفسیر نشد» گرفت؛ ۱۲ بازخورد از ستون متن خوانده شد؛ سند رقبا «ناقص: بدون مدل خوانده نشده» شد، نه «ناموجود»؛ جدول فروش کامل پردازش شد');
+  const a = await call('POST', `/api/projects/${P}/run/analyze`, {}); assert.equal(a.body.result.ok, false);
+  obs(`اجرای تحلیل: ${a.body.result.reason.slice(0, 90)}…`);
+});
+
 test.after(() => {
   const llm = process.env.DIDRAH_LLM;
   const SUFF = { sufficient: 'کافی', partial: 'ناقص', insufficient: 'ناکافی', conflicting: 'کافی با تعارض باز' };

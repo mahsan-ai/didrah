@@ -64,7 +64,7 @@ On «آوای دشت» → «بودجه و تبلیغات»: «پیشنهاد آ
 
 ### Proof (1 min)
 
-«آزمون‌های پذیرش»: 44 tests. Mention X-23: «یک پرونده سوم ناآشنا با سرستون انگلیسی، یورو و ماه میلادی؛ بدون تغییر کد خوانده شد، ماه خالی و ردیف ناسازگارش پیدا شد.»
+«آزمون‌های پذیرش»: 45 tests. Mention X-23: «یک پرونده سوم ناآشنا با سرستون انگلیسی، یورو و ماه میلادی؛ بدون تغییر کد خوانده شد، ماه خالی و ردیف ناسازگارش پیدا شد.»
 
 ---
 
@@ -169,7 +169,9 @@ If you don't know the answer: «سؤال خوبی است؛ در این نسخه 
 
 ### The day before
 
-- [ ] `npm install`, `npm test` (44 pass), `npm run test:ui` on **the laptop you will present from**.
+- [ ] **If the final evaluation gives you an unseen case, you need a live model.** Put an `ANTHROPIC_API_KEY` in `.env` (copy `.env.example`), restart, and check the header says «مدل زنده (Claude)». Without it, the new case's tables and checks work but its documents are not read and no findings or options are built.
+
+- [ ] `npm install`, `npm test` (45 pass), `npm run test:ui` on **the laptop you will present from**.
 - [ ] Put `contributions/codex-2026-11-17/data/official/case_A_avaye_dasht/events/change_request_CR-A1.json` and `data/cases/sepideh/followup/11-invoices-2025-q1.csv` somewhere easy to pick in the file dialog (Desktop).
 - [ ] Do a full rehearsal with a timer, twice.
 - [ ] Copy `docs/screenshots/` to the desktop as a backup.

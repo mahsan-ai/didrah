@@ -65,10 +65,12 @@ async function run({ task, schema, userText, scripted }) {
   if (MODE === 'scripted') {
     const s = scripted && loadScripted(scripted.case);
     const out = s && s[scripted.task] && (scripted.item ? s[scripted.task][scripted.item] : s[scripted.task]);
-    if (!out) throw new Error(`خروجی از پیش‌نوشته برای این مورد وجود ندارد (${scripted ? scripted.case + '/' + scripted.task + (scripted.item ? '/' + scripted.item : '') : 'بدون مورد'}). برای اجرای واقعی، کلید API تنظیم کنید.`);
+    if (!out) { const e = new Error(NEEDS_MODEL); e.code = 'NO_MODEL'; e.detail = scripted ? `${scripted.case}/${scripted.task}${scripted.item ? '/' + scripted.item : ''}` : ''; throw e; }
     return { mode: 'scripted', output: JSON.parse(JSON.stringify(out)) };
   }
-  throw new Error('هیچ ارائه‌دهندهٔ مدلی فعال نیست (DIDRAH_LLM=none)');
+  const e = new Error(NEEDS_MODEL); e.code = 'NO_MODEL'; throw e;
 }
+// shown when a new project's prose needs a live model; the recorded outputs only cover the sample cases
+const NEEDS_MODEL = 'این بخش برای داده تازه به مدل زنده نیاز دارد: خواندن متن اسناد و ساختن یافته‌ها و گزینه‌ها. کلید ANTHROPIC_API_KEY را در فایل .env بگذارید و سرور را دوباره اجرا کنید. بقیه بخش‌ها (جدول فروش، فاکتور، محتوا، تبلیغات، نظرسنجی، آزمون، بررسی‌ها و تصمیم) بدون مدل کار می‌کنند.';
 
-module.exports = { run, MODE, MODEL, loadScripted };
+module.exports = { run, MODE, MODEL, loadScripted, NEEDS_MODEL };

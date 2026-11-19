@@ -60,6 +60,18 @@ npm run demo
 
 Open http://localhost:8787. `npm run demo` resets the database to the two sample cases and starts the server. To keep your data between runs, use `npm start` instead.
 
+### Bringing your own data
+
+Create a project on the first screen («پروژه جدید»), then upload files on its «شواهد» tab. What works depends on whether a live model is connected:
+
+| | Without a model key (default demo) | With `ANTHROPIC_API_KEY` in `.env` |
+| --- | --- | --- |
+| Sales tables, invoices, campaigns, Instagram and Telegram exports, ad spend and budget plans, survey answers, store and hold-back tests, numeric checks, conflicts, decisions, versions | Fully | Fully |
+| Text documents (brief, competitors, brand book) | Recognised by file name and title only, marked «متن تفسیر نشد»; feedback tables read from their text column | Read and classified; quotes and claims extracted and verified |
+| Findings, options, critique | Stops with a clear message that a live model is needed | Built and verified like the sample cases |
+
+The sample cases replay recorded model output so the demo is identical every time; a new company's documents have no recording, so the strategic text needs the live model. The final evaluation's unseen case is the same situation: run it with a key.
+
 ### Model modes
 
 | Mode | When | What runs |
@@ -76,11 +88,11 @@ Copy `.env.example` to `.env` to set a key. No secrets are committed.
 npm test
 ```
 
-This runs **44 tests**:
+This runs **45 tests**:
 
 - 10 rule unit tests.
 - The brief's 8 acceptance tests (AT-01 … AT-08).
-- 26 operational, import, pulse, experiment, official-case, content and marketing tests (X-01 … X-26). These cover the defined question set, independent recomputation of pull-forward and of the control-group adjustment from the raw CSV, currency units and scale, data gaps and confidence, governance rejection, the answer shape, project scope, strategy findings citing operational answers, decision monitoring with new data, superseded versions, file fingerprints with evidence types, imports from three formats, the pulse instrument and its analysis (recomputed independently from the answers file), experiment design determinism and the registration lock, the experiment read-out (recomputed independently from the raw invoices, plus a placebo test that must not find an effect), the official cases (sales check recomputed independently, CR-A1 after the decision, case B stopping, cross-case isolation), an unseen third case, content performance (two platforms, independent recomputation, an export with no views), and marketing (spend recomputed, plan lines without data, platform claims, the official budget check, a hold-back test).
+- 26 operational, import, pulse, experiment, official-case, content and marketing tests (X-01 … X-27). These cover the defined question set, independent recomputation of pull-forward and of the control-group adjustment from the raw CSV, currency units and scale, data gaps and confidence, governance rejection, the answer shape, project scope, strategy findings citing operational answers, decision monitoring with new data, superseded versions, file fingerprints with evidence types, imports from three formats, the pulse instrument and its analysis (recomputed independently from the answers file), experiment design determinism and the registration lock, the experiment read-out (recomputed independently from the raw invoices, plus a placebo test that must not find an effect), the official cases (sales check recomputed independently, CR-A1 after the decision, case B stopping, cross-case isolation), an unseen third case, content performance (two platforms, independent recomputation, an export with no views), and marketing (spend recomputed, plan lines without data, platform claims, the official budget check, a hold-back test).
 
 All tests drive the real server over HTTP on a fresh database. Results are written to `docs/evaluation/RESULTS-scripted.md` and shown on the «آزمون‌های پذیرش» screen.
 
