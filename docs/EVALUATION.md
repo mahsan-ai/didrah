@@ -86,6 +86,8 @@ Plus 10 rule unit tests (`tests/rules.test.js`) and a browser walk-through (`npm
 | X-22 | Case B | Insufficient, with questions on audience, the missing currency, the missing months and the two sales versions; B03 flagged; analysis refused; a case-A document uploaded into B is flagged by its case code and not read; neither case's codename appears in the other |
 | X-23 | Unseen case | A new project with English header tables, Gregorian months and `net_sales_thousand_eur`: provenance read from the header, unit «هزار یورو», one missing month and one ×1000 row found; no 12-month growth across the gap; no money metric before a decision |
 
+| X-24 | Content performance | Instagram CSV (Reach, Saves) and Telegram JSON (views, forwards) read without mapping; rates computed per platform on their own base; the carousel rate equals an independent recomputation; carousels and brewing guides higher, reels lower; the 72 % drop traced to posting less (median post not worse); an export with no views builds no rate |
+
 A bug found while adding the official cases: findings and options were keyed by ID alone, so analysing a second project in the same database failed on `f1`. They are now keyed by (project, ID), existing databases are migrated on open, and X-20 covers it.
 
 ### What these tests do and do not prove

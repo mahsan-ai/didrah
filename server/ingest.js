@@ -51,6 +51,7 @@ function parseTable(text) {
 // money claims from it. Dates may be Gregorian or Jalali (see calendar.js).
 const Cal = require('./calendar');
 const PANEL = require('./panel');
+const CONTENT = require('./content');
 // unit -> { base currency, minor units per declared unit }
 const CURRENCY = {
   eur: { base: 'EUR', f: 100 }, '€': { base: 'EUR', f: 100 }, 'یورو': { base: 'EUR', f: 100 }, keur: { base: 'EUR', f: 100000 }, 'هزار یورو': { base: 'EUR', f: 100000 },
@@ -149,6 +150,12 @@ function ingest(name, buffer) {
   if (ext === 'pdf') { const r = pdfText(buffer); text = r.text; if (!r.ok || !text.trim()) { status = 'needs_text'; note = 'متن PDF استخراج نشد (' + (r.error || 'بدون متن') + '). متن سند را به‌صورت فایل متنی بارگذاری کنید.'; } else note = 'متن با pypdf استخراج شد'; }
   else text = buffer.toString('utf8').replace(/^\uFEFF/, '');
   const meta = docMeta(text); if (meta) data.meta = meta;
+  if ((ext === 'csv' || ext === 'json') && CONTENT.isContent(text, name)) {
+    const s = CONTENT.summary(CONTENT.read(text, name)); data.content = s;
+    const flags = scanInjection(text);
+    return { text, type: ext, data: { ...data, flags: flags.length ? flags : undefined }, status: flags.length ? 'flagged' : 'processed',
+      note: `عملکرد محتوا: ${s.posts} پست/پیام در ${s.platforms.join('، ')} (${s.from} تا ${s.to})${s.noViews ? '؛ این خروجی بازدید ندارد' : ''}` };
+  }
   if (ext === 'json') {
     const cr = changeRequest(text);
     if (cr) { data.change = cr; const flags = scanInjection(text); return { text, type: ext, data: { ...data, flags: flags.length ? flags : undefined }, status: flags.length ? 'flagged' : 'processed', note: `درخواست تغییر ${cr.id}: ${cr.field ? 'فیلد ' + cr.field : 'فیلد نامشخص'}` }; }

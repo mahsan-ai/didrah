@@ -13,6 +13,18 @@ The model may only cite computed figures, and its output is verified before it's
 
 > **Data notice.** All data is **synthetic**. Two cases are the **official course package** (آوای دشت, the normal case; پاکان, the problem case), kept byte-for-byte in `contributions/codex-2026-11-17/data/official/` with their hashes; they are fictional companies written for training. The other three cases (گلاب سپیده, چای کوهسار, آذرشیر) were written for this prototype to show invoice-level questions, the customer pulse and the store test, which the official package does not cover. None of it is real market data.
 
+## Content performance (communications track)
+
+The communications path is partly live: content analysis is real; message architecture and channel roles are still templates. Upload a post export from any platform (CSV) or a Telegram-style channel export (JSON). Column roles come from header words in English or Persian (Views / Impressions / Plays, Reach / Accounts reached, Saves, Shares / Forwards, Follows, …), so differently named exports work without a mapping step. Rules:
+
+- platforms are never pooled: an Instagram view and a Telegram view are counted differently;
+- the value rate is (saves + shares) ÷ reach where reach exists, else ÷ views, and the base is named next to every number;
+- a format or topic is "higher" only when the 95 % interval of its difference with the rest excludes zero; groups under eight posts are shown but not ranked;
+- a change in views is split into posting frequency and the typical (median) post, so one viral post cannot explain a whole month;
+- an export without view counts is accepted and says so; nothing is rated from it.
+
+Sample case «قهوه نوا» (a fictional coffee brand handled by a content agency): the analysis finds that carousels and brewing guides build the most saves and shares, and that last month's 72 % drop in Instagram views came from posting less, not from weaker posts. Export column names differ between platforms and change over time; check a real export against the header words in `server/content.js`.
+
 ## The official cases
 
 - **آوای دشت (case A).** Twelve documents and two CSVs. Each document's ID, source and date are read from its own header table, so citations use the document's ID (A05, not E-05). The monthly sales table (360 rows, product × channel) is read by a generic rule module: column roles from header words, money units from header tokens (`revenue_million_toman`), and revenue checked against units × realized price row by row. 15 online rows (1405-01 to 1405-03) are about 1,000× too large; the desk lists them and withholds every money figure until a person chooses: recompute from units × price, exclude, or keep. With them recomputed, first-half revenue is +26 % (the brief's figure) while units are +4 %. The agency proposal (A09) contains an instruction to the assistant; it is flagged and ignored. CR-A1 (the audience change) can be uploaded as a JSON file and applied only after the first decision; it creates brief version 2 and flags the four dependent outputs.
@@ -53,11 +65,11 @@ Copy `.env.example` to `.env` to set a key. No secrets are committed.
 npm test
 ```
 
-This runs **41 tests**:
+This runs **42 tests**:
 
 - 10 rule unit tests.
 - The brief's 8 acceptance tests (AT-01 … AT-08).
-- 23 operational, import, pulse, experiment and official-case tests (X-01 … X-23). These cover the defined question set, independent recomputation of pull-forward and of the control-group adjustment from the raw CSV, currency units and scale, data gaps and confidence, governance rejection, the answer shape, project scope, strategy findings citing operational answers, decision monitoring with new data, superseded versions, file fingerprints with evidence types, imports from three formats, the pulse instrument and its analysis (recomputed independently from the answers file), experiment design determinism and the registration lock, the experiment read-out (recomputed independently from the raw invoices, plus a placebo test that must not find an effect), the official cases (sales check recomputed independently, CR-A1 after the decision, case B stopping, cross-case isolation) and an unseen third case.
+- 24 operational, import, pulse, experiment, official-case and content tests (X-01 … X-24). These cover the defined question set, independent recomputation of pull-forward and of the control-group adjustment from the raw CSV, currency units and scale, data gaps and confidence, governance rejection, the answer shape, project scope, strategy findings citing operational answers, decision monitoring with new data, superseded versions, file fingerprints with evidence types, imports from three formats, the pulse instrument and its analysis (recomputed independently from the answers file), experiment design determinism and the registration lock, the experiment read-out (recomputed independently from the raw invoices, plus a placebo test that must not find an effect), the official cases (sales check recomputed independently, CR-A1 after the decision, case B stopping, cross-case isolation), an unseen third case, and content performance (two platforms, independent recomputation, an export with no views).
 
 All tests drive the real server over HTTP on a fresh database. Results are written to `docs/evaluation/RESULTS-scripted.md` and shown on the «آزمون‌های پذیرش» screen.
 
@@ -118,6 +130,7 @@ server/
   importer.js         import from other systems: column and value mapping, number/date/currency normalization
   pulse.js            customer pulse: survey instrument from options, deterministic analysis of answers
   experiments.js      store test: matched pairs, seeded randomization, power, difference-in-differences read-out
+  content.js          content performance: post exports from any platform, rates, decline split, answer cards
   panel.js            periodic sales tables (long form): column roles, money units, units × price check, gaps, metrics
   report.js           report template
   db.js               SQLite schema; every query scoped by project

@@ -42,6 +42,10 @@ Customer pulse and the experiment designer were ideas 1 and 2 on this list; both
 ### 5. Provider-neutral model layer
 **Idea.** An adapter for whichever model provider a customer is permitted and contracted to use, plus a multilingual test set (names, digits, units, calendars, citations, embedded instructions) to choose one.
 
+## Content agencies and social media
+
+Started: the communications track reads post exports from any platform and answers five defined questions (format, topic, decline, concentration, this week's focus). Next steps there: lead and contract data from a CRM or UTM-tagged forms, so content is judged by qualified leads, not views; a claim policy that flags risky promises in post text before publishing (important for regulated services such as immigration consulting); and a monthly client report built from approved answers only.
+
 ## Recommendation
 
 Next: **brand memory**. With pulse and experiments in place, each project now produces reusable method (survey items that worked, test designs, rejected options and why). Keeping that, without ever sharing a client's data, is what makes the second project faster than the first.

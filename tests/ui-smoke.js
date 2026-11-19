@@ -80,6 +80,8 @@ const OUT = path.join(__dirname, '..', 'docs', 'screenshots');
   await p.click('.tab[data-t="report"]'); await p.waitForSelector('text=درخواست تغییر CR-A1'); await p.fill('input[id^="cr-who-"]', 'مدیرعامل'); await p.click('form[id^="cr-"] button[type=submit]'); await p.waitForSelector('text=نیازمند بازبینی است');
   await p.evaluate(() => { document.querySelector('#toast').hidden = true; }); await shot('25-official-a-cr-a1'); step('official A: CR-A1 applied after decision, dependent outputs need review');
   await p.click('.navbtn:has-text("پاکان")'); await p.waitForSelector('text=تحلیل متوقف است'); await shot('26-official-b'); step('official B: stops with questions');
+  await p.click('.navbtn:has-text("قهوه نوا")'); await p.waitForSelector('text=این هفته روی چه تمرکز کنیم؟'); await shot('30-content-overview');
+  await p.locator('.panel:has-text("Instagram: بازدید چرا افت کرده")').screenshot({ path: path.join(OUT, '31-content-decline.png') }); step('content: Instagram and Telegram, decline traced to fewer posts');
   await p.setViewportSize({ width: 390, height: 844 }); await p.click('.tab[data-t="evidence"]');
   const over = await p.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1); if (over) throw new Error('horizontal overflow on phone'); await shot('11-phone'); step('phone width');
   await b.close(); s.close(); s.db.close(); ['', '-wal', '-shm'].forEach((x) => { try { fs.unlinkSync(dbf + x); } catch (e) { /* none */ } });

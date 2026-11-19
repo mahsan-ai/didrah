@@ -36,11 +36,20 @@ function bundle(db, pid) {
     notes: { analysis: db.note(pid, 'analysis'), critique: db.note(pid, 'critique') },
     namedRuns: db.namedRuns(pid).slice(-40).reverse(), families: RUNS.FAMILIES,
     operational: (() => { const k = RUNS.known(db, pid); return { skus: k.skus, promos: k.promos }; })(),
-    pulse: pulseView(db, project), experiments: experimentsView(db, project),
+    pulse: pulseView(db, project), experiments: experimentsView(db, project), content: contentView(g.ev),
     dataIssues: (() => { const res = db.resolutions(pid); return g.ev.filter((e) => e.kind === 'panel' && e.data.panel.check && e.data.panel.check.bad).map((e) => ({ ev: e.id, label: e.label, name: e.name, check: e.data.panel.check, columns: e.data.panel.columns, revenueUnit: e.data.panel.revenueUnit, priceUnit: e.data.panel.priceUnit, resolution: res[`panel:${e.id}`] || null })); })(),
     changeRequests: g.ev.filter((e) => e.kind === 'change_request').map((e) => ({ ev: e.id, label: e.label, ...e.data.change, applied: (db.note(pid, 'cr_applied') || {})[e.data.change.id] || null })),
     llm: { mode: llm.MODE, model: llm.MODEL },
   };
+}
+
+// ---------- content performance ----------
+function contentView(ev) {
+  const CONTENT = require('./content');
+  const items = ev.filter((e) => e.kind === 'content' && !(e.data && e.data.otherCase)).map((e) => { const r = CONTENT.read(e.text, e.name); return r && { evidence: e.label, rows: r.rows, noViews: r.noViews }; }).filter(Boolean);
+  if (!items.length) return null;
+  const a = CONTENT.analyze(items);
+  return { sources: ev.filter((e) => e.kind === 'content').map((e) => ({ id: e.id, label: e.label, name: e.name, ...e.data.content })), analysis: a && { ...a, platforms: a.platforms }, answers: CONTENT.answers(a), minN: CONTENT.MIN_N };
 }
 
 // ---------- customer pulse ----------
@@ -127,7 +136,7 @@ function importPreview(db, pid, name, buf, body) {
   const ext = (name.split('.').pop() || '').toLowerCase();
   if (!['csv', 'tsv', 'txt', 'xlsx', 'xlsm'].includes(ext)) return { canonical: false, kind: null, message: 'فایل جدولی نیست' };
   let table; try { table = IMP.readTable(name, buf); } catch (e) { throw new HttpError(400, 'فایل خوانده نشد: ' + String(e.message).split('\n')[0]); }
-  if (ext !== 'xlsx' && ext !== 'xlsm') { const txt = buf.toString('utf8'); if (require('./panel').isPanel(txt) || PULSE.isResponses(txt)) return { canonical: true, kind: null, table: { format: 'csv', headers: table.headers, rows: table.rows.length } }; }
+  if (ext !== 'xlsx' && ext !== 'xlsm') { const txt = buf.toString('utf8'); if (require('./panel').isPanel(txt) || PULSE.isResponses(txt) || require('./content').isContent(txt, name)) return { canonical: true, kind: null, table: { format: 'csv', headers: table.headers, rows: table.rows.length } }; }
   const canon = ext !== 'xlsx' && ext !== 'xlsm' ? IMP.isCanonical(table.headers) : null;
   const kind = body.kind || canon || IMP.detectKind(table.headers);
   const base = { canonical: !!canon, kind, table: { format: table.format, delimiter: table.delimiter, sheet: table.sheet || null, headers: table.headers, rows: table.rows.length, sample: table.rows.slice(0, 5) } };
@@ -206,7 +215,7 @@ async function handle(db, method, url, body) {
       // isolation: a document stamped with another case's code is flagged, not silently mixed in
       const codes = [...new Set(prior.map((x) => x.data && x.data.meta && x.data.meta.caseCode).filter(Boolean))];
       if (meta.caseCode && codes.length && !codes.includes(meta.caseCode)) { ing.status = 'flagged'; ing.data.flags = [...(ing.data.flags || []), `کد پرونده این سند (${meta.caseCode}) با کد پرونده این پروژه (${codes.join('، ')}) فرق دارد`]; ing.data.otherCase = true; }
-      const kind = ing.op ? ing.op.kind : ing.data.panel ? 'panel' : ing.data.change ? 'change_request' : ing.data.table ? 'table' : ing.data.responses ? 'responses' : 'unclassified';
+      const kind = ing.op ? ing.op.kind : ing.data.content ? 'content' : ing.data.panel ? 'panel' : ing.data.change ? 'change_request' : ing.data.table ? 'table' : ing.data.responses ? 'responses' : 'unclassified';
       const e = { id: R.uid('e_'), project_id: pid, label, name, type: ing.type, kind, source: body.source, date: body.date, status: ing.status, synthetic: !!body.synthetic, text: ing.text, data: { ...ing.data, note: ing.note, sha256, bytes: original.length, version: sameName + 1 }, created: R.nowISO() };
       db.insertEvidence(e);
       if (ing.op) {

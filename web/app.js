@@ -11,7 +11,7 @@ const faTime = (iso) => { try { return new Date(iso).toLocaleString('fa-IR-u-ca-
 const APPROVAL = { draft: ['پیش‌نویس', 's-mute'], in_review: ['در بازبینی', 's-info'], approved: ['تأییدشده', 's-ok'], rejected: ['ردشده', 's-bad'], needs_review: ['نیازمند بازبینی', 's-warn'], superseded: ['جایگزین‌شده', 's-mute'] };
 const SUFF = { sufficient: ['کافی', 's-ok'], partial: ['ناقص', 's-warn'], insufficient: ['ناکافی؛ تحلیل متوقف', 's-bad'], conflicting: ['کافی با تعارض باز', 's-warn'] };
 const CAT = { fact: 'واقعیت', hypothesis: 'فرضیه', insight: 'بینش' };
-const KIND = { panel: 'جدول فروش دوره‌ای', change_request: 'درخواست تغییر', responses: 'پاسخ نظرسنجی', invoices: 'فاکتور فروش', campaigns: 'کمپین و پروموشن', brief: 'بریف', catalog: 'کاتالوگ', messaging: 'پیام برند', feedback: 'بازخورد مشتری', competitors: 'رقبا', plan: 'برنامه/گزارش', note: 'یادداشت', table: 'جدول عملکرد', other: 'سایر', unclassified: 'طبقه‌بندی‌نشده' };
+const KIND = { content: 'عملکرد محتوا', panel: 'جدول فروش دوره‌ای', change_request: 'درخواست تغییر', responses: 'پاسخ نظرسنجی', invoices: 'فاکتور فروش', campaigns: 'کمپین و پروموشن', brief: 'بریف', catalog: 'کاتالوگ', messaging: 'پیام برند', feedback: 'بازخورد مشتری', competitors: 'رقبا', plan: 'برنامه/گزارش', note: 'یادداشت', table: 'جدول عملکرد', other: 'سایر', unclassified: 'طبقه‌بندی‌نشده' };
 const MODE = { anthropic: 'مدل زنده (Claude)', scripted: 'خروجی ضبط‌شده مدل', none: 'بدون مدل' };
 const STAGES = ['تعریف مسئله', 'دریافت شواهد', 'بررسی کفایت', 'تحلیل وضعیت', 'ساخت گزینه‌ها', 'ارزیابی و تصمیم', 'خروجی راهبردی', 'بازبینی و اصلاح'];
 const STAGE_TAB = ['brief', 'evidence', 'evidence', 'analysis', 'options', 'options', 'report', 'history'];
@@ -86,12 +86,12 @@ function viewProjects() {
   <div class="grid g3">${cards || '<div class="empty">هنوز پروژه‌ای نیست. با فرم زیر بسازید یا <span class="mono">npm run seed</span> را اجرا کنید.</div>'}</div>
   <div class="panel"><div class="panel-h"><h2>پروژه جدید</h2></div>
   <form id="newp" class="grid g4"><label class="f">سازمان<input id="np-org" required placeholder="مثلاً نان‌آوران"></label><label class="f">مسئله<input id="np-prob" required placeholder="مسئله راهبردی در یک جمله"></label>
-  <label class="f">مسیر<select id="np-track">${SYS.tracks.map((t) => `<option value="${t.id}">${t.name}${t.live ? '' : ' (نمایشی)'}</option>`).join('')}</select></label>
+  <label class="f">مسیر<select id="np-track">${SYS.tracks.map((t) => `<option value="${t.id}">${t.name}${t.partial ? ' (تحلیل محتوا)' : t.live ? '' : ' (نمایشی)'}</option>`).join('')}</select></label>
   <div class="row" style="align-self:end"><button class="btn primary" type="submit">ساخت پروژه</button></div></form></div>`;
 }
 function viewTracks() {
   return `<div><h1>پنج مسیر راهبردی</h1><p class="muted">هر پنج مسیر در مدل داده و رابط وجود دارند. در نسخه ۱ فقط «راهبرد برند» سرتاسری کار می‌کند؛ بقیه قالب ورودی/خروجی و مثال مشخص دارند.</p></div>
-  <div class="grid g2">${SYS.tracks.map((t) => `<div class="panel stack"><div class="row" style="justify-content:space-between"><h2>${t.name}</h2>${t.live ? '<span class="pill s-ok">عملیاتی · سرتاسری</span>' : '<span class="pill s-mute">نمونه نمایشی</span>'}</div>
+  <div class="grid g2">${SYS.tracks.map((t) => `<div class="panel stack"><div class="row" style="justify-content:space-between"><h2>${t.name}</h2>${t.partial ? '<span class="pill s-info">بخشی عملیاتی</span>' : t.live ? '<span class="pill s-ok">عملیاتی · سرتاسری</span>' : '<span class="pill s-mute">نمونه نمایشی</span>'}</div>${t.partial ? `<p class="small muted">${esc(t.partial)}</p>` : ''}
    <div class="grid g2"><div><div class="small muted">ورودی‌های معمول</div><ul style="margin:4px 0;padding-inline-start:18px">${t.inputs.map((x) => `<li>${x}</li>`).join('')}</ul></div><div><div class="small muted">خروجی‌های راهبردی</div><ul style="margin:4px 0;padding-inline-start:18px">${t.outputs.map((x) => `<li>${x}</li>`).join('')}</ul></div></div>
    ${t.template ? `<details><summary>قالب ورودی با مثال پرشده</summary><div class="d-body"><dl class="kv">${t.template.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl></div></details>` : ''}
    <div class="note">${t.example}</div></div>`).join('')}</div>
@@ -137,10 +137,14 @@ function viewProject() {
   const st = stageOf(b);
   const steps = STAGES.map((s, i) => `<button class="step ${st.stop && i === 2 ? 'stop' : i < st.cur || (i === 7 && b.changes.length) ? 'done' : ''} ${i === st.cur && !st.stop ? 'cur' : ''}" data-a="tab" data-t="${STAGE_TAB[i]}"><b>${fa(i + 1)}</b><span>${s}</span></button>`).join('');
   const nr = b.outputs.filter((o) => o.status === 'needs_review').length;
-  const tabs = [['overview', 'نمای مدیر'], ['brief', 'بریف'], ['evidence', 'شواهد'], ['ask', 'پرسش از داده'], ['analysis', 'تحلیل'], ['options', 'گزینه‌ها'], ['pulse', 'نبض مشتری'], ['test', 'آزمون اقدام'], ['report', 'گزارش و تصمیم'], ['history', 'تاریخچه']];
-  const body = { overview: tOverview, brief: tBrief, evidence: tEvidence, ask: tAsk, analysis: tAnalysis, options: tOptions, pulse: tPulse, test: tTest, report: tReport, history: tHistory }[ui.tab] || tOverview;
-  return `<div class="phead"><div class="row" style="justify-content:space-between"><div><h1>${esc(p.org)}</h1><p class="muted">${esc(p.problem)}</p></div><div class="row"><span class="pill s-acc">${t.name}</span>${pill(SUFF, b.sufficiency.overall)}${b.evidence.some((e) => e.synthetic) ? '<span class="pill s-warn">داده مصنوعی</span>' : ''}</div></div>
-   <div class="steps">${steps}</div>
+  // the communications track: content analysis is live, the rest of its outputs are templates
+  const comms = t.id === 'comms';
+  const tabs = comms ? [['content', 'عملکرد محتوا'], ['brief', 'بریف'], ['evidence', 'شواهد'], ['history', 'تاریخچه']]
+    : [['overview', 'نمای مدیر'], ['brief', 'بریف'], ['evidence', 'شواهد'], ['ask', 'پرسش از داده'], ...(b.content ? [['content', 'عملکرد محتوا']] : []), ['analysis', 'تحلیل'], ['options', 'گزینه‌ها'], ['pulse', 'نبض مشتری'], ['test', 'آزمون اقدام'], ['report', 'گزارش و تصمیم'], ['history', 'تاریخچه']];
+  if (!tabs.some(([k]) => k === ui.tab)) ui.tab = tabs[0][0];
+  const body = { overview: tOverview, brief: tBrief, evidence: tEvidence, ask: tAsk, content: tContent, analysis: tAnalysis, options: tOptions, pulse: tPulse, test: tTest, report: tReport, history: tHistory }[ui.tab] || tOverview;
+  return `<div class="phead"><div class="row" style="justify-content:space-between"><div><h1>${esc(p.org)}</h1><p class="muted">${esc(p.problem)}</p></div><div class="row"><span class="pill s-acc">${t.name}</span>${comms ? '' : pill(SUFF, b.sufficiency.overall)}${b.evidence.some((e) => e.synthetic) ? '<span class="pill s-warn">داده مصنوعی</span>' : ''}</div></div>
+   ${comms ? `<div class="note small">${esc(t.partial || '')}</div>` : `<div class="steps">${steps}</div>`}
    <div class="tabs" role="tablist">${tabs.map(([k, l]) => `<button class="tab" role="tab" data-a="tab" data-t="${k}" aria-selected="${ui.tab === k}">${l}${k === 'report' && nr ? '<span class="dot"></span>' : ''}${k === 'evidence' && b.evidence.some((e) => e.status === 'flagged') ? '<span class="dot" style="background:var(--ochre)"></span>' : ''}</button>`).join('')}</div></div>${body(b)}`;
 }
 const runBtn = (task, label, primary) => `<button class="btn ${primary ? 'primary' : ''}" data-a="run" data-task="${task}">${label}</button>`;
@@ -426,6 +430,20 @@ async function showEvidence(eid, quote) {
 }
 
 
+
+/* ---------- content performance ---------- */
+const V = { higher: ['بیشتر از بقیه', 's-ok'], lower: ['کمتر از بقیه', 's-bad'], same: ['تفاوت روشن نیست', 's-mute'], small: ['نمونه کم', 's-warn'], none: ['—', 's-mute'] };
+function tContent(b) {
+  const C = b.content;
+  if (!C) return `<div class="empty">هنوز داده عملکرد محتوا ثبت نشده است. خروجی پست‌های اینستاگرام (CSV) یا خروجی کانال تلگرام (JSON یا CSV) را در برگه شواهد بارگذاری کنید. ستون‌ها از روی سرستون شناخته می‌شوند: تاریخ، بازدید یا دسترسی، و دست‌کم یکی از لایک، کامنت، ذخیره یا اشتراک.</div>`;
+  const A = C.analysis;
+  const src = `<div class="panel stack"><div class="panel-h"><h2>منابع</h2><span class="small muted">هر پلتفرم جدا سنجیده می‌شود؛ «بازدید» در دو پلتفرم یک معنا ندارد</span></div><ul class="log">${C.sources.map((x) => `<li><button class="chip" data-a="ev" data-e="${x.id}">${esc(x.label)}</button> <span dir="ltr" class="mono small">${esc(x.name)}</span> · ${fa(x.posts)} پست یا پیام · ${x.platforms.map(esc).join('، ')} · ${fa(x.from)} تا ${fa(x.to)}${x.noViews ? ' <span class="pill s-bad">بدون بازدید</span>' : ''}</li>`).join('')}</ul></div>`;
+  const cards = (C.answers || []).map((r, i) => `<div class="panel stack"><h3>${esc(r.title)}</h3>${answerBody({ data: r }, i === 0)}</div>`);
+  const table = (p, key, label) => p[key].length < 2 && p[key][0] && p[key][0].value === '—' ? '' : `<div class="tbl-wrap"><table class="small"><tr><th>${label}</th><th class="num">پست</th><th class="num">نرخ ${esc(p.valueFa)}</th><th class="num">میانه بازدید</th>${p.hasFollows ? `<th class="num">فالوور در هر هزار ${p.base === 'reach' ? 'دسترسی' : 'بازدید'}</th>` : ''}<th>در برابر بقیه</th></tr>${p[key].map((g) => `<tr><td>${esc(g.value)}</td><td class="num">${fa(g.n)}</td><td class="num">${fa((Math.round(g.rate * 10000) / 100).toFixed(2))}٪</td><td class="num">${num(g.medianViews)}</td>${p.hasFollows ? `<td class="num">${g.followsPer1k === null ? '—' : fa(g.followsPer1k.toFixed(1))}</td>` : ''}<td>${pill(V, g.verdict)}</td></tr>`).join('')}</table></div>`;
+  const plats = (A ? A.platforms : []).map((p) => `<div class="panel stack"><div class="panel-h"><div><h3>${esc(p.platform)}</h3><span class="small muted">${fa(p.posts)} پست · ${fa(p.from)} تا ${fa(p.to)} · نرخ = (${esc(p.valueFa)}) ÷ ${p.base === 'reach' ? 'دسترسی' : 'بازدید'}</span></div></div>${table(p, 'formats', 'قالب')}${table(p, 'topics', 'موضوع')}<p class="small muted">گروه‌های کمتر از ${fa(C.minN)} پست رتبه نمی‌گیرند. «بیشتر» یعنی بازه ۹۵٪ اختلاف با بقیه بالای صفر است.</p></div>`).join('');
+  return `<div class="stack">${cards[0] || ''}<div class="grid g2">${plats}</div>${cards.slice(1).join('')}${src}<div class="note small">این‌ها هم‌زمانی‌اند، نه علت. الگوریتم پلتفرم تعیین می‌کند چه کسی چه چیزی ببیند، پس با قرعه نمی‌شود مخاطب را بین دو گروه تقسیم کرد.</div></div>`;
+}
+
 /* ---------- customer pulse ---------- */
 const f2 = (x) => fa((Math.round(x * 100) / 100).toFixed(2));
 const pct = (x) => fa(Math.round(x * 100)) + '٪';
@@ -524,7 +542,7 @@ document.addEventListener('click', async (ev) => {
   try {
     if (a === 'present') { ui.present = !ui.present; render(); return; }
     if (a === 'nav') { ui.view = t.dataset.v; if (ui.view === 'tests') EVAL = await api('GET', '/api/system/evaluation').catch(() => null); render(); scrollTo(0, 0); }
-    else if (a === 'open') { ui.view = 'project'; ui.pid = t.dataset.p; ui.tab = 'overview'; B = await api('GET', `/api/projects/${ui.pid}`); render(); scrollTo(0, 0); }
+    else if (a === 'open') { ui.view = 'project'; ui.pid = t.dataset.p; ui.tab = 'overview'; /* viewProject moves a comms project to its first tab */ B = await api('GET', `/api/projects/${ui.pid}`); render(); scrollTo(0, 0); }
     else if (a === 'tab') { ui.tab = t.dataset.t; render(); }
     else if (a === 'ev') showEvidence(t.dataset.e, t.dataset.q);
     else if (a === 'run') {

@@ -618,6 +618,31 @@ at('X-23', 'پرونده سوم ناآشنا', 'فایل‌هایی با سرس�
   obs('رشد دوازده‌ماهه و نیمه‌اول ساخته نشد چون یک ماهش داده ندارد؛ مقایسه دسامبر با دسامبر ساخته شد؛ هیچ معیار پولی پیش از تصمیم درباره ردیف ناسازگار ساخته نشد');
 });
 
+at('X-24', 'عملکرد محتوا', 'خروجی اینستاگرام و تلگرام با سرستون‌های متفاوت خوانده شوند؛ پلتفرم‌ها با هم جمع نشوند؛ نرخ‌ها با محاسبه مستقل یکی باشند؛ افت بازدید به علت درستش نسبت داده شود؛ خروجی بدون بازدید عدد نسازد', async () => {
+  const app = await fresh(); const { ok } = app; const N = await pidOf(app, 'قهوه نوا');
+  const b = await ok('GET', `/api/projects/${N}`); const C = b.content;
+  assert.equal(b.track.id, 'comms'); assert.deepEqual(C.analysis.platforms.map((p) => p.platform).sort(), ['Instagram', 'Telegram']);
+  const ig = C.analysis.platforms.find((p) => p.platform === 'Instagram'), tg = C.analysis.platforms.find((p) => p.platform === 'Telegram');
+  assert.equal(ig.base, 'reach'); assert.equal(tg.base, 'views'); assert.deepEqual(tg.valueKeys, ['shares']);
+  obs(`دو منبع با دو ساختار (CSV با Reach و Saves؛ JSON تلگرام با views و forwards) خوانده شدند؛ نرخ اینستاگرام بر پایه دسترسی و نرخ تلگرام بر پایه بازدید، جدا از هم`);
+  // independent recomputation from the raw CSV
+  const L = fs.readFileSync(path.join(ROOT, 'data/cases/nova/02-instagram-posts.csv'), 'utf8').trim().split('\n').slice(1).map((l) => l.split(','));
+  const car = L.filter((r) => r[2] === 'IG carousel'); const indep = car.reduce((a, r) => a + (Number(r[9]) + Number(r[10])) / Number(r[6]), 0) / car.length;
+  const g = ig.formats.find((x) => x.value === 'IG carousel'); assert.ok(Math.abs(g.rate - indep) < 1e-12); assert.equal(g.verdict, 'higher');
+  assert.equal(ig.formats.find((x) => x.value === 'IG reel').verdict, 'lower'); assert.equal(ig.topics.find((x) => x.value === 'آموزش دم‌آوری').verdict, 'higher');
+  obs(`نرخ ذخیره و اشتراک‌گذاری کاروسل ${(g.rate * 100).toFixed(2)}٪ (محاسبه مستقل ${(indep * 100).toFixed(2)}٪)؛ کاروسل بیشتر و ریلز کمتر از بقیه؛ موضوع «آموزش دم‌آوری» بیشتر از بقیه`);
+  const t = ig.trend; assert.ok(t.total < -0.5 && t.count < -0.4 && t.perPostMedian > -0.15);
+  const why = C.answers.find((a) => a.title.startsWith('Instagram: بازدید چرا')); assert.ok(why.answer.claim.includes('از کمتر شدن تعداد انتشار'));
+  obs(`بازدید ۲۸ روز اخیر ${(t.total * 100).toFixed(1)}٪، تعداد پست ${(t.count * 100).toFixed(0)}٪، میانه بازدید هر پست ${(t.perPostMedian * 100).toFixed(1)}٪: افت به کم شدن انتشار نسبت داده شد، نه به ضعف محتوا؛ میانگین هر پست (${(t.perPost * 100).toFixed(1)}٪) به‌خاطر پست‌های پربازدید دوره قبل گمراه‌کننده خوانده شد`);
+  assert.ok(b.metrics.some((m) => m.id.includes('.content.Instagram.format.IG carousel.rate')));
+  // a channel export with no view counts: accepted, but builds nothing
+  const noViews = JSON.stringify({ name: 'x', messages: [{ id: 1, type: 'message', date: '2026-10-01T10:00:00', text: 'a' }, { id: 2, type: 'message', date: '2026-10-02T10:00:00', text: 'b' }] });
+  const p2 = await ok('POST', '/api/projects', { org: 'آزمون بدون بازدید', problem: 'x', track: 'comms' });
+  const up = await ok('POST', `/api/projects/${p2.project.id}/evidence`, { name: 'channel.json', source: 'تلگرام', date: '2026-10-03', content_base64: Buffer.from(noViews).toString('base64') });
+  assert.equal(up.evidence.kind, 'content'); assert.ok(up.evidence.data.content.noViews); assert.equal(up.bundle.content.analysis.platforms.length, 0);
+  obs('خروجی کانالی که تعداد بازدید ندارد پذیرفته شد و همین را اعلام کرد؛ هیچ نرخی از آن ساخته نشد');
+});
+
 test.after(() => {
   const llm = process.env.DIDRAH_LLM;
   const SUFF = { sufficient: 'کافی', partial: 'ناقص', insufficient: 'ناکافی', conflicting: 'کافی با تعارض باز' };

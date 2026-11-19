@@ -54,9 +54,13 @@ Click «پاکان».
 
 The official package has monthly totals, not invoices. Show what the desk does with invoice data, in this order and only as time allows: the P2 control-group answer (section B below), then «نبض مشتری», then «آزمون اقدام». The material below is unchanged from the earlier version.
 
+### If asked "does it work beyond brands?" (30 s)
+
+Click «قهوه نوا». «همین هسته، مسیر ارتباطات یکپارچه را هم پوشش می‌دهد: خروجی اینستاگرام و تلگرام. بازدید اینستاگرام ۷۲ درصد افت کرده؛ مشتری می‌خواهد قالب را عوض کند. ولی پست معمولی بدتر نشده؛ فقط تعداد انتشار نصف شده. و کاروسل‌های آموزش دم‌آوری بیشترین ذخیره را دارند. دو پلتفرم هیچ‌وقت با هم جمع نمی‌شوند، چون "بازدید" در هرکدام معنای دیگری دارد.»
+
 ### Proof (1 min)
 
-«آزمون‌های پذیرش»: 41 tests. Mention X-23: «یک پرونده سوم ناآشنا با سرستون انگلیسی، یورو و ماه میلادی؛ بدون تغییر کد خوانده شد، ماه خالی و ردیف ناسازگارش پیدا شد.»
+«آزمون‌های پذیرش»: 42 tests. Mention X-23: «یک پرونده سوم ناآشنا با سرستون انگلیسی، یورو و ماه میلادی؛ بدون تغییر کد خوانده شد، ماه خالی و ردیف ناسازگارش پیدا شد.»
 
 ---
 
@@ -161,7 +165,7 @@ If you don't know the answer: «سؤال خوبی است؛ در این نسخه 
 
 ### The day before
 
-- [ ] `npm install`, `npm test` (41 pass), `npm run test:ui` on **the laptop you will present from**.
+- [ ] `npm install`, `npm test` (42 pass), `npm run test:ui` on **the laptop you will present from**.
 - [ ] Put `contributions/codex-2026-11-17/data/official/case_A_avaye_dasht/events/change_request_CR-A1.json` and `data/cases/sepideh/followup/11-invoices-2025-q1.csv` somewhere easy to pick in the file dialog (Desktop).
 - [ ] Do a full rehearsal with a timer, twice.
 - [ ] Copy `docs/screenshots/` to the desktop as a backup.

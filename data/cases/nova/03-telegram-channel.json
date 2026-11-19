@@ -1,0 +1,1855 @@
+{
+ "name": "قهوه نوا",
+ "type": "public_channel",
+ "id": 1000000001,
+ "messages": [
+  {
+   "id": 100,
+   "type": "message",
+   "date": "2026-05-18T10:00:00",
+   "date_unixtime": "1779098400",
+   "from": "قهوه نوا",
+   "text": [
+    "یادداشت امروز ",
+    {
+     "type": "hashtag",
+     "text": "#آموزش_دم_آوری"
+    }
+   ],
+   "views": 1508,
+   "forwards": 73,
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 34,
+     "emoji": "👍"
+    }
+   ]
+  },
+  {
+   "id": 101,
+   "type": "message",
+   "date": "2026-05-20T10:00:00",
+   "date_unixtime": "1779271200",
+   "from": "قهوه نوا",
+   "text": [
+    "یادداشت امروز ",
+    {
+     "type": "hashtag",
+     "text": "#آموزش_دم_آوری"
+    }
+   ],
+   "views": 1282,
+   "forwards": 44,
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 25,
+     "emoji": "👍"
+    }
+   ]
+  },
+  {
+   "id": 102,
+   "type": "message",
+   "date": "2026-05-23T10:00:00",
+   "date_unixtime": "1779530400",
+   "from": "قهوه نوا",
+   "text": [
+    "یادداشت امروز ",
+    {
+     "type": "hashtag",
+     "text": "#آموزش_دم_آوری"
+    }
+   ],
+   "views": 1707,
+   "forwards": 62,
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 24,
+     "emoji": "👍"
+    }
+   ]
+  },
+  {
+   "id": 103,
+   "type": "message",
+   "date": "2026-05-25T10:00:00",
+   "date_unixtime": "1779703200",
+   "from": "قهوه نوا",
+   "text": [
+    "یادداشت امروز ",
+    {
+     "type": "hashtag",
+     "text": "#محصول_تازه"
+    }
+   ],
+   "views": 1405,
+   "forwards": 17,
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 26,
+     "emoji": "👍"
+    }
+   ],
+   "photo": "photos/photo_103.jpg"
+  },
+  {
+   "id": 104,
+   "type": "message",
+   "date": "2026-05-27T10:00:00",
+   "date_unixtime": "1779876000",
+   "from": "قهوه نوا",
+   "text": [
+    "یادداشت امروز ",
+    {
+     "type": "hashtag",
+     "text": "#محصول_تازه"
+    }
+   ],
+   "views": 1637,
+   "forwards": 15,
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 23,
+     "emoji": "👍"
+    }
+   ]
+  },
+  {
+   "id": 105,
+   "type": "message",
+   "date": "2026-05-30T10:00:00",
+   "date_unixtime": "1780135200",
+   "from": "قهوه نوا",
+   "text": [
+    "یادداشت امروز ",
+    {
+     "type": "hashtag",
+     "text": "#آموزش_دم_آوری"
+    }
+   ],
+   "views": 1683,
+   "forwards": 32,
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 38,
+     "emoji": "👍"
+    }
+   ],
+   "photo": "photos/photo_105.jpg"
+  },
+  {
+   "id": 106,
+   "type": "message",
+   "date": "2026-06-01T10:00:00",
+   "date_unixtime": "1780308000",
+   "from": "قهوه نوا",
+   "text": [
+    "یادداشت امروز ",
+    {
+     "type": "hashtag",
+     "text": "#آموزش_دم_آوری"
+    }
+   ],
+   "views": 1143,
+   "forwards": 38,
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 42,
+     "emoji": "👍"
+    }
+   ]
+  },
+  {
+   "id": 107,
+   "type": "message",
+   "date": "2026-06-03T10:00:00",
+   "date_unixtime": "1780480800",
+   "from": "قهوه نوا",
+   "text": [
+    "یادداشت امروز ",
+    {
+     "type": "hashtag",
+     "text": "#آموزش_دم_آوری"
+    }
+   ],
+   "views": 1388,
+   "forwards": 68,
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 34,
+     "emoji": "👍"
+    }
+   ],
+   "photo": "photos/photo_107.jpg"
+  },
+  {
+   "id": 108,
+   "type": "message",
+   "date": "2026-06-06T10:00:00",
+   "date_unixtime": "1780740000",
+   "from": "قهوه نوا",
+   "text": [
+    "یادداشت امروز ",
+    {
+     "type": "hashtag",
+     "text": "#پشت_صحنه"
+    }
+   ],
+   "views": 2277,
+   "forwards": 24,
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 46,
+     "emoji": "👍"
+    }
+   ]
+  },
+  {
+   "id": 109,
+   "type": "message",
+   "date": "2026-06-08T10:00:00",
+   "date_unixtime": "1780912800",
+   "from": "قهوه نوا",
+   "text": [
+    "یادداشت امروز ",
+    {
+     "type": "hashtag",
+     "text": "#پشت_صحنه"
+    }
+   ],
+   "views": 1550,
+   "forwards": 20,
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 37,
+     "emoji": "👍"
+    }
+   ],
+   "media_type": "video_file"
+  },
+  {
+   "id": 110,
+   "type": "message",
+   "date": "2026-06-10T10:00:00",
+   "date_unixtime": "1781085600",
+   "from": "قهوه نوا",
+   "text": [
+    "یادداشت امروز ",
+    {
+     "type": "hashtag",
+     "text": "#آموزش_دم_آوری"
+    }
+   ],
+   "views": 1358,
+   "forwards": 66,
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 35,
+     "emoji": "👍"
+    }
+   ],
+   "photo": "photos/photo_110.jpg"
+  },
+  {
+   "id": 111,
+   "type": "message",
+   "date": "2026-06-13T10:00:00",
+   "date_unixtime": "1781344800",
+   "from": "قهوه نوا",
+   "text": [
+    "یادداشت امروز ",
+    {
+     "type": "hashtag",
+     "text": "#پشت_صحنه"
+    }
+   ],
+   "views": 1611,
+   "forwards": 19,
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 39,
+     "emoji": "👍"
+    }
+   ],
+   "photo": "photos/photo_111.jpg"
+  },
+  {
+   "id": 112,
+   "type": "message",
+   "date": "2026-06-15T10:00:00",
+   "date_unixtime": "1781517600",
+   "from": "قهوه نوا",
+   "text": [
+    "یادداشت امروز ",
+    {
+     "type": "hashtag",
+     "text": "#آموزش_دم_آوری"
+    }
+   ],
+   "views": 1749,
+   "forwards": 62,
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 25,
+     "emoji": "👍"
+    }
+   ]
+  },
+  {
+   "id": 113,
+   "type": "message",
+   "date": "2026-06-17T10:00:00",
+   "date_unixtime": "1781690400",
+   "from": "قهوه نوا",
+   "text": [
+    "یادداشت امروز ",
+    {
+     "type": "hashtag",
+     "text": "#آموزش_دم_آوری"
+    }
+   ],
+   "views": 1847,
+   "forwards": 68,
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 42,
+     "emoji": "👍"
+    }
+   ]
+  },
+  {
+   "id": 114,
+   "type": "message",
+   "date": "2026-06-20T10:00:00",
+   "date_unixtime": "1781949600",
+   "from": "قهوه نوا",
+   "text": [
+    "یادداشت امروز ",
+    {
+     "type": "hashtag",
+     "text": "#پشت_صحنه"
+    }
+   ],
+   "views": 1826,
+   "forwards": 10,
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 24,
+     "emoji": "👍"
+    }
+   ],
+   "media_type": "video_file"
+  },
+  {
+   "id": 115,
+   "type": "message",
+   "date": "2026-06-22T10:00:00",
+   "date_unixtime": "1782122400",
+   "from": "قهوه نوا",
+   "text": [
+    "یادداشت امروز ",
+    {
+     "type": "hashtag",
+     "text": "#آموزش_دم_آوری"
+    }
+   ],
+   "views": 1595,
+   "forwards": 70,
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 25,
+     "emoji": "👍"
+    }
+   ]
+  },
+  {
+   "id": 116,
+   "type": "message",
+   "date": "2026-06-24T10:00:00",
+   "date_unixtime": "1782295200",
+   "from": "قهوه نوا",
+   "text": [
+    "یادداشت امروز ",
+    {
+     "type": "hashtag",
+     "text": "#آموزش_دم_آوری"
+    }
+   ],
+   "views": 1527,
+   "forwards": 30,
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 30,
+     "emoji": "👍"
+    }
+   ],
+   "photo": "photos/photo_116.jpg"
+  },
+  {
+   "id": 117,
+   "type": "message",
+   "date": "2026-06-27T10:00:00",
+   "date_unixtime": "1782554400",
+   "from": "قهوه نوا",
+   "text": [
+    "یادداشت امروز ",
+    {
+     "type": "hashtag",
+     "text": "#پشت_صحنه"
+    }
+   ],
+   "views": 1539,
+   "forwards": 17,
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 26,
+     "emoji": "👍"
+    }
+   ],
+   "photo": "photos/photo_117.jpg"
+  },
+  {
+   "id": 118,
+   "type": "message",
+   "date": "2026-06-29T10:00:00",
+   "date_unixtime": "1782727200",
+   "from": "قهوه نوا",
+   "text": [
+    "یادداشت امروز ",
+    {
+     "type": "hashtag",
+     "text": "#تخفیف"
+    }
+   ],
+   "views": 1523,
+   "forwards": 13,
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 25,
+     "emoji": "👍"
+    }
+   ],
+   "photo": "photos/photo_118.jpg"
+  },
+  {
+   "id": 119,
+   "type": "message",
+   "date": "2026-07-01T10:00:00",
+   "date_unixtime": "1782900000",
+   "from": "قهوه نوا",
+   "text": [
+    "یادداشت امروز ",
+    {
+     "type": "hashtag",
+     "text": "#آموزش_دم_آوری"
+    }
+   ],
+   "views": 1810,
+   "forwards": 66,
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 45,
+     "emoji": "👍"
+    }
+   ],
+   "media_type": "video_file"
+  },
+  {
+   "id": 120,
+   "type": "message",
+   "date": "2026-07-04T10:00:00",
+   "date_unixtime": "1783159200",
+   "from": "قهوه نوا",
+   "text": [
+    "یادداشت امروز ",
+    {
+     "type": "hashtag",
+     "text": "#آموزش_دم_آوری"
+    }
+   ],
+   "views": 1581,
+   "forwards": 41,
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 34,
+     "emoji": "👍"
+    }
+   ],
+   "media_type": "video_file"
+  },
+  {
+   "id": 121,
+   "type": "message",
+   "date": "2026-07-06T10:00:00",
+   "date_unixtime": "1783332000",
+   "from": "قهوه نوا",
+   "text": [
+    "یادداشت امروز ",
+    {
+     "type": "hashtag",
+     "text": "#آموزش_دم_آوری"
+    }
+   ],
+   "views": 1589,
+   "forwards": 42,
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 33,
+     "emoji": "👍"
+    }
+   ]
+  },
+  {
+   "id": 122,
+   "type": "message",
+   "date": "2026-07-08T10:00:00",
+   "date_unixtime": "1783504800",
+   "from": "قهوه نوا",
+   "text": [
+    "یادداشت امروز ",
+    {
+     "type": "hashtag",
+     "text": "#پشت_صحنه"
+    }
+   ],
+   "views": 1111,
+   "forwards": 12,
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 22,
+     "emoji": "👍"
+    }
+   ],
+   "photo": "photos/photo_122.jpg"
+  },
+  {
+   "id": 123,
+   "type": "message",
+   "date": "2026-07-11T10:00:00",
+   "date_unixtime": "1783764000",
+   "from": "قهوه نوا",
+   "text": [
+    "یادداشت امروز ",
+    {
+     "type": "hashtag",
+     "text": "#آموزش_دم_آوری"
+    }
+   ],
+   "views": 1755,
+   "forwards": 51,
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 48,
+     "emoji": "👍"
+    }
+   ],
+   "media_type": "video_file"
+  },
+  {
+   "id": 124,
+   "type": "message",
+   "date": "2026-07-13T10:00:00",
+   "date_unixtime": "1783936800",
+   "from": "قهوه نوا",
+   "text": [
+    "یادداشت امروز ",
+    {
+     "type": "hashtag",
+     "text": "#پشت_صحنه"
+    }
+   ],
+   "views": 1783,
+   "forwards": 20,
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 36,
+     "emoji": "👍"
+    }
+   ]
+  },
+  {
+   "id": 125,
+   "type": "message",
+   "date": "2026-07-15T10:00:00",
+   "date_unixtime": "1784109600",
+   "from": "قهوه نوا",
+   "text": [
+    "یادداشت امروز ",
+    {
+     "type": "hashtag",
+     "text": "#تخفیف"
+    }
+   ],
+   "views": 2094,
+   "forwards": 19,
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 43,
+     "emoji": "👍"
+    }
+   ],
+   "media_type": "video_file"
+  },
+  {
+   "id": 126,
+   "type": "message",
+   "date": "2026-07-18T10:00:00",
+   "date_unixtime": "1784368800",
+   "from": "قهوه نوا",
+   "text": [
+    "یادداشت امروز ",
+    {
+     "type": "hashtag",
+     "text": "#آموزش_دم_آوری"
+    }
+   ],
+   "views": 1858,
+   "forwards": 56,
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 51,
+     "emoji": "👍"
+    }
+   ],
+   "photo": "photos/photo_126.jpg"
+  },
+  {
+   "id": 127,
+   "type": "message",
+   "date": "2026-07-20T10:00:00",
+   "date_unixtime": "1784541600",
+   "from": "قهوه نوا",
+   "text": [
+    "یادداشت امروز ",
+    {
+     "type": "hashtag",
+     "text": "#پشت_صحنه"
+    }
+   ],
+   "views": 1152,
+   "forwards": 10,
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 37,
+     "emoji": "👍"
+    }
+   ],
+   "photo": "photos/photo_127.jpg"
+  },
+  {
+   "id": 128,
+   "type": "message",
+   "date": "2026-07-22T10:00:00",
+   "date_unixtime": "1784714400",
+   "from": "قهوه نوا",
+   "text": [
+    "یادداشت امروز ",
+    {
+     "type": "hashtag",
+     "text": "#تخفیف"
+    }
+   ],
+   "views": 1411,
+   "forwards": 7,
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 52,
+     "emoji": "👍"
+    }
+   ]
+  },
+  {
+   "id": 129,
+   "type": "message",
+   "date": "2026-07-25T10:00:00",
+   "date_unixtime": "1784973600",
+   "from": "قهوه نوا",
+   "text": [
+    "یادداشت امروز ",
+    {
+     "type": "hashtag",
+     "text": "#پشت_صحنه"
+    }
+   ],
+   "views": 1589,
+   "forwards": 29,
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 45,
+     "emoji": "👍"
+    }
+   ]
+  },
+  {
+   "id": 130,
+   "type": "message",
+   "date": "2026-07-27T10:00:00",
+   "date_unixtime": "1785146400",
+   "from": "قهوه نوا",
+   "text": [
+    "یادداشت امروز ",
+    {
+     "type": "hashtag",
+     "text": "#آموزش_دم_آوری"
+    }
+   ],
+   "views": 1218,
+   "forwards": 27,
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 32,
+     "emoji": "👍"
+    }
+   ],
+   "media_type": "video_file"
+  },
+  {
+   "id": 131,
+   "type": "message",
+   "date": "2026-07-29T10:00:00",
+   "date_unixtime": "1785319200",
+   "from": "قهوه نوا",
+   "text": [
+    "یادداشت امروز ",
+    {
+     "type": "hashtag",
+     "text": "#پشت_صحنه"
+    }
+   ],
+   "views": 1915,
+   "forwards": 45,
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 33,
+     "emoji": "👍"
+    }
+   ]
+  },
+  {
+   "id": 132,
+   "type": "message",
+   "date": "2026-08-01T10:00:00",
+   "date_unixtime": "1785578400",
+   "from": "قهوه نوا",
+   "text": [
+    "یادداشت امروز ",
+    {
+     "type": "hashtag",
+     "text": "#آموزش_دم_آوری"
+    }
+   ],
+   "views": 1818,
+   "forwards": 54,
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 30,
+     "emoji": "👍"
+    }
+   ],
+   "media_type": "video_file"
+  },
+  {
+   "id": 133,
+   "type": "message",
+   "date": "2026-08-03T10:00:00",
+   "date_unixtime": "1785751200",
+   "from": "قهوه نوا",
+   "text": [
+    "یادداشت امروز ",
+    {
+     "type": "hashtag",
+     "text": "#محصول_تازه"
+    }
+   ],
+   "views": 1519,
+   "forwards": 22,
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 36,
+     "emoji": "👍"
+    }
+   ]
+  },
+  {
+   "id": 134,
+   "type": "message",
+   "date": "2026-08-05T10:00:00",
+   "date_unixtime": "1785924000",
+   "from": "قهوه نوا",
+   "text": [
+    "یادداشت امروز ",
+    {
+     "type": "hashtag",
+     "text": "#آموزش_دم_آوری"
+    }
+   ],
+   "views": 1211,
+   "forwards": 79,
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 34,
+     "emoji": "👍"
+    }
+   ]
+  },
+  {
+   "id": 135,
+   "type": "message",
+   "date": "2026-08-08T10:00:00",
+   "date_unixtime": "1786183200",
+   "from": "قهوه نوا",
+   "text": [
+    "یادداشت امروز ",
+    {
+     "type": "hashtag",
+     "text": "#پشت_صحنه"
+    }
+   ],
+   "views": 1675,
+   "forwards": 19,
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 34,
+     "emoji": "👍"
+    }
+   ],
+   "photo": "photos/photo_135.jpg"
+  },
+  {
+   "id": 136,
+   "type": "message",
+   "date": "2026-08-10T10:00:00",
+   "date_unixtime": "1786356000",
+   "from": "قهوه نوا",
+   "text": [
+    "یادداشت امروز ",
+    {
+     "type": "hashtag",
+     "text": "#آموزش_دم_آوری"
+    }
+   ],
+   "views": 1590,
+   "forwards": 65,
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 34,
+     "emoji": "👍"
+    }
+   ],
+   "photo": "photos/photo_136.jpg"
+  },
+  {
+   "id": 137,
+   "type": "message",
+   "date": "2026-08-12T10:00:00",
+   "date_unixtime": "1786528800",
+   "from": "قهوه نوا",
+   "text": [
+    "یادداشت امروز ",
+    {
+     "type": "hashtag",
+     "text": "#پشت_صحنه"
+    }
+   ],
+   "views": 1618,
+   "forwards": 51,
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 34,
+     "emoji": "👍"
+    }
+   ],
+   "photo": "photos/photo_137.jpg"
+  },
+  {
+   "id": 138,
+   "type": "message",
+   "date": "2026-08-15T10:00:00",
+   "date_unixtime": "1786788000",
+   "from": "قهوه نوا",
+   "text": [
+    "یادداشت امروز ",
+    {
+     "type": "hashtag",
+     "text": "#پشت_صحنه"
+    }
+   ],
+   "views": 1487,
+   "forwards": 19,
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 23,
+     "emoji": "👍"
+    }
+   ]
+  },
+  {
+   "id": 139,
+   "type": "message",
+   "date": "2026-08-17T10:00:00",
+   "date_unixtime": "1786960800",
+   "from": "قهوه نوا",
+   "text": [
+    "یادداشت امروز ",
+    {
+     "type": "hashtag",
+     "text": "#پشت_صحنه"
+    }
+   ],
+   "views": 1419,
+   "forwards": 13,
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 33,
+     "emoji": "👍"
+    }
+   ],
+   "photo": "photos/photo_139.jpg"
+  },
+  {
+   "id": 140,
+   "type": "message",
+   "date": "2026-08-19T10:00:00",
+   "date_unixtime": "1787133600",
+   "from": "قهوه نوا",
+   "text": [
+    "یادداشت امروز ",
+    {
+     "type": "hashtag",
+     "text": "#پشت_صحنه"
+    }
+   ],
+   "views": 2097,
+   "forwards": 22,
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 41,
+     "emoji": "👍"
+    }
+   ],
+   "media_type": "video_file"
+  },
+  {
+   "id": 141,
+   "type": "message",
+   "date": "2026-08-22T10:00:00",
+   "date_unixtime": "1787392800",
+   "from": "قهوه نوا",
+   "text": [
+    "یادداشت امروز ",
+    {
+     "type": "hashtag",
+     "text": "#آموزش_دم_آوری"
+    }
+   ],
+   "views": 1856,
+   "forwards": 63,
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 46,
+     "emoji": "👍"
+    }
+   ],
+   "photo": "photos/photo_141.jpg"
+  },
+  {
+   "id": 142,
+   "type": "message",
+   "date": "2026-08-24T10:00:00",
+   "date_unixtime": "1787565600",
+   "from": "قهوه نوا",
+   "text": [
+    "یادداشت امروز ",
+    {
+     "type": "hashtag",
+     "text": "#آموزش_دم_آوری"
+    }
+   ],
+   "views": 2163,
+   "forwards": 106,
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 27,
+     "emoji": "👍"
+    }
+   ]
+  },
+  {
+   "id": 143,
+   "type": "message",
+   "date": "2026-08-26T10:00:00",
+   "date_unixtime": "1787738400",
+   "from": "قهوه نوا",
+   "text": [
+    "یادداشت امروز ",
+    {
+     "type": "hashtag",
+     "text": "#محصول_تازه"
+    }
+   ],
+   "views": 1135,
+   "forwards": 15,
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 27,
+     "emoji": "👍"
+    }
+   ],
+   "media_type": "video_file"
+  },
+  {
+   "id": 144,
+   "type": "message",
+   "date": "2026-08-29T10:00:00",
+   "date_unixtime": "1787997600",
+   "from": "قهوه نوا",
+   "text": [
+    "یادداشت امروز ",
+    {
+     "type": "hashtag",
+     "text": "#آموزش_دم_آوری"
+    }
+   ],
+   "views": 1862,
+   "forwards": 83,
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 20,
+     "emoji": "👍"
+    }
+   ],
+   "media_type": "video_file"
+  },
+  {
+   "id": 145,
+   "type": "message",
+   "date": "2026-08-31T10:00:00",
+   "date_unixtime": "1788170400",
+   "from": "قهوه نوا",
+   "text": [
+    "یادداشت امروز ",
+    {
+     "type": "hashtag",
+     "text": "#تخفیف"
+    }
+   ],
+   "views": 2373,
+   "forwards": 15,
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 46,
+     "emoji": "👍"
+    }
+   ],
+   "photo": "photos/photo_145.jpg"
+  },
+  {
+   "id": 146,
+   "type": "message",
+   "date": "2026-09-02T10:00:00",
+   "date_unixtime": "1788343200",
+   "from": "قهوه نوا",
+   "text": [
+    "یادداشت امروز ",
+    {
+     "type": "hashtag",
+     "text": "#پشت_صحنه"
+    }
+   ],
+   "views": 1585,
+   "forwards": 19,
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 27,
+     "emoji": "👍"
+    }
+   ],
+   "media_type": "video_file"
+  },
+  {
+   "id": 147,
+   "type": "message",
+   "date": "2026-09-05T10:00:00",
+   "date_unixtime": "1788602400",
+   "from": "قهوه نوا",
+   "text": [
+    "یادداشت امروز ",
+    {
+     "type": "hashtag",
+     "text": "#محصول_تازه"
+    }
+   ],
+   "views": 1416,
+   "forwards": 14,
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 35,
+     "emoji": "👍"
+    }
+   ],
+   "photo": "photos/photo_147.jpg"
+  },
+  {
+   "id": 148,
+   "type": "message",
+   "date": "2026-09-07T10:00:00",
+   "date_unixtime": "1788775200",
+   "from": "قهوه نوا",
+   "text": [
+    "یادداشت امروز ",
+    {
+     "type": "hashtag",
+     "text": "#محصول_تازه"
+    }
+   ],
+   "views": 1578,
+   "forwards": 11,
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 31,
+     "emoji": "👍"
+    }
+   ],
+   "photo": "photos/photo_148.jpg"
+  },
+  {
+   "id": 149,
+   "type": "message",
+   "date": "2026-09-09T10:00:00",
+   "date_unixtime": "1788948000",
+   "from": "قهوه نوا",
+   "text": [
+    "یادداشت امروز ",
+    {
+     "type": "hashtag",
+     "text": "#محصول_تازه"
+    }
+   ],
+   "views": 1365,
+   "forwards": 22,
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 20,
+     "emoji": "👍"
+    }
+   ],
+   "photo": "photos/photo_149.jpg"
+  },
+  {
+   "id": 150,
+   "type": "message",
+   "date": "2026-09-12T10:00:00",
+   "date_unixtime": "1789207200",
+   "from": "قهوه نوا",
+   "text": [
+    "یادداشت امروز ",
+    {
+     "type": "hashtag",
+     "text": "#آموزش_دم_آوری"
+    }
+   ],
+   "views": 1260,
+   "forwards": 103,
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 46,
+     "emoji": "👍"
+    }
+   ],
+   "media_type": "video_file"
+  },
+  {
+   "id": 151,
+   "type": "message",
+   "date": "2026-09-14T10:00:00",
+   "date_unixtime": "1789380000",
+   "from": "قهوه نوا",
+   "text": [
+    "یادداشت امروز ",
+    {
+     "type": "hashtag",
+     "text": "#پشت_صحنه"
+    }
+   ],
+   "views": 1335,
+   "forwards": 10,
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 24,
+     "emoji": "👍"
+    }
+   ],
+   "photo": "photos/photo_151.jpg"
+  },
+  {
+   "id": 152,
+   "type": "message",
+   "date": "2026-09-16T10:00:00",
+   "date_unixtime": "1789552800",
+   "from": "قهوه نوا",
+   "text": [
+    "یادداشت امروز ",
+    {
+     "type": "hashtag",
+     "text": "#محصول_تازه"
+    }
+   ],
+   "views": 1640,
+   "forwards": 16,
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 21,
+     "emoji": "👍"
+    }
+   ],
+   "photo": "photos/photo_152.jpg"
+  },
+  {
+   "id": 153,
+   "type": "message",
+   "date": "2026-09-19T10:00:00",
+   "date_unixtime": "1789812000",
+   "from": "قهوه نوا",
+   "text": [
+    "یادداشت امروز ",
+    {
+     "type": "hashtag",
+     "text": "#آموزش_دم_آوری"
+    }
+   ],
+   "views": 2352,
+   "forwards": 93,
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 36,
+     "emoji": "👍"
+    }
+   ],
+   "photo": "photos/photo_153.jpg"
+  },
+  {
+   "id": 154,
+   "type": "message",
+   "date": "2026-09-21T10:00:00",
+   "date_unixtime": "1789984800",
+   "from": "قهوه نوا",
+   "text": [
+    "یادداشت امروز ",
+    {
+     "type": "hashtag",
+     "text": "#محصول_تازه"
+    }
+   ],
+   "views": 1351,
+   "forwards": 13,
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 19,
+     "emoji": "👍"
+    }
+   ],
+   "media_type": "video_file"
+  },
+  {
+   "id": 155,
+   "type": "message",
+   "date": "2026-09-23T10:00:00",
+   "date_unixtime": "1790157600",
+   "from": "قهوه نوا",
+   "text": [
+    "یادداشت امروز ",
+    {
+     "type": "hashtag",
+     "text": "#آموزش_دم_آوری"
+    }
+   ],
+   "views": 1781,
+   "forwards": 82,
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 38,
+     "emoji": "👍"
+    }
+   ]
+  },
+  {
+   "id": 156,
+   "type": "message",
+   "date": "2026-09-26T10:00:00",
+   "date_unixtime": "1790416800",
+   "from": "قهوه نوا",
+   "text": [
+    "یادداشت امروز ",
+    {
+     "type": "hashtag",
+     "text": "#پشت_صحنه"
+    }
+   ],
+   "views": 1936,
+   "forwards": 18,
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 20,
+     "emoji": "👍"
+    }
+   ],
+   "media_type": "video_file"
+  },
+  {
+   "id": 157,
+   "type": "message",
+   "date": "2026-09-28T10:00:00",
+   "date_unixtime": "1790589600",
+   "from": "قهوه نوا",
+   "text": [
+    "یادداشت امروز ",
+    {
+     "type": "hashtag",
+     "text": "#پشت_صحنه"
+    }
+   ],
+   "views": 1721,
+   "forwards": 23,
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 45,
+     "emoji": "👍"
+    }
+   ],
+   "photo": "photos/photo_157.jpg"
+  },
+  {
+   "id": 158,
+   "type": "message",
+   "date": "2026-09-30T10:00:00",
+   "date_unixtime": "1790762400",
+   "from": "قهوه نوا",
+   "text": [
+    "یادداشت امروز ",
+    {
+     "type": "hashtag",
+     "text": "#پشت_صحنه"
+    }
+   ],
+   "views": 1462,
+   "forwards": 18,
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 36,
+     "emoji": "👍"
+    }
+   ]
+  },
+  {
+   "id": 159,
+   "type": "message",
+   "date": "2026-10-03T10:00:00",
+   "date_unixtime": "1791021600",
+   "from": "قهوه نوا",
+   "text": [
+    "یادداشت امروز ",
+    {
+     "type": "hashtag",
+     "text": "#تخفیف"
+    }
+   ],
+   "views": 1958,
+   "forwards": 19,
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 48,
+     "emoji": "👍"
+    }
+   ],
+   "photo": "photos/photo_159.jpg"
+  },
+  {
+   "id": 160,
+   "type": "message",
+   "date": "2026-10-05T10:00:00",
+   "date_unixtime": "1791194400",
+   "from": "قهوه نوا",
+   "text": [
+    "یادداشت امروز ",
+    {
+     "type": "hashtag",
+     "text": "#محصول_تازه"
+    }
+   ],
+   "views": 1505,
+   "forwards": 13,
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 20,
+     "emoji": "👍"
+    }
+   ]
+  },
+  {
+   "id": 161,
+   "type": "message",
+   "date": "2026-10-07T10:00:00",
+   "date_unixtime": "1791367200",
+   "from": "قهوه نوا",
+   "text": [
+    "یادداشت امروز ",
+    {
+     "type": "hashtag",
+     "text": "#پشت_صحنه"
+    }
+   ],
+   "views": 1275,
+   "forwards": 18,
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 25,
+     "emoji": "👍"
+    }
+   ],
+   "photo": "photos/photo_161.jpg"
+  },
+  {
+   "id": 162,
+   "type": "message",
+   "date": "2026-10-10T10:00:00",
+   "date_unixtime": "1791626400",
+   "from": "قهوه نوا",
+   "text": [
+    "یادداشت امروز ",
+    {
+     "type": "hashtag",
+     "text": "#محصول_تازه"
+    }
+   ],
+   "views": 1881,
+   "forwards": 16,
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 35,
+     "emoji": "👍"
+    }
+   ],
+   "photo": "photos/photo_162.jpg"
+  },
+  {
+   "id": 163,
+   "type": "message",
+   "date": "2026-10-12T10:00:00",
+   "date_unixtime": "1791799200",
+   "from": "قهوه نوا",
+   "text": [
+    "یادداشت امروز ",
+    {
+     "type": "hashtag",
+     "text": "#پشت_صحنه"
+    }
+   ],
+   "views": 1662,
+   "forwards": 17,
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 33,
+     "emoji": "👍"
+    }
+   ],
+   "media_type": "video_file"
+  },
+  {
+   "id": 164,
+   "type": "message",
+   "date": "2026-10-14T10:00:00",
+   "date_unixtime": "1791972000",
+   "from": "قهوه نوا",
+   "text": [
+    "یادداشت امروز ",
+    {
+     "type": "hashtag",
+     "text": "#تخفیف"
+    }
+   ],
+   "views": 1894,
+   "forwards": 13,
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 40,
+     "emoji": "👍"
+    }
+   ]
+  },
+  {
+   "id": 165,
+   "type": "message",
+   "date": "2026-10-17T10:00:00",
+   "date_unixtime": "1792231200",
+   "from": "قهوه نوا",
+   "text": [
+    "یادداشت امروز ",
+    {
+     "type": "hashtag",
+     "text": "#آموزش_دم_آوری"
+    }
+   ],
+   "views": 1993,
+   "forwards": 81,
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 25,
+     "emoji": "👍"
+    }
+   ],
+   "media_type": "video_file"
+  },
+  {
+   "id": 166,
+   "type": "message",
+   "date": "2026-10-19T10:00:00",
+   "date_unixtime": "1792404000",
+   "from": "قهوه نوا",
+   "text": [
+    "یادداشت امروز ",
+    {
+     "type": "hashtag",
+     "text": "#پشت_صحنه"
+    }
+   ],
+   "views": 2003,
+   "forwards": 37,
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 22,
+     "emoji": "👍"
+    }
+   ],
+   "media_type": "video_file"
+  },
+  {
+   "id": 167,
+   "type": "message",
+   "date": "2026-10-21T10:00:00",
+   "date_unixtime": "1792576800",
+   "from": "قهوه نوا",
+   "text": [
+    "یادداشت امروز ",
+    {
+     "type": "hashtag",
+     "text": "#آموزش_دم_آوری"
+    }
+   ],
+   "views": 1683,
+   "forwards": 47,
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 15,
+     "emoji": "👍"
+    }
+   ],
+   "media_type": "video_file"
+  },
+  {
+   "id": 168,
+   "type": "message",
+   "date": "2026-10-24T10:00:00",
+   "date_unixtime": "1792836000",
+   "from": "قهوه نوا",
+   "text": [
+    "یادداشت امروز ",
+    {
+     "type": "hashtag",
+     "text": "#تخفیف"
+    }
+   ],
+   "views": 1798,
+   "forwards": 12,
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 41,
+     "emoji": "👍"
+    }
+   ],
+   "photo": "photos/photo_168.jpg"
+  },
+  {
+   "id": 169,
+   "type": "message",
+   "date": "2026-10-26T10:00:00",
+   "date_unixtime": "1793008800",
+   "from": "قهوه نوا",
+   "text": [
+    "یادداشت امروز ",
+    {
+     "type": "hashtag",
+     "text": "#آموزش_دم_آوری"
+    }
+   ],
+   "views": 1243,
+   "forwards": 46,
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 42,
+     "emoji": "👍"
+    }
+   ],
+   "photo": "photos/photo_169.jpg"
+  },
+  {
+   "id": 170,
+   "type": "message",
+   "date": "2026-10-28T10:00:00",
+   "date_unixtime": "1793181600",
+   "from": "قهوه نوا",
+   "text": [
+    "یادداشت امروز ",
+    {
+     "type": "hashtag",
+     "text": "#آموزش_دم_آوری"
+    }
+   ],
+   "views": 1713,
+   "forwards": 41,
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 33,
+     "emoji": "👍"
+    }
+   ],
+   "photo": "photos/photo_170.jpg"
+  },
+  {
+   "id": 171,
+   "type": "message",
+   "date": "2026-10-31T10:00:00",
+   "date_unixtime": "1793440800",
+   "from": "قهوه نوا",
+   "text": [
+    "یادداشت امروز ",
+    {
+     "type": "hashtag",
+     "text": "#آموزش_دم_آوری"
+    }
+   ],
+   "views": 1459,
+   "forwards": 57,
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 34,
+     "emoji": "👍"
+    }
+   ]
+  },
+  {
+   "id": 172,
+   "type": "message",
+   "date": "2026-11-02T10:00:00",
+   "date_unixtime": "1793613600",
+   "from": "قهوه نوا",
+   "text": [
+    "یادداشت امروز ",
+    {
+     "type": "hashtag",
+     "text": "#آموزش_دم_آوری"
+    }
+   ],
+   "views": 2060,
+   "forwards": 39,
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 39,
+     "emoji": "👍"
+    }
+   ],
+   "photo": "photos/photo_172.jpg"
+  },
+  {
+   "id": 173,
+   "type": "message",
+   "date": "2026-11-04T10:00:00",
+   "date_unixtime": "1793786400",
+   "from": "قهوه نوا",
+   "text": [
+    "یادداشت امروز ",
+    {
+     "type": "hashtag",
+     "text": "#محصول_تازه"
+    }
+   ],
+   "views": 1274,
+   "forwards": 12,
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 32,
+     "emoji": "👍"
+    }
+   ],
+   "photo": "photos/photo_173.jpg"
+  },
+  {
+   "id": 174,
+   "type": "message",
+   "date": "2026-11-07T10:00:00",
+   "date_unixtime": "1794045600",
+   "from": "قهوه نوا",
+   "text": [
+    "یادداشت امروز ",
+    {
+     "type": "hashtag",
+     "text": "#آموزش_دم_آوری"
+    }
+   ],
+   "views": 2037,
+   "forwards": 50,
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 41,
+     "emoji": "👍"
+    }
+   ]
+  },
+  {
+   "id": 175,
+   "type": "message",
+   "date": "2026-11-09T10:00:00",
+   "date_unixtime": "1794218400",
+   "from": "قهوه نوا",
+   "text": [
+    "یادداشت امروز ",
+    {
+     "type": "hashtag",
+     "text": "#تخفیف"
+    }
+   ],
+   "views": 1845,
+   "forwards": 11,
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 62,
+     "emoji": "👍"
+    }
+   ],
+   "photo": "photos/photo_175.jpg"
+  },
+  {
+   "id": 176,
+   "type": "message",
+   "date": "2026-11-11T10:00:00",
+   "date_unixtime": "1794391200",
+   "from": "قهوه نوا",
+   "text": [
+    "یادداشت امروز ",
+    {
+     "type": "hashtag",
+     "text": "#پشت_صحنه"
+    }
+   ],
+   "views": 1474,
+   "forwards": 10,
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 26,
+     "emoji": "👍"
+    }
+   ],
+   "photo": "photos/photo_176.jpg"
+  },
+  {
+   "id": 177,
+   "type": "message",
+   "date": "2026-11-14T10:00:00",
+   "date_unixtime": "1794650400",
+   "from": "قهوه نوا",
+   "text": [
+    "یادداشت امروز ",
+    {
+     "type": "hashtag",
+     "text": "#محصول_تازه"
+    }
+   ],
+   "views": 1571,
+   "forwards": 17,
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 45,
+     "emoji": "👍"
+    }
+   ],
+   "media_type": "video_file"
+  }
+ ]
+}

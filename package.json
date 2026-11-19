@@ -15,7 +15,7 @@
     "test:live": "DIDRAH_LLM=anthropic node --no-warnings --env-file-if-exists=.env --test --test-concurrency=1 tests/acceptance.test.js",
     "test:ui": "node --no-warnings --env-file-if-exists=.env tests/ui-smoke.js",
     "demo": "node --no-warnings --env-file-if-exists=.env scripts/seed.js --reset && node --no-warnings --env-file-if-exists=.env server/index.js",
-    "data": "node --no-warnings scripts/generate-invoices.js && node --no-warnings scripts/generate-pulse.js && python3 scripts/make_sample_xlsx.py"
+    "data": "node --no-warnings scripts/generate-invoices.js && node --no-warnings scripts/generate-pulse.js && node --no-warnings scripts/generate-content.js && python3 scripts/make_sample_xlsx.py"
   },
   "license": "UNLICENSED",
   "dependencies": {
