@@ -81,9 +81,23 @@ function viewProjects() {
       <div class="bar"><i style="width:${((p.stage.cur + (p.stage.stop ? 0 : 1)) / 8 * 100).toFixed(0)}%"></i></div>`
       : `<div class="row"><span class="pill s-mute">نمونه نمایشی · قالب و مثال</span></div><div class="small muted">این مسیر در نسخه ۱ سرتاسری پیاده نشده است.</div>`;
     return `<button class="panel pcard" data-a="open" data-p="${p.id}"><div class="row" style="justify-content:space-between;width:100%"><h3>${esc(p.org)}</h3><span class="pill ${live ? 's-acc' : 's-mute'}">${esc(p.track ? p.track.name : '')}</span></div><p>${esc(p.problem)}</p>${body}<span class="small muted">${esc(p.kind)} · ${fa(p.evidence)} سند · بریف نسخه ${fa(p.briefVersion)}</span></button>`;
-  }).join('');
-  return `<div class="panel-h"><div><h1>پروژه‌ها</h1><p class="muted">هر پروژه شواهد، نسخه‌ها و تصمیم‌های جداگانه دارد. سرور هیچ داده‌ای را بین پروژه‌ها بازیابی نمی‌کند.</p></div></div>
-  <div class="grid g3">${cards || '<div class="empty">هنوز پروژه‌ای نیست. با فرم زیر بسازید یا <span class="mono">npm run seed</span> را اجرا کنید.</div>'}</div>
+  });
+  // first-time visitors: what this is, and three guided starting points
+  const byOrg = (o) => PROJECTS.find((p) => p.org === o);
+  const TOURS = [
+    ['آوای دشت', 'evidence', 'از فایل تا تصمیم', 'پرونده رسمی دوره. چهارده سند و یک جدول فروش که ۱۵ ردیفش هزار برابر اشتباه است. ببینید سیستم چطور آن را پیدا می‌کند، چه تحلیلی می‌سازد و تصمیم چطور ثبت می‌شود.', 'شروع: برگه شواهد ← «بررسی و تصمیم»'],
+    ['پاکان', 'overview', 'وقتی داده کافی نیست', 'پرونده رسمی مسئله‌دار. سیستم به‌جای حدس زدن، تحلیل را متوقف می‌کند و هشت پرسش مشخص می‌پرسد.', 'شروع: نمای مدیر'],
+    ['قهوه نوا', 'content', 'محتوا و بودجه تبلیغات', 'نمونه آژانس محتوا: اینستاگرام و تلگرام، هزینه تبلیغات در برابر برنامه، و آزمونی که نشان می‌دهد متا واقعاً چقدر فروش آورده.', 'شروع: عملکرد محتوا ← بودجه و تبلیغات'],
+  ].filter(([o]) => byOrg(o));
+  const intro = TOURS.length ? `<div class="panel stack" style="background:var(--sunk)"><div><h1 style="margin-bottom:6px">دیدراه چیست؟</h1><p style="max-width:70ch">میز تصمیم راهبردی برای برندها: فایل‌های خود شرکت را می‌گیرد (سند، جدول فروش، فاکتور، خروجی شبکه‌های اجتماعی و تبلیغات)، هر عدد را با کد حساب می‌کند، هر ادعا را به سند وصل می‌کند، و تصمیم را با نام یک انسان ثبت می‌کند. اگر داده کافی نباشد، حدس نمی‌زند.</p></div>
+    <h3>از کجا شروع کنم؟</h3><div class="grid g3">${TOURS.map(([o, tab, t, d, hint], i) => `<button class="panel pcard" data-a="tour" data-p="${byOrg(o).id}" data-t="${tab}"><span class="small muted">مسیر ${fa(i + 1)} · ${esc(o)}</span><h3>${esc(t)}</h3><p class="small">${esc(d)}</p><span class="small" style="color:var(--accent)">${esc(hint)}</span></button>`).join('')}</div>
+    <p class="small muted">همه داده‌ها ساختگی‌اند. متن تحلیل از خروجی ضبط‌شده مدل خوانده می‌شود تا هر بار یکسان باشد؛ همه محاسبه‌ها و بررسی‌ها واقعی اجرا می‌شوند.</p></div>` : '';
+  const official = PROJECTS.filter((p) => /رسمی/.test(p.kind || ''));
+  const group = (title, note, list) => list.length ? `<div class="stack"><div><h2>${title}</h2><p class="small muted">${note}</p></div><div class="grid g3">${list.map((p) => cards[PROJECTS.indexOf(p)]).join('')}</div></div>` : '';
+  return `${intro}
+  ${group('پرونده‌های رسمی دوره', 'داده آموزشی رسمی بوت‌کمپ، بدون تغییر', official)}
+  ${group('پرونده‌های نمونه', 'ساخته‌شده برای این نمونه اولیه، برای چیزهایی که پرونده رسمی ندارد: فاکتور، نظرسنجی، آزمون، محتوا و تبلیغات', PROJECTS.filter((p) => !official.includes(p)))}
+  ${PROJECTS.length ? '' : '<div class="empty">هنوز پروژه‌ای نیست. با فرم زیر بسازید یا <span class="mono">npm run seed</span> را اجرا کنید.</div>'}
   <div class="panel"><div class="panel-h"><h2>پروژه جدید</h2></div>
   <form id="newp" class="grid g4"><label class="f">سازمان<input id="np-org" required placeholder="مثلاً نان‌آوران"></label><label class="f">مسئله<input id="np-prob" required placeholder="مسئله راهبردی در یک جمله"></label>
   <label class="f">مسیر<select id="np-track">${SYS.tracks.map((t) => `<option value="${t.id}">${t.name}${t.partial ? ' (تحلیل محتوا)' : t.live ? '' : ' (نمایشی)'}</option>`).join('')}</select></label>
@@ -559,6 +573,7 @@ document.addEventListener('click', async (ev) => {
   try {
     if (a === 'present') { ui.present = !ui.present; render(); return; }
     if (a === 'nav') { ui.view = t.dataset.v; if (ui.view === 'tests') EVAL = await api('GET', '/api/system/evaluation').catch(() => null); render(); scrollTo(0, 0); }
+    else if (a === 'tour') { ui.view = 'project'; ui.pid = t.dataset.p; ui.tab = t.dataset.t; B = await api('GET', `/api/projects/${ui.pid}`); render(); scrollTo(0, 0); }
     else if (a === 'open') { ui.view = 'project'; ui.pid = t.dataset.p; ui.tab = 'overview'; /* viewProject moves a comms project to its first tab */ B = await api('GET', `/api/projects/${ui.pid}`); render(); scrollTo(0, 0); }
     else if (a === 'tab') { ui.tab = t.dataset.t; render(); }
     else if (a === 'ev') showEvidence(t.dataset.e, t.dataset.q);
