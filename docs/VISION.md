@@ -46,6 +46,10 @@ Customer pulse and the experiment designer were ideas 1 and 2 on this list; both
 
 Started: the communications track reads post exports from any platform and answers five defined questions (format, topic, decline, concentration, this week's focus). Next steps there: lead and contract data from a CRM or UTM-tagged forms, so content is judged by qualified leads, not views; a claim policy that flags risky promises in post text before publishing (important for regulated services such as immigration consulting); and a monthly client report built from approved answers only.
 
+## Marketing measurement
+
+Started: ad spend against plan, platform claims labelled, a budget check on document claims, and hold-back tests by region. Next: geo tests for channels that cannot be paused by region (television, out-of-home) using synthetic control, a cost column next to every lift (incremental margin per euro), and media-mix estimates only once a brand has two or more years of spend and sales history.
+
 ## Recommendation
 
 Next: **brand memory**. With pulse and experiments in place, each project now produces reusable method (survey items that worked, test designs, rejected options and why). Keeping that, without ever sharing a client's data, is what makes the second project faster than the first.

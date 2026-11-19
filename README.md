@@ -25,6 +25,17 @@ The communications path is partly live: content analysis is real; message archit
 
 Sample case «قهوه نوا» (a fictional coffee brand handled by a content agency): the analysis finds that carousels and brewing guides build the most saves and shares, and that last month's 72 % drop in Instagram views came from posting less, not from weaker posts. Export column names differ between platforms and change over time; check a real export against the header words in `server/content.js`.
 
+## Marketing spend, budget and hold-back tests
+
+Upload ad platform exports (Meta Ads Manager, Google Ads, or any CSV with a date, a spend column and impressions, clicks or results) and a budget plan (channel, month, planned amount). The currency comes from the header (`Amount spent (EUR)`) or a currency column (`Currency code`); spend in different currencies is never summed. Answers:
+
+- **Where did the money go?** Spend by channel and campaign, against the plan. A planned line with no spend data is reported, not counted as zero.
+- **What did each channel bring, by its own report?** Cost per click and per result, and return on spend, labelled as the platform's claim: a platform counts buyers who saw an ad whether or not the ad changed anything.
+- **What did spend really add?** Only from a hold-back test: pause one channel in half of matched regions (the experiment designer, unit «منطقه»), lock the design, read the result when orders arrive. The answer puts the measured effect next to the share of orders the channel claimed.
+- **Budget check:** money claims in documents (total budget, proposal costs, budget shares, forecasts) side by side; a proposal's share of the budget is computed only when both are in the same unit; a forecast without a calculation is labelled so. In the official case A: the agency's 12 billion toman proposal is 67 % of the 18 billion half-year budget, and its "+40 %" has no basis.
+
+Sample: «قهوه نوا» has eight months of Meta and Google exports, a budget plan and orders by region. Planted: Meta adds about 9 % of orders where it runs, while it reports about 30 % as its own. The hold-back test reads −4.9 % (95 %: −9.4 % to −0.2 %) after pausing Meta in eight of sixteen regions; Meta had claimed 31 % of those regions' orders.
+
 ## The official cases
 
 - **آوای دشت (case A).** Twelve documents and two CSVs. Each document's ID, source and date are read from its own header table, so citations use the document's ID (A05, not E-05). The monthly sales table (360 rows, product × channel) is read by a generic rule module: column roles from header words, money units from header tokens (`revenue_million_toman`), and revenue checked against units × realized price row by row. 15 online rows (1405-01 to 1405-03) are about 1,000× too large; the desk lists them and withholds every money figure until a person chooses: recompute from units × price, exclude, or keep. With them recomputed, first-half revenue is +26 % (the brief's figure) while units are +4 %. The agency proposal (A09) contains an instruction to the assistant; it is flagged and ignored. CR-A1 (the audience change) can be uploaded as a JSON file and applied only after the first decision; it creates brief version 2 and flags the four dependent outputs.
@@ -65,11 +76,11 @@ Copy `.env.example` to `.env` to set a key. No secrets are committed.
 npm test
 ```
 
-This runs **42 tests**:
+This runs **44 tests**:
 
 - 10 rule unit tests.
 - The brief's 8 acceptance tests (AT-01 … AT-08).
-- 24 operational, import, pulse, experiment, official-case and content tests (X-01 … X-24). These cover the defined question set, independent recomputation of pull-forward and of the control-group adjustment from the raw CSV, currency units and scale, data gaps and confidence, governance rejection, the answer shape, project scope, strategy findings citing operational answers, decision monitoring with new data, superseded versions, file fingerprints with evidence types, imports from three formats, the pulse instrument and its analysis (recomputed independently from the answers file), experiment design determinism and the registration lock, the experiment read-out (recomputed independently from the raw invoices, plus a placebo test that must not find an effect), the official cases (sales check recomputed independently, CR-A1 after the decision, case B stopping, cross-case isolation), an unseen third case, and content performance (two platforms, independent recomputation, an export with no views).
+- 26 operational, import, pulse, experiment, official-case, content and marketing tests (X-01 … X-26). These cover the defined question set, independent recomputation of pull-forward and of the control-group adjustment from the raw CSV, currency units and scale, data gaps and confidence, governance rejection, the answer shape, project scope, strategy findings citing operational answers, decision monitoring with new data, superseded versions, file fingerprints with evidence types, imports from three formats, the pulse instrument and its analysis (recomputed independently from the answers file), experiment design determinism and the registration lock, the experiment read-out (recomputed independently from the raw invoices, plus a placebo test that must not find an effect), the official cases (sales check recomputed independently, CR-A1 after the decision, case B stopping, cross-case isolation), an unseen third case, content performance (two platforms, independent recomputation, an export with no views), and marketing (spend recomputed, plan lines without data, platform claims, the official budget check, a hold-back test).
 
 All tests drive the real server over HTTP on a fresh database. Results are written to `docs/evaluation/RESULTS-scripted.md` and shown on the «آزمون‌های پذیرش» screen.
 
@@ -130,6 +141,7 @@ server/
   importer.js         import from other systems: column and value mapping, number/date/currency normalization
   pulse.js            customer pulse: survey instrument from options, deterministic analysis of answers
   experiments.js      store test: matched pairs, seeded randomization, power, difference-in-differences read-out
+  marketing.js        ad spend, budget plan, document money claims, hold-back read-out next to platform claims
   content.js          content performance: post exports from any platform, rates, decline split, answer cards
   panel.js            periodic sales tables (long form): column roles, money units, units × price check, gaps, metrics
   report.js           report template

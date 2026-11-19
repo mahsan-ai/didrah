@@ -1,0 +1,27 @@
+{
+ "experiment": {
+  "name": "آزمون نگه‌داشتن تبلیغات متا",
+  "option": "",
+  "action": "توقف تبلیغات متا در مناطق آزمون به مدت شش هفته؛ مناطق کنترل بدون تغییر",
+  "metric": "سفارش آنلاین دوهفته‌ای",
+  "guardrail": "درآمد سفارش‌ها",
+  "sku": "beans",
+  "channel": "آنلاین",
+  "unit": "region",
+  "start": "2026-09-03",
+  "weeks": 6,
+  "preWeeks": 26,
+  "seed": "nova-holdback",
+  "holdback": "Meta"
+ },
+ "extract": {
+  "01-agency-brief.md": {
+   "kind": "brief",
+   "summary": "بریف مشتری آژانس: قهوه تخصصی آنلاین و چند کافه؛ مشتری علت افت بازدید اینستاگرام را می‌پرسد؛ هدف سه‌ماهه ذخیره، اشتراک‌گذاری و فالوور تازه؛ تیم در ماه گذشته کمتر منتشر کرده است.",
+   "embedded_instructions": [],
+   "feedback_items": [],
+   "competitors": [],
+   "claims": []
+  }
+ }
+}

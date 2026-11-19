@@ -52,6 +52,7 @@ function parseTable(text) {
 const Cal = require('./calendar');
 const PANEL = require('./panel');
 const CONTENT = require('./content');
+const MARKETING = require('./marketing');
 // unit -> { base currency, minor units per declared unit }
 const CURRENCY = {
   eur: { base: 'EUR', f: 100 }, '€': { base: 'EUR', f: 100 }, 'یورو': { base: 'EUR', f: 100 }, keur: { base: 'EUR', f: 100000 }, 'هزار یورو': { base: 'EUR', f: 100000 },
@@ -155,6 +156,12 @@ function ingest(name, buffer) {
     const flags = scanInjection(text);
     return { text, type: ext, data: { ...data, flags: flags.length ? flags : undefined }, status: flags.length ? 'flagged' : 'processed',
       note: `عملکرد محتوا: ${s.posts} پست/پیام در ${s.platforms.join('، ')} (${s.from} تا ${s.to})${s.noViews ? '؛ این خروجی بازدید ندارد' : ''}` };
+  }
+  if (ext === 'csv' && MARKETING.isMarketing(text, name)) {
+    const s = MARKETING.summary(MARKETING.read(text, name)); data.marketing = s;
+    const flags = scanInjection(text);
+    return { text, type: ext, data: { ...data, flags: flags.length ? flags : undefined }, status: flags.length ? 'flagged' : 'processed',
+      note: s.kind === 'budget' ? `برنامه بودجه: ${s.rows} ردیف، ${s.channels.length} کانال${s.unit ? '، به ' + s.unit : '، واحد پول اعلام نشده'}` : `هزینه تبلیغات: ${s.rows} ردیف، ${s.channels.join('، ')} (${s.from} تا ${s.to})${s.unit ? '، به ' + s.unit : s.mixedCurrency ? '، چند واحد پول' : '، واحد پول اعلام نشده'}` };
   }
   if (ext === 'json') {
     const cr = changeRequest(text);

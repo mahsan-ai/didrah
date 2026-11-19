@@ -87,6 +87,8 @@ Plus 10 rule unit tests (`tests/rules.test.js`) and a browser walk-through (`npm
 | X-23 | Unseen case | A new project with English header tables, Gregorian months and `net_sales_thousand_eur`: provenance read from the header, unit «هزار یورو», one missing month and one ×1000 row found; no 12-month growth across the gap; no money metric before a decision |
 
 | X-24 | Content performance | Instagram CSV (Reach, Saves) and Telegram JSON (views, forwards) read without mapping; rates computed per platform on their own base; the carousel rate equals an independent recomputation; carousels and brewing guides higher, reels lower; the 72 % drop traced to posting less (median post not worse); an export with no views builds no rate |
+| X-25 | Marketing spend and budget | Meta (`Amount spent (EUR)`) and Google (`Cost` + `Currency code`) both read as euros; spend equals an independent sum of the raw files; the influencer line with no data is not counted as zero; platform results come back as claims with low confidence; before any test the incremental effect is «unknown»; in case A the proposal is 12/18 of the budget and the 40 % forecast is flagged as having no basis |
+| X-26 | Hold-back test | Design by region (8 + 8), locked; no Meta spend in test regions during the test; after the orders arrive the read-out is negative with an interval, and it is shown next to the share of orders Meta claimed (about 31 % against a planted effect of about 9 %) |
 
 A bug found while adding the official cases: findings and options were keyed by ID alone, so analysing a second project in the same database failed on `f1`. They are now keyed by (project, ID), existing databases are migrated on open, and X-20 covers it.
 

@@ -1,0 +1,491 @@
+Day,Campaign,Cost,Currency code,Impressions,Clicks,Conversions,Conv. value
+2026-03-01,Search · brand,15.19,EUR,172,43,35,481.25
+2026-03-01,Search · generic coffee,27.06,EUR,660,30,7,96.25
+2026-03-02,Search · brand,15.24,EUR,176,44,20,275.00
+2026-03-02,Search · generic coffee,19.54,EUR,484,22,7,96.25
+2026-03-03,Search · brand,12.96,EUR,148,37,33,453.75
+2026-03-03,Search · generic coffee,25.98,EUR,638,29,5,68.75
+2026-03-04,Search · brand,13.27,EUR,152,38,30,412.50
+2026-03-04,Search · generic coffee,27.59,EUR,682,31,5,68.75
+2026-03-05,Search · brand,14.45,EUR,164,41,26,357.50
+2026-03-05,Search · generic coffee,23.30,EUR,572,26,8,110.00
+2026-03-06,Search · brand,11.99,EUR,136,34,36,495.00
+2026-03-06,Search · generic coffee,22.80,EUR,550,25,9,123.75
+2026-03-07,Search · brand,13.12,EUR,148,37,48,660.00
+2026-03-07,Search · generic coffee,34.49,EUR,836,38,10,137.50
+2026-03-08,Search · brand,13.83,EUR,160,40,30,412.50
+2026-03-08,Search · generic coffee,29.06,EUR,704,32,8,110.00
+2026-03-09,Search · brand,15.21,EUR,172,43,31,426.25
+2026-03-09,Search · generic coffee,22.37,EUR,550,25,7,96.25
+2026-03-10,Search · brand,16.90,EUR,192,48,31,426.25
+2026-03-10,Search · generic coffee,24.83,EUR,616,28,8,110.00
+2026-03-11,Search · brand,15.61,EUR,180,45,35,481.25
+2026-03-11,Search · generic coffee,26.49,EUR,638,29,7,96.25
+2026-03-12,Search · brand,11.66,EUR,132,33,34,467.50
+2026-03-12,Search · generic coffee,21.86,EUR,528,24,7,96.25
+2026-03-13,Search · brand,14.91,EUR,172,43,28,385.00
+2026-03-13,Search · generic coffee,28.70,EUR,704,32,10,137.50
+2026-03-14,Search · brand,14.49,EUR,164,41,33,453.75
+2026-03-14,Search · generic coffee,24.45,EUR,594,27,8,110.00
+2026-03-15,Search · brand,12.46,EUR,144,36,27,371.25
+2026-03-15,Search · generic coffee,26.52,EUR,638,29,6,82.50
+2026-03-16,Search · brand,11.03,EUR,128,32,28,385.00
+2026-03-16,Search · generic coffee,26.08,EUR,638,29,6,82.50
+2026-03-17,Search · brand,13.26,EUR,152,38,34,467.50
+2026-03-17,Search · generic coffee,28.45,EUR,704,32,5,68.75
+2026-03-18,Search · brand,13.20,EUR,152,38,22,302.50
+2026-03-18,Search · generic coffee,28.97,EUR,704,32,8,110.00
+2026-03-19,Search · brand,18.47,EUR,212,53,43,591.25
+2026-03-19,Search · generic coffee,23.61,EUR,572,26,7,96.25
+2026-03-20,Search · brand,17.03,EUR,196,49,29,398.75
+2026-03-20,Search · generic coffee,19.51,EUR,484,22,8,110.00
+2026-03-21,Search · brand,14.17,EUR,160,40,38,522.50
+2026-03-21,Search · generic coffee,23.54,EUR,572,26,10,137.50
+2026-03-22,Search · brand,13.08,EUR,148,37,27,371.25
+2026-03-22,Search · generic coffee,20.52,EUR,506,23,8,110.00
+2026-03-23,Search · brand,11.68,EUR,132,33,21,288.75
+2026-03-23,Search · generic coffee,23.07,EUR,572,26,8,110.00
+2026-03-24,Search · brand,14.27,EUR,164,41,34,467.50
+2026-03-24,Search · generic coffee,20.32,EUR,506,23,9,123.75
+2026-03-25,Search · brand,13.88,EUR,160,40,33,453.75
+2026-03-25,Search · generic coffee,25.47,EUR,616,28,8,110.00
+2026-03-26,Search · brand,15.37,EUR,176,44,36,495.00
+2026-03-26,Search · generic coffee,23.71,EUR,572,26,6,82.50
+2026-03-27,Search · brand,14.93,EUR,172,43,38,522.50
+2026-03-27,Search · generic coffee,21.80,EUR,528,24,11,151.25
+2026-03-28,Search · brand,18.96,EUR,216,54,43,591.25
+2026-03-28,Search · generic coffee,23.98,EUR,594,27,7,96.25
+2026-03-29,Search · brand,14.03,EUR,160,40,25,343.75
+2026-03-29,Search · generic coffee,27.17,EUR,660,30,8,110.00
+2026-03-30,Search · brand,14.48,EUR,164,41,25,343.75
+2026-03-30,Search · generic coffee,24.47,EUR,594,27,6,82.50
+2026-03-31,Search · brand,12.10,EUR,140,35,32,440.00
+2026-03-31,Search · generic coffee,26.74,EUR,660,30,8,110.00
+2026-04-01,Search · brand,14.96,EUR,172,43,21,288.75
+2026-04-01,Search · generic coffee,20.42,EUR,506,23,7,96.25
+2026-04-02,Search · brand,12.95,EUR,148,37,35,481.25
+2026-04-02,Search · generic coffee,28.59,EUR,704,32,11,151.25
+2026-04-03,Search · brand,13.28,EUR,152,38,37,508.75
+2026-04-03,Search · generic coffee,28.08,EUR,682,31,10,137.50
+2026-04-04,Search · brand,12.21,EUR,140,35,37,508.75
+2026-04-04,Search · generic coffee,26.23,EUR,638,29,10,137.50
+2026-04-05,Search · brand,12.20,EUR,140,35,36,495.00
+2026-04-05,Search · generic coffee,33.55,EUR,814,37,11,151.25
+2026-04-06,Search · brand,16.08,EUR,184,46,36,495.00
+2026-04-06,Search · generic coffee,25.39,EUR,616,28,7,96.25
+2026-04-07,Search · brand,12.75,EUR,144,36,35,481.25
+2026-04-07,Search · generic coffee,24.14,EUR,594,27,6,82.50
+2026-04-08,Search · brand,11.91,EUR,136,34,28,385.00
+2026-04-08,Search · generic coffee,20.72,EUR,506,23,9,123.75
+2026-04-09,Search · brand,13.56,EUR,156,39,29,398.75
+2026-04-09,Search · generic coffee,21.05,EUR,506,23,8,110.00
+2026-04-10,Search · brand,16.88,EUR,192,48,34,467.50
+2026-04-10,Search · generic coffee,26.25,EUR,638,29,10,137.50
+2026-04-11,Search · brand,12.62,EUR,144,36,32,440.00
+2026-04-11,Search · generic coffee,25.17,EUR,616,28,8,110.00
+2026-04-12,Search · brand,14.27,EUR,164,41,29,398.75
+2026-04-12,Search · generic coffee,23.66,EUR,572,26,8,110.00
+2026-04-13,Search · brand,14.64,EUR,168,42,35,481.25
+2026-04-13,Search · generic coffee,30.46,EUR,748,34,7,96.25
+2026-04-14,Search · brand,18.10,EUR,208,52,20,275.00
+2026-04-14,Search · generic coffee,27.83,EUR,682,31,9,123.75
+2026-04-15,Search · brand,16.12,EUR,184,46,21,288.75
+2026-04-15,Search · generic coffee,24.93,EUR,616,28,6,82.50
+2026-04-16,Search · brand,12.53,EUR,144,36,26,357.50
+2026-04-16,Search · generic coffee,23.89,EUR,594,27,7,96.25
+2026-04-17,Search · brand,16.69,EUR,192,48,33,453.75
+2026-04-17,Search · generic coffee,24.12,EUR,594,27,10,137.50
+2026-04-18,Search · brand,13.88,EUR,160,40,38,522.50
+2026-04-18,Search · generic coffee,27.68,EUR,682,31,9,123.75
+2026-04-19,Search · brand,15.30,EUR,176,44,27,371.25
+2026-04-19,Search · generic coffee,26.30,EUR,638,29,6,82.50
+2026-04-20,Search · brand,14.42,EUR,164,41,28,385.00
+2026-04-20,Search · generic coffee,31.40,EUR,770,35,8,110.00
+2026-04-21,Search · brand,12.27,EUR,140,35,29,398.75
+2026-04-21,Search · generic coffee,25.52,EUR,616,28,5,68.75
+2026-04-22,Search · brand,11.63,EUR,132,33,21,288.75
+2026-04-22,Search · generic coffee,22.92,EUR,550,25,6,82.50
+2026-04-23,Search · brand,13.50,EUR,156,39,28,385.00
+2026-04-23,Search · generic coffee,30.33,EUR,748,34,8,110.00
+2026-04-24,Search · brand,12.31,EUR,140,35,36,495.00
+2026-04-24,Search · generic coffee,23.90,EUR,594,27,9,123.75
+2026-04-25,Search · brand,18.35,EUR,208,52,43,591.25
+2026-04-25,Search · generic coffee,28.91,EUR,704,32,11,151.25
+2026-04-26,Search · brand,16.97,EUR,192,48,25,343.75
+2026-04-26,Search · generic coffee,24.05,EUR,594,27,8,110.00
+2026-04-27,Search · brand,12.04,EUR,136,34,27,371.25
+2026-04-27,Search · generic coffee,26.22,EUR,638,29,6,82.50
+2026-04-28,Search · brand,12.26,EUR,140,35,25,343.75
+2026-04-28,Search · generic coffee,26.40,EUR,638,29,6,82.50
+2026-04-29,Search · brand,15.99,EUR,184,46,30,412.50
+2026-04-29,Search · generic coffee,24.51,EUR,594,27,8,110.00
+2026-04-30,Search · brand,14.30,EUR,164,41,32,440.00
+2026-04-30,Search · generic coffee,27.87,EUR,682,31,10,137.50
+2026-05-01,Search · brand,16.06,EUR,184,46,30,412.50
+2026-05-01,Search · generic coffee,26.53,EUR,638,29,8,110.00
+2026-05-02,Search · brand,15.02,EUR,172,43,42,577.50
+2026-05-02,Search · generic coffee,22.87,EUR,550,25,9,123.75
+2026-05-03,Search · brand,14.99,EUR,172,43,37,508.75
+2026-05-03,Search · generic coffee,23.43,EUR,572,26,9,123.75
+2026-05-04,Search · brand,13.89,EUR,160,40,35,481.25
+2026-05-04,Search · generic coffee,24.35,EUR,594,27,8,110.00
+2026-05-05,Search · brand,11.74,EUR,136,34,28,385.00
+2026-05-05,Search · generic coffee,22.83,EUR,550,25,7,96.25
+2026-05-06,Search · brand,13.28,EUR,152,38,38,522.50
+2026-05-06,Search · generic coffee,28.19,EUR,682,31,8,110.00
+2026-05-07,Search · brand,11.86,EUR,136,34,38,522.50
+2026-05-07,Search · generic coffee,26.97,EUR,660,30,6,82.50
+2026-05-08,Search · brand,12.81,EUR,148,37,31,426.25
+2026-05-08,Search · generic coffee,20.85,EUR,506,23,11,151.25
+2026-05-09,Search · brand,13.56,EUR,156,39,41,563.75
+2026-05-09,Search · generic coffee,28.51,EUR,704,32,9,123.75
+2026-05-10,Search · brand,11.64,EUR,132,33,35,481.25
+2026-05-10,Search · generic coffee,27.03,EUR,660,30,9,123.75
+2026-05-11,Search · brand,12.97,EUR,148,37,30,412.50
+2026-05-11,Search · generic coffee,25.62,EUR,616,28,8,110.00
+2026-05-12,Search · brand,14.55,EUR,168,42,28,385.00
+2026-05-12,Search · generic coffee,26.61,EUR,660,30,6,82.50
+2026-05-13,Search · brand,14.53,EUR,168,42,32,440.00
+2026-05-13,Search · generic coffee,26.78,EUR,660,30,6,82.50
+2026-05-14,Search · brand,14.90,EUR,172,43,37,508.75
+2026-05-14,Search · generic coffee,26.27,EUR,638,29,11,151.25
+2026-05-15,Search · brand,14.07,EUR,160,40,38,522.50
+2026-05-15,Search · generic coffee,24.78,EUR,616,28,9,123.75
+2026-05-16,Search · brand,18.21,EUR,208,52,29,398.75
+2026-05-16,Search · generic coffee,25.31,EUR,616,28,9,123.75
+2026-05-17,Search · brand,12.45,EUR,144,36,28,385.00
+2026-05-17,Search · generic coffee,28.54,EUR,704,32,7,96.25
+2026-05-18,Search · brand,15.68,EUR,180,45,21,288.75
+2026-05-18,Search · generic coffee,26.79,EUR,660,30,7,96.25
+2026-05-19,Search · brand,13.44,EUR,152,38,28,385.00
+2026-05-19,Search · generic coffee,23.47,EUR,572,26,8,110.00
+2026-05-20,Search · brand,13.24,EUR,152,38,22,302.50
+2026-05-20,Search · generic coffee,19.98,EUR,484,22,7,96.25
+2026-05-21,Search · brand,16.67,EUR,192,48,33,453.75
+2026-05-21,Search · generic coffee,28.00,EUR,682,31,9,123.75
+2026-05-22,Search · brand,15.75,EUR,180,45,33,453.75
+2026-05-22,Search · generic coffee,29.33,EUR,726,33,10,137.50
+2026-05-23,Search · brand,15.88,EUR,180,45,35,481.25
+2026-05-23,Search · generic coffee,23.17,EUR,572,26,8,110.00
+2026-05-24,Search · brand,12.44,EUR,144,36,23,316.25
+2026-05-24,Search · generic coffee,22.77,EUR,550,25,7,96.25
+2026-05-25,Search · brand,15.08,EUR,172,43,28,385.00
+2026-05-25,Search · generic coffee,29.35,EUR,726,33,6,82.50
+2026-05-26,Search · brand,15.62,EUR,180,45,41,563.75
+2026-05-26,Search · generic coffee,22.65,EUR,550,25,8,110.00
+2026-05-27,Search · brand,12.01,EUR,136,34,33,453.75
+2026-05-27,Search · generic coffee,26.57,EUR,660,30,8,110.00
+2026-05-28,Search · brand,15.56,EUR,176,44,26,357.50
+2026-05-28,Search · generic coffee,23.14,EUR,572,26,9,123.75
+2026-05-29,Search · brand,15.50,EUR,176,44,41,563.75
+2026-05-29,Search · generic coffee,26.98,EUR,660,30,6,82.50
+2026-05-30,Search · brand,15.67,EUR,180,45,53,728.75
+2026-05-30,Search · generic coffee,30.70,EUR,748,34,10,137.50
+2026-05-31,Search · brand,14.81,EUR,168,42,34,467.50
+2026-05-31,Search · generic coffee,26.65,EUR,660,30,8,110.00
+2026-06-01,Search · brand,12.17,EUR,140,35,24,330.00
+2026-06-01,Search · generic coffee,27.25,EUR,660,30,9,123.75
+2026-06-02,Search · brand,16.29,EUR,188,47,34,467.50
+2026-06-02,Search · generic coffee,23.19,EUR,572,26,9,123.75
+2026-06-03,Search · brand,13.83,EUR,160,40,31,426.25
+2026-06-03,Search · generic coffee,23.47,EUR,572,26,7,96.25
+2026-06-04,Search · brand,13.93,EUR,160,40,42,577.50
+2026-06-04,Search · generic coffee,26.88,EUR,660,30,7,96.25
+2026-06-05,Search · brand,14.44,EUR,164,41,29,398.75
+2026-06-05,Search · generic coffee,22.72,EUR,550,25,7,96.25
+2026-06-06,Search · brand,12.90,EUR,148,37,41,563.75
+2026-06-06,Search · generic coffee,26.07,EUR,638,29,10,137.50
+2026-06-07,Search · brand,12.90,EUR,148,37,27,371.25
+2026-06-07,Search · generic coffee,23.21,EUR,572,26,7,96.25
+2026-06-08,Search · brand,15.40,EUR,176,44,23,316.25
+2026-06-08,Search · generic coffee,23.48,EUR,572,26,7,96.25
+2026-06-09,Search · brand,10.97,EUR,124,31,28,385.00
+2026-06-09,Search · generic coffee,31.35,EUR,770,35,6,82.50
+2026-06-10,Search · brand,13.71,EUR,156,39,32,440.00
+2026-06-10,Search · generic coffee,33.07,EUR,814,37,8,110.00
+2026-06-11,Search · brand,14.32,EUR,164,41,37,508.75
+2026-06-11,Search · generic coffee,24.40,EUR,594,27,9,123.75
+2026-06-12,Search · brand,11.44,EUR,132,33,46,632.50
+2026-06-12,Search · generic coffee,24.19,EUR,594,27,10,137.50
+2026-06-13,Search · brand,15.09,EUR,172,43,40,550.00
+2026-06-13,Search · generic coffee,23.82,EUR,572,26,7,96.25
+2026-06-14,Search · brand,15.18,EUR,172,43,28,385.00
+2026-06-14,Search · generic coffee,23.44,EUR,572,26,9,123.75
+2026-06-15,Search · brand,11.11,EUR,128,32,25,343.75
+2026-06-15,Search · generic coffee,26.57,EUR,660,30,6,82.50
+2026-06-16,Search · brand,12.24,EUR,140,35,38,522.50
+2026-06-16,Search · generic coffee,26.86,EUR,660,30,8,110.00
+2026-06-17,Search · brand,14.59,EUR,168,42,26,357.50
+2026-06-17,Search · generic coffee,26.76,EUR,660,30,8,110.00
+2026-06-18,Search · brand,15.07,EUR,172,43,33,453.75
+2026-06-18,Search · generic coffee,23.34,EUR,572,26,8,110.00
+2026-06-19,Search · brand,14.51,EUR,164,41,33,453.75
+2026-06-19,Search · generic coffee,27.06,EUR,660,30,9,123.75
+2026-06-20,Search · brand,15.11,EUR,172,43,37,508.75
+2026-06-20,Search · generic coffee,27.96,EUR,682,31,10,137.50
+2026-06-21,Search · brand,10.97,EUR,124,31,29,398.75
+2026-06-21,Search · generic coffee,27.93,EUR,682,31,9,123.75
+2026-06-22,Search · brand,14.18,EUR,164,41,29,398.75
+2026-06-22,Search · generic coffee,29.57,EUR,726,33,9,123.75
+2026-06-23,Search · brand,12.54,EUR,144,36,34,467.50
+2026-06-23,Search · generic coffee,23.23,EUR,572,26,10,137.50
+2026-06-24,Search · brand,15.41,EUR,176,44,31,426.25
+2026-06-24,Search · generic coffee,28.46,EUR,704,32,7,96.25
+2026-06-25,Search · brand,12.45,EUR,144,36,34,467.50
+2026-06-25,Search · generic coffee,30.23,EUR,748,34,9,123.75
+2026-06-26,Search · brand,15.33,EUR,176,44,44,605.00
+2026-06-26,Search · generic coffee,26.27,EUR,638,29,12,165.00
+2026-06-27,Search · brand,13.97,EUR,160,40,34,467.50
+2026-06-27,Search · generic coffee,29.72,EUR,726,33,8,110.00
+2026-06-28,Search · brand,12.08,EUR,140,35,18,247.50
+2026-06-28,Search · generic coffee,23.03,EUR,572,26,7,96.25
+2026-06-29,Search · brand,13.65,EUR,156,39,30,412.50
+2026-06-29,Search · generic coffee,28.72,EUR,704,32,6,82.50
+2026-06-30,Search · brand,14.21,EUR,164,41,30,412.50
+2026-06-30,Search · generic coffee,29.68,EUR,726,33,8,110.00
+2026-07-01,Search · brand,15.10,EUR,172,43,39,536.25
+2026-07-01,Search · generic coffee,22.92,EUR,550,25,8,110.00
+2026-07-02,Search · brand,14.32,EUR,164,41,36,495.00
+2026-07-02,Search · generic coffee,20.07,EUR,484,22,8,110.00
+2026-07-03,Search · brand,10.92,EUR,124,31,38,522.50
+2026-07-03,Search · generic coffee,22.90,EUR,550,25,8,110.00
+2026-07-04,Search · brand,13.28,EUR,152,38,30,412.50
+2026-07-04,Search · generic coffee,25.25,EUR,616,28,8,110.00
+2026-07-05,Search · brand,14.16,EUR,160,40,34,467.50
+2026-07-05,Search · generic coffee,26.80,EUR,660,30,11,151.25
+2026-07-06,Search · brand,13.64,EUR,156,39,28,385.00
+2026-07-06,Search · generic coffee,26.23,EUR,638,29,5,68.75
+2026-07-07,Search · brand,12.59,EUR,144,36,30,412.50
+2026-07-07,Search · generic coffee,31.02,EUR,748,34,9,123.75
+2026-07-08,Search · brand,17.11,EUR,196,49,39,536.25
+2026-07-08,Search · generic coffee,27.55,EUR,682,31,8,110.00
+2026-07-09,Search · brand,11.58,EUR,132,33,29,398.75
+2026-07-09,Search · generic coffee,23.28,EUR,572,26,10,137.50
+2026-07-10,Search · brand,13.31,EUR,152,38,46,632.50
+2026-07-10,Search · generic coffee,29.58,EUR,726,33,10,137.50
+2026-07-11,Search · brand,16.46,EUR,188,47,39,536.25
+2026-07-11,Search · generic coffee,28.43,EUR,704,32,9,123.75
+2026-07-12,Search · brand,13.80,EUR,156,39,28,385.00
+2026-07-12,Search · generic coffee,32.11,EUR,792,36,5,68.75
+2026-07-13,Search · brand,18.59,EUR,212,53,31,426.25
+2026-07-13,Search · generic coffee,24.30,EUR,594,27,8,110.00
+2026-07-14,Search · brand,15.32,EUR,176,44,25,343.75
+2026-07-14,Search · generic coffee,26.46,EUR,638,29,6,82.50
+2026-07-15,Search · brand,11.73,EUR,136,34,28,385.00
+2026-07-15,Search · generic coffee,24.62,EUR,594,27,8,110.00
+2026-07-16,Search · brand,13.51,EUR,156,39,24,330.00
+2026-07-16,Search · generic coffee,23.87,EUR,594,27,7,96.25
+2026-07-17,Search · brand,16.29,EUR,188,47,36,495.00
+2026-07-17,Search · generic coffee,27.69,EUR,682,31,7,96.25
+2026-07-18,Search · brand,18.52,EUR,212,53,31,426.25
+2026-07-18,Search · generic coffee,25.40,EUR,616,28,9,123.75
+2026-07-19,Search · brand,11.71,EUR,132,33,36,495.00
+2026-07-19,Search · generic coffee,26.30,EUR,638,29,9,123.75
+2026-07-20,Search · brand,15.40,EUR,176,44,28,385.00
+2026-07-20,Search · generic coffee,23.50,EUR,572,26,9,123.75
+2026-07-21,Search · brand,14.79,EUR,168,42,33,453.75
+2026-07-21,Search · generic coffee,29.81,EUR,726,33,7,96.25
+2026-07-22,Search · brand,13.43,EUR,152,38,34,467.50
+2026-07-22,Search · generic coffee,27.18,EUR,660,30,11,151.25
+2026-07-23,Search · brand,14.05,EUR,160,40,39,536.25
+2026-07-23,Search · generic coffee,26.82,EUR,660,30,7,96.25
+2026-07-24,Search · brand,17.46,EUR,200,50,37,508.75
+2026-07-24,Search · generic coffee,25.29,EUR,616,28,9,123.75
+2026-07-25,Search · brand,13.61,EUR,156,39,30,412.50
+2026-07-25,Search · generic coffee,29.11,EUR,704,32,8,110.00
+2026-07-26,Search · brand,16.32,EUR,188,47,38,522.50
+2026-07-26,Search · generic coffee,22.78,EUR,550,25,8,110.00
+2026-07-27,Search · brand,18.15,EUR,208,52,31,426.25
+2026-07-27,Search · generic coffee,20.92,EUR,506,23,8,110.00
+2026-07-28,Search · brand,14.63,EUR,168,42,34,467.50
+2026-07-28,Search · generic coffee,22.12,EUR,550,25,7,96.25
+2026-07-29,Search · brand,13.59,EUR,156,39,32,440.00
+2026-07-29,Search · generic coffee,25.30,EUR,616,28,9,123.75
+2026-07-30,Search · brand,15.02,EUR,172,43,25,343.75
+2026-07-30,Search · generic coffee,26.01,EUR,638,29,7,96.25
+2026-07-31,Search · brand,13.07,EUR,148,37,39,536.25
+2026-07-31,Search · generic coffee,23.72,EUR,572,26,10,137.50
+2026-08-01,Search · brand,15.61,EUR,180,45,25,343.75
+2026-08-01,Search · generic coffee,31.08,EUR,770,35,7,96.25
+2026-08-02,Search · brand,13.61,EUR,156,39,47,646.25
+2026-08-02,Search · generic coffee,28.01,EUR,682,31,9,123.75
+2026-08-03,Search · brand,14.12,EUR,160,40,28,385.00
+2026-08-03,Search · generic coffee,32.22,EUR,792,36,6,82.50
+2026-08-04,Search · brand,13.79,EUR,156,39,38,522.50
+2026-08-04,Search · generic coffee,29.34,EUR,726,33,7,96.25
+2026-08-05,Search · brand,13.57,EUR,156,39,30,412.50
+2026-08-05,Search · generic coffee,28.54,EUR,704,32,9,123.75
+2026-08-06,Search · brand,15.04,EUR,172,43,31,426.25
+2026-08-06,Search · generic coffee,26.38,EUR,638,29,10,137.50
+2026-08-07,Search · brand,14.98,EUR,172,43,38,522.50
+2026-08-07,Search · generic coffee,25.86,EUR,638,29,9,123.75
+2026-08-08,Search · brand,13.05,EUR,148,37,39,536.25
+2026-08-08,Search · generic coffee,24.11,EUR,594,27,11,151.25
+2026-08-09,Search · brand,13.92,EUR,160,40,29,398.75
+2026-08-09,Search · generic coffee,24.02,EUR,594,27,6,82.50
+2026-08-10,Search · brand,12.06,EUR,136,34,28,385.00
+2026-08-10,Search · generic coffee,35.11,EUR,858,39,6,82.50
+2026-08-11,Search · brand,15.64,EUR,180,45,29,398.75
+2026-08-11,Search · generic coffee,25.88,EUR,638,29,7,96.25
+2026-08-12,Search · brand,12.66,EUR,144,36,28,385.00
+2026-08-12,Search · generic coffee,28.81,EUR,704,32,8,110.00
+2026-08-13,Search · brand,15.20,EUR,172,43,26,357.50
+2026-08-13,Search · generic coffee,26.08,EUR,638,29,8,110.00
+2026-08-14,Search · brand,12.89,EUR,148,37,42,577.50
+2026-08-14,Search · generic coffee,25.78,EUR,638,29,8,110.00
+2026-08-15,Search · brand,15.99,EUR,184,46,36,495.00
+2026-08-15,Search · generic coffee,22.96,EUR,572,26,9,123.75
+2026-08-16,Search · brand,14.77,EUR,168,42,39,536.25
+2026-08-16,Search · generic coffee,26.01,EUR,638,29,10,137.50
+2026-08-17,Search · brand,16.45,EUR,188,47,39,536.25
+2026-08-17,Search · generic coffee,24.60,EUR,594,27,10,137.50
+2026-08-18,Search · brand,13.05,EUR,148,37,31,426.25
+2026-08-18,Search · generic coffee,23.65,EUR,572,26,8,110.00
+2026-08-19,Search · brand,13.52,EUR,156,39,39,536.25
+2026-08-19,Search · generic coffee,29.10,EUR,704,32,8,110.00
+2026-08-20,Search · brand,14.39,EUR,164,41,25,343.75
+2026-08-20,Search · generic coffee,30.38,EUR,748,34,9,123.75
+2026-08-21,Search · brand,12.49,EUR,144,36,30,412.50
+2026-08-21,Search · generic coffee,27.08,EUR,660,30,11,151.25
+2026-08-22,Search · brand,13.80,EUR,156,39,30,412.50
+2026-08-22,Search · generic coffee,27.75,EUR,682,31,8,110.00
+2026-08-23,Search · brand,12.95,EUR,148,37,28,385.00
+2026-08-23,Search · generic coffee,28.91,EUR,704,32,7,96.25
+2026-08-24,Search · brand,13.17,EUR,152,38,32,440.00
+2026-08-24,Search · generic coffee,25.77,EUR,638,29,6,82.50
+2026-08-25,Search · brand,12.90,EUR,148,37,36,495.00
+2026-08-25,Search · generic coffee,31.79,EUR,770,35,7,96.25
+2026-08-26,Search · brand,11.03,EUR,128,32,31,426.25
+2026-08-26,Search · generic coffee,22.06,EUR,550,25,7,96.25
+2026-08-27,Search · brand,10.75,EUR,124,31,31,426.25
+2026-08-27,Search · generic coffee,29.97,EUR,726,33,9,123.75
+2026-08-28,Search · brand,15.84,EUR,180,45,37,508.75
+2026-08-28,Search · generic coffee,28.25,EUR,682,31,12,165.00
+2026-08-29,Search · brand,15.78,EUR,180,45,39,536.25
+2026-08-29,Search · generic coffee,28.67,EUR,704,32,11,151.25
+2026-08-30,Search · brand,11.53,EUR,132,33,29,398.75
+2026-08-30,Search · generic coffee,31.48,EUR,770,35,8,110.00
+2026-08-31,Search · brand,13.93,EUR,160,40,27,371.25
+2026-08-31,Search · generic coffee,21.90,EUR,528,24,5,68.75
+2026-09-01,Search · brand,15.44,EUR,176,44,26,357.50
+2026-09-01,Search · generic coffee,26.88,EUR,660,30,6,82.50
+2026-09-02,Search · brand,16.29,EUR,188,47,33,453.75
+2026-09-02,Search · generic coffee,21.43,EUR,528,24,9,123.75
+2026-09-03,Search · brand,13.14,EUR,152,38,46,632.50
+2026-09-03,Search · generic coffee,28.90,EUR,704,32,8,110.00
+2026-09-04,Search · brand,14.62,EUR,168,42,33,453.75
+2026-09-04,Search · generic coffee,29.60,EUR,726,33,8,110.00
+2026-09-05,Search · brand,16.72,EUR,192,48,40,550.00
+2026-09-05,Search · generic coffee,19.73,EUR,484,22,10,137.50
+2026-09-06,Search · brand,11.95,EUR,136,34,35,481.25
+2026-09-06,Search · generic coffee,23.63,EUR,572,26,7,96.25
+2026-09-07,Search · brand,12.95,EUR,148,37,27,371.25
+2026-09-07,Search · generic coffee,28.62,EUR,704,32,9,123.75
+2026-09-08,Search · brand,12.42,EUR,140,35,30,412.50
+2026-09-08,Search · generic coffee,22.57,EUR,550,25,7,96.25
+2026-09-09,Search · brand,15.72,EUR,180,45,45,618.75
+2026-09-09,Search · generic coffee,25.68,EUR,638,29,8,110.00
+2026-09-10,Search · brand,13.75,EUR,156,39,22,302.50
+2026-09-10,Search · generic coffee,26.62,EUR,660,30,9,123.75
+2026-09-11,Search · brand,13.49,EUR,156,39,33,453.75
+2026-09-11,Search · generic coffee,26.59,EUR,660,30,13,178.75
+2026-09-12,Search · brand,13.95,EUR,160,40,40,550.00
+2026-09-12,Search · generic coffee,25.13,EUR,616,28,11,151.25
+2026-09-13,Search · brand,18.78,EUR,216,54,35,481.25
+2026-09-13,Search · generic coffee,22.70,EUR,550,25,8,110.00
+2026-09-14,Search · brand,13.28,EUR,152,38,31,426.25
+2026-09-14,Search · generic coffee,27.93,EUR,682,31,7,96.25
+2026-09-15,Search · brand,12.43,EUR,144,36,27,371.25
+2026-09-15,Search · generic coffee,27.59,EUR,682,31,7,96.25
+2026-09-16,Search · brand,17.16,EUR,196,49,27,371.25
+2026-09-16,Search · generic coffee,26.89,EUR,660,30,6,82.50
+2026-09-17,Search · brand,12.14,EUR,140,35,27,371.25
+2026-09-17,Search · generic coffee,23.52,EUR,572,26,7,96.25
+2026-09-18,Search · brand,16.21,EUR,184,46,42,577.50
+2026-09-18,Search · generic coffee,38.80,EUR,946,43,13,178.75
+2026-09-19,Search · brand,14.17,EUR,160,40,33,453.75
+2026-09-19,Search · generic coffee,30.55,EUR,748,34,9,123.75
+2026-09-20,Search · brand,15.16,EUR,172,43,40,550.00
+2026-09-20,Search · generic coffee,27.56,EUR,682,31,8,110.00
+2026-09-21,Search · brand,13.16,EUR,152,38,28,385.00
+2026-09-21,Search · generic coffee,26.68,EUR,660,30,7,96.25
+2026-09-22,Search · brand,13.30,EUR,152,38,30,412.50
+2026-09-22,Search · generic coffee,20.02,EUR,484,22,8,110.00
+2026-09-23,Search · brand,15.20,EUR,172,43,30,412.50
+2026-09-23,Search · generic coffee,27.75,EUR,682,31,6,82.50
+2026-09-24,Search · brand,14.04,EUR,160,40,29,398.75
+2026-09-24,Search · generic coffee,21.81,EUR,528,24,7,96.25
+2026-09-25,Search · brand,13.48,EUR,156,39,33,453.75
+2026-09-25,Search · generic coffee,23.23,EUR,572,26,11,151.25
+2026-09-26,Search · brand,17.20,EUR,196,49,35,481.25
+2026-09-26,Search · generic coffee,27.56,EUR,682,31,10,137.50
+2026-09-27,Search · brand,15.60,EUR,180,45,38,522.50
+2026-09-27,Search · generic coffee,28.08,EUR,682,31,10,137.50
+2026-09-28,Search · brand,20.35,EUR,232,58,24,330.00
+2026-09-28,Search · generic coffee,23.54,EUR,572,26,8,110.00
+2026-09-29,Search · brand,14.96,EUR,172,43,32,440.00
+2026-09-29,Search · generic coffee,23.27,EUR,572,26,6,82.50
+2026-09-30,Search · brand,14.79,EUR,168,42,27,371.25
+2026-09-30,Search · generic coffee,26.19,EUR,638,29,8,110.00
+2026-10-01,Search · brand,11.18,EUR,128,32,36,495.00
+2026-10-01,Search · generic coffee,32.27,EUR,792,36,7,96.25
+2026-10-02,Search · brand,16.25,EUR,184,46,34,467.50
+2026-10-02,Search · generic coffee,23.95,EUR,594,27,10,137.50
+2026-10-03,Search · brand,12.20,EUR,140,35,34,467.50
+2026-10-03,Search · generic coffee,28.84,EUR,704,32,7,96.25
+2026-10-04,Search · brand,17.42,EUR,200,50,27,371.25
+2026-10-04,Search · generic coffee,27.15,EUR,660,30,5,68.75
+2026-10-05,Search · brand,14.56,EUR,168,42,21,288.75
+2026-10-05,Search · generic coffee,26.42,EUR,638,29,9,123.75
+2026-10-06,Search · brand,15.07,EUR,172,43,41,563.75
+2026-10-06,Search · generic coffee,20.89,EUR,506,23,6,82.50
+2026-10-07,Search · brand,15.57,EUR,176,44,29,398.75
+2026-10-07,Search · generic coffee,30.71,EUR,748,34,7,96.25
+2026-10-08,Search · brand,15.02,EUR,172,43,32,440.00
+2026-10-08,Search · generic coffee,25.77,EUR,638,29,10,137.50
+2026-10-09,Search · brand,12.54,EUR,144,36,39,536.25
+2026-10-09,Search · generic coffee,26.87,EUR,660,30,10,137.50
+2026-10-10,Search · brand,16.57,EUR,188,47,37,508.75
+2026-10-10,Search · generic coffee,25.42,EUR,616,28,8,110.00
+2026-10-11,Search · brand,17.42,EUR,200,50,39,536.25
+2026-10-11,Search · generic coffee,27.63,EUR,682,31,6,82.50
+2026-10-12,Search · brand,17.15,EUR,196,49,27,371.25
+2026-10-12,Search · generic coffee,26.09,EUR,638,29,7,96.25
+2026-10-13,Search · brand,13.35,EUR,152,38,34,467.50
+2026-10-13,Search · generic coffee,25.15,EUR,616,28,9,123.75
+2026-10-14,Search · brand,15.29,EUR,176,44,33,453.75
+2026-10-14,Search · generic coffee,29.54,EUR,726,33,7,96.25
+2026-10-15,Search · brand,12.72,EUR,144,36,38,522.50
+2026-10-15,Search · generic coffee,26.79,EUR,660,30,7,96.25
+2026-10-16,Search · brand,14.55,EUR,168,42,32,440.00
+2026-10-16,Search · generic coffee,28.87,EUR,704,32,10,137.50
+2026-10-17,Search · brand,13.70,EUR,156,39,26,357.50
+2026-10-17,Search · generic coffee,25.39,EUR,616,28,8,110.00
+2026-10-18,Search · brand,14.02,EUR,160,40,21,288.75
+2026-10-18,Search · generic coffee,26.41,EUR,638,29,8,110.00
+2026-10-19,Search · brand,16.92,EUR,192,48,30,412.50
+2026-10-19,Search · generic coffee,26.80,EUR,660,30,7,96.25
+2026-10-20,Search · brand,14.41,EUR,164,41,27,371.25
+2026-10-20,Search · generic coffee,27.86,EUR,682,31,7,96.25
+2026-10-21,Search · brand,16.76,EUR,192,48,24,330.00
+2026-10-21,Search · generic coffee,27.92,EUR,682,31,10,137.50
+2026-10-22,Search · brand,12.81,EUR,148,37,31,426.25
+2026-10-22,Search · generic coffee,26.52,EUR,638,29,8,110.00
+2026-10-23,Search · brand,17.23,EUR,196,49,46,632.50
+2026-10-23,Search · generic coffee,27.22,EUR,660,30,10,137.50
+2026-10-24,Search · brand,14.14,EUR,160,40,28,385.00
+2026-10-24,Search · generic coffee,25.81,EUR,638,29,8,110.00
+2026-10-25,Search · brand,13.80,EUR,156,39,29,398.75
+2026-10-25,Search · generic coffee,29.08,EUR,704,32,8,110.00
+2026-10-26,Search · brand,12.88,EUR,148,37,23,316.25
+2026-10-26,Search · generic coffee,21.26,EUR,528,24,7,96.25
+2026-10-27,Search · brand,14.42,EUR,164,41,28,385.00
+2026-10-27,Search · generic coffee,21.60,EUR,528,24,9,123.75
+2026-10-28,Search · brand,11.96,EUR,136,34,26,357.50
+2026-10-28,Search · generic coffee,25.18,EUR,616,28,8,110.00
+2026-10-29,Search · brand,16.37,EUR,188,47,37,508.75
+2026-10-29,Search · generic coffee,25.24,EUR,616,28,10,137.50
+2026-10-30,Search · brand,13.84,EUR,160,40,46,632.50
+2026-10-30,Search · generic coffee,26.75,EUR,660,30,8,110.00
+2026-10-31,Search · brand,13.71,EUR,156,39,42,577.50
+2026-10-31,Search · generic coffee,27.59,EUR,682,31,11,151.25

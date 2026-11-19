@@ -36,11 +36,30 @@ function bundle(db, pid) {
     notes: { analysis: db.note(pid, 'analysis'), critique: db.note(pid, 'critique') },
     namedRuns: db.namedRuns(pid).slice(-40).reverse(), families: RUNS.FAMILIES,
     operational: (() => { const k = RUNS.known(db, pid); return { skus: k.skus, promos: k.promos }; })(),
-    pulse: pulseView(db, project), experiments: experimentsView(db, project), content: contentView(g.ev),
+    pulse: pulseView(db, project), ...(() => { const experiments = experimentsView(db, project); return { experiments, marketing: marketingView(db, pid, g.ev, experiments.list) }; })(), content: contentView(g.ev),
     dataIssues: (() => { const res = db.resolutions(pid); return g.ev.filter((e) => e.kind === 'panel' && e.data.panel.check && e.data.panel.check.bad).map((e) => ({ ev: e.id, label: e.label, name: e.name, check: e.data.panel.check, columns: e.data.panel.columns, revenueUnit: e.data.panel.revenueUnit, priceUnit: e.data.panel.priceUnit, resolution: res[`panel:${e.id}`] || null })); })(),
     changeRequests: g.ev.filter((e) => e.kind === 'change_request').map((e) => ({ ev: e.id, label: e.label, ...e.data.change, applied: (db.note(pid, 'cr_applied') || {})[e.data.change.id] || null })),
     llm: { mode: llm.MODE, model: llm.MODEL },
   };
+}
+
+// ---------- marketing spend ----------
+function marketingView(db, pid, ev, experiments) {
+  const M = require('./marketing');
+  const live = ev.filter((e) => !(e.data && e.data.otherCase));
+  const items = live.filter((e) => e.kind === 'marketing').map((e) => M.read(e.text, e.name)).filter(Boolean);
+  const claims = live.flatMap((e) => ((e.data && e.data.claims) || []).map((c) => ({ ...c, label: e.label, ev: e.id })));
+  const a = M.analyze(items, claims, experiments);
+  if (!items.length && !a.budget) return null;
+  // what the paused channel claimed, as a share of real orders, in the test regions before the test
+  const ctx = {};
+  const H = a.holdbacks[0]; const x = H && experiments.find((e) => e.id === H.id);
+  if (x) {
+    const d = x.design; const from = d.startDay - d.preWeeks * 7;
+    const orders = opRows(db, pid).filter((r) => d.test.includes(r.region) && r.day >= from && r.day < d.startDay && r.sku === d.sku).reduce((s, r) => s + r.qty, 0);
+    if (orders) ctx.claimedShare = H.claimedPre / orders;
+  }
+  return { sources: live.filter((e) => e.kind === 'marketing').map((e) => ({ id: e.id, label: e.label, name: e.name, ...e.data.marketing })), analysis: a, answers: M.answers(a, ctx), ctx };
 }
 
 // ---------- content performance ----------
@@ -91,8 +110,8 @@ function designExperiment(db, pid, body) {
   if (!rows.length) throw new HttpError(409, 'برای طراحی آزمون به داده فاکتور نیاز است');
   if (cov < start.day - 7) throw new HttpError(409, 'داده فروش تا نزدیک تاریخ شروع نمی‌رسد؛ دوره پیش از آزمون قابل سنجش نیست');
   const design = EXP.design(rows, spec);
-  const input = Object.fromEntries(['name', 'option', 'action', 'metric', 'guardrail', 'sku', 'channel', 'unit', 'start', 'weeks', 'preWeeks', 'seed'].map((k) => [k, k === 'seed' ? spec.seed : body[k] ?? '']));
-  return { input, name: String(body.name), option: body.option || '', action: String(body.action), metric: String(body.metric || 'فروش دوهفته‌ای (تعداد)'), guardrail: String(body.guardrail || 'درآمد خالص همان کالا'),
+  const input = Object.fromEntries(['name', 'option', 'action', 'metric', 'guardrail', 'sku', 'channel', 'unit', 'start', 'weeks', 'preWeeks', 'seed', 'holdback'].map((k) => [k, k === 'seed' ? spec.seed : body[k] ?? '']));
+  return { input, holdback: String(body.holdback || ''), name: String(body.name), option: body.option || '', action: String(body.action), metric: String(body.metric || 'فروش دوهفته‌ای (تعداد)'), guardrail: String(body.guardrail || 'درآمد خالص همان کالا'),
     start: Cal.fmt(start), calendar: start.cal, end: Cal.fmt(Cal.fromDay(design.endDay, start.cal)), design };
 }
 
@@ -136,7 +155,7 @@ function importPreview(db, pid, name, buf, body) {
   const ext = (name.split('.').pop() || '').toLowerCase();
   if (!['csv', 'tsv', 'txt', 'xlsx', 'xlsm'].includes(ext)) return { canonical: false, kind: null, message: 'فایل جدولی نیست' };
   let table; try { table = IMP.readTable(name, buf); } catch (e) { throw new HttpError(400, 'فایل خوانده نشد: ' + String(e.message).split('\n')[0]); }
-  if (ext !== 'xlsx' && ext !== 'xlsm') { const txt = buf.toString('utf8'); if (require('./panel').isPanel(txt) || PULSE.isResponses(txt) || require('./content').isContent(txt, name)) return { canonical: true, kind: null, table: { format: 'csv', headers: table.headers, rows: table.rows.length } }; }
+  if (ext !== 'xlsx' && ext !== 'xlsm') { const txt = buf.toString('utf8'); if (require('./panel').isPanel(txt) || PULSE.isResponses(txt) || require('./content').isContent(txt, name) || require('./marketing').isMarketing(txt, name)) return { canonical: true, kind: null, table: { format: 'csv', headers: table.headers, rows: table.rows.length } }; }
   const canon = ext !== 'xlsx' && ext !== 'xlsm' ? IMP.isCanonical(table.headers) : null;
   const kind = body.kind || canon || IMP.detectKind(table.headers);
   const base = { canonical: !!canon, kind, table: { format: table.format, delimiter: table.delimiter, sheet: table.sheet || null, headers: table.headers, rows: table.rows.length, sample: table.rows.slice(0, 5) } };
@@ -215,7 +234,7 @@ async function handle(db, method, url, body) {
       // isolation: a document stamped with another case's code is flagged, not silently mixed in
       const codes = [...new Set(prior.map((x) => x.data && x.data.meta && x.data.meta.caseCode).filter(Boolean))];
       if (meta.caseCode && codes.length && !codes.includes(meta.caseCode)) { ing.status = 'flagged'; ing.data.flags = [...(ing.data.flags || []), `کد پرونده این سند (${meta.caseCode}) با کد پرونده این پروژه (${codes.join('، ')}) فرق دارد`]; ing.data.otherCase = true; }
-      const kind = ing.op ? ing.op.kind : ing.data.content ? 'content' : ing.data.panel ? 'panel' : ing.data.change ? 'change_request' : ing.data.table ? 'table' : ing.data.responses ? 'responses' : 'unclassified';
+      const kind = ing.op ? ing.op.kind : ing.data.content ? 'content' : ing.data.marketing ? 'marketing' : ing.data.panel ? 'panel' : ing.data.change ? 'change_request' : ing.data.table ? 'table' : ing.data.responses ? 'responses' : 'unclassified';
       const e = { id: R.uid('e_'), project_id: pid, label, name, type: ing.type, kind, source: body.source, date: body.date, status: ing.status, synthetic: !!body.synthetic, text: ing.text, data: { ...ing.data, note: ing.note, sha256, bytes: original.length, version: sameName + 1 }, created: R.nowISO() };
       db.insertEvidence(e);
       if (ing.op) {

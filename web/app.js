@@ -11,7 +11,7 @@ const faTime = (iso) => { try { return new Date(iso).toLocaleString('fa-IR-u-ca-
 const APPROVAL = { draft: ['پیش‌نویس', 's-mute'], in_review: ['در بازبینی', 's-info'], approved: ['تأییدشده', 's-ok'], rejected: ['ردشده', 's-bad'], needs_review: ['نیازمند بازبینی', 's-warn'], superseded: ['جایگزین‌شده', 's-mute'] };
 const SUFF = { sufficient: ['کافی', 's-ok'], partial: ['ناقص', 's-warn'], insufficient: ['ناکافی؛ تحلیل متوقف', 's-bad'], conflicting: ['کافی با تعارض باز', 's-warn'] };
 const CAT = { fact: 'واقعیت', hypothesis: 'فرضیه', insight: 'بینش' };
-const KIND = { content: 'عملکرد محتوا', panel: 'جدول فروش دوره‌ای', change_request: 'درخواست تغییر', responses: 'پاسخ نظرسنجی', invoices: 'فاکتور فروش', campaigns: 'کمپین و پروموشن', brief: 'بریف', catalog: 'کاتالوگ', messaging: 'پیام برند', feedback: 'بازخورد مشتری', competitors: 'رقبا', plan: 'برنامه/گزارش', note: 'یادداشت', table: 'جدول عملکرد', other: 'سایر', unclassified: 'طبقه‌بندی‌نشده' };
+const KIND = { marketing: 'هزینه و بودجه بازاریابی', content: 'عملکرد محتوا', panel: 'جدول فروش دوره‌ای', change_request: 'درخواست تغییر', responses: 'پاسخ نظرسنجی', invoices: 'فاکتور فروش', campaigns: 'کمپین و پروموشن', brief: 'بریف', catalog: 'کاتالوگ', messaging: 'پیام برند', feedback: 'بازخورد مشتری', competitors: 'رقبا', plan: 'برنامه/گزارش', note: 'یادداشت', table: 'جدول عملکرد', other: 'سایر', unclassified: 'طبقه‌بندی‌نشده' };
 const MODE = { anthropic: 'مدل زنده (Claude)', scripted: 'خروجی ضبط‌شده مدل', none: 'بدون مدل' };
 const STAGES = ['تعریف مسئله', 'دریافت شواهد', 'بررسی کفایت', 'تحلیل وضعیت', 'ساخت گزینه‌ها', 'ارزیابی و تصمیم', 'خروجی راهبردی', 'بازبینی و اصلاح'];
 const STAGE_TAB = ['brief', 'evidence', 'evidence', 'analysis', 'options', 'options', 'report', 'history'];
@@ -139,10 +139,10 @@ function viewProject() {
   const nr = b.outputs.filter((o) => o.status === 'needs_review').length;
   // the communications track: content analysis is live, the rest of its outputs are templates
   const comms = t.id === 'comms';
-  const tabs = comms ? [['content', 'عملکرد محتوا'], ['brief', 'بریف'], ['evidence', 'شواهد'], ['history', 'تاریخچه']]
-    : [['overview', 'نمای مدیر'], ['brief', 'بریف'], ['evidence', 'شواهد'], ['ask', 'پرسش از داده'], ...(b.content ? [['content', 'عملکرد محتوا']] : []), ['analysis', 'تحلیل'], ['options', 'گزینه‌ها'], ['pulse', 'نبض مشتری'], ['test', 'آزمون اقدام'], ['report', 'گزارش و تصمیم'], ['history', 'تاریخچه']];
+  const tabs = comms ? [['content', 'عملکرد محتوا'], ...(b.marketing ? [['marketing', 'بودجه و تبلیغات']] : []), ...((b.operational || {}).skus || []).length ? [['test', 'آزمون اقدام']] : [], ['brief', 'بریف'], ['evidence', 'شواهد'], ['history', 'تاریخچه']]
+    : [['overview', 'نمای مدیر'], ['brief', 'بریف'], ['evidence', 'شواهد'], ['ask', 'پرسش از داده'], ...(b.content ? [['content', 'عملکرد محتوا']] : []), ...(b.marketing ? [['marketing', 'بودجه و تبلیغات']] : []), ['analysis', 'تحلیل'], ['options', 'گزینه‌ها'], ['pulse', 'نبض مشتری'], ['test', 'آزمون اقدام'], ['report', 'گزارش و تصمیم'], ['history', 'تاریخچه']];
   if (!tabs.some(([k]) => k === ui.tab)) ui.tab = tabs[0][0];
-  const body = { overview: tOverview, brief: tBrief, evidence: tEvidence, ask: tAsk, content: tContent, analysis: tAnalysis, options: tOptions, pulse: tPulse, test: tTest, report: tReport, history: tHistory }[ui.tab] || tOverview;
+  const body = { overview: tOverview, brief: tBrief, evidence: tEvidence, ask: tAsk, content: tContent, marketing: tMarketing, analysis: tAnalysis, options: tOptions, pulse: tPulse, test: tTest, report: tReport, history: tHistory }[ui.tab] || tOverview;
   return `<div class="phead"><div class="row" style="justify-content:space-between"><div><h1>${esc(p.org)}</h1><p class="muted">${esc(p.problem)}</p></div><div class="row"><span class="pill s-acc">${t.name}</span>${comms ? '' : pill(SUFF, b.sufficiency.overall)}${b.evidence.some((e) => e.synthetic) ? '<span class="pill s-warn">داده مصنوعی</span>' : ''}</div></div>
    ${comms ? `<div class="note small">${esc(t.partial || '')}</div>` : `<div class="steps">${steps}</div>`}
    <div class="tabs" role="tablist">${tabs.map(([k, l]) => `<button class="tab" role="tab" data-a="tab" data-t="${k}" aria-selected="${ui.tab === k}">${l}${k === 'report' && nr ? '<span class="dot"></span>' : ''}${k === 'evidence' && b.evidence.some((e) => e.status === 'flagged') ? '<span class="dot" style="background:var(--ochre)"></span>' : ''}</button>`).join('')}</div></div>${body(b)}`;
@@ -431,6 +431,20 @@ async function showEvidence(eid, quote) {
 
 
 
+
+/* ---------- marketing spend ---------- */
+function tMarketing(b) {
+  const M = b.marketing;
+  if (!M) return `<div class="empty">هنوز داده بازاریابی ثبت نشده است. خروجی Meta Ads یا Google Ads (CSV با هزینه و واحد پول) و برنامه بودجه (کانال، ماه، مبلغ برنامه) را در برگه شواهد بارگذاری کنید.</div>`;
+  const A = M.analysis; const U = A.unit ? ' ' + A.unit : '';
+  const cards = (M.answers || []).map((r) => `<div class="panel stack"><h3>${esc(r.title)}</h3>${answerBody({ data: r }, false)}</div>`).join('');
+  const d2 = (x) => x === null ? '—' : fa(x.toFixed(2));
+  const camp = A.campaigns.length && A.currencyOk ? `<div class="panel stack"><div class="panel-h"><h3>کمپین‌ها</h3><span class="small muted">نتیجه و ارزش، عدد خود پلتفرم است</span></div><div class="tbl-wrap"><table class="small"><tr><th>کمپین</th><th>کانال</th><th class="num">هزینه</th><th class="num">هر کلیک</th><th class="num">هر نتیجه (ادعای پلتفرم)</th><th class="num">ارزش به هزینه (ادعای پلتفرم)</th></tr>${A.campaigns.map((c) => `<tr><td>${esc(c.value)}</td><td>${esc(c.channel)}</td><td class="num">${num(c.spend)}${esc(U)}</td><td class="num">${d2(c.cpc)}</td><td class="num">${d2(c.cpr)}</td><td class="num">${c.roas === null ? '—' : d2(c.roas) + '×'}</td></tr>`).join('')}</table></div></div>` : '';
+  const plan = A.plan ? `<div class="panel stack"><h3>برنامه در برابر هزینه واقعی</h3><div class="tbl-wrap"><table class="small"><tr><th>کانال</th><th class="num">برنامه</th><th class="num">واقعی</th><th class="num">فاصله</th></tr>${A.plan.lines.map((l) => `<tr><td>${esc(l.channel)}</td><td class="num">${num(l.planned)}</td><td class="num">${l.actual === null ? '<span class="muted">بدون داده</span>' : num(l.actual)}</td><td class="num">${l.diff === null ? '—' : `<span style="color:${Math.abs(l.diff) > 0.15 ? 'var(--bad)' : 'inherit'}">${fa((Math.round(l.diff * 1000) / 10).toString())}٪</span>`}</td></tr>`).join('')}</table></div><p class="small muted">مبالغ به${esc(U)}؛ ${A.plan.months.length ? `ماه‌های ${fa(A.plan.months[0])} تا ${fa(A.plan.months[A.plan.months.length - 1])}` : 'کل دوره'}.</p></div>` : '';
+  const src = M.sources.length ? `<div class="panel stack"><h3>منابع</h3><ul class="log">${M.sources.map((x) => `<li><button class="chip" data-a="ev" data-e="${x.id}">${esc(x.label)}</button> <span dir="ltr" class="mono small">${esc(x.name)}</span> · ${x.kind === 'budget' ? 'برنامه بودجه' : `${x.channels.map(esc).join('، ')} · ${fa(x.from)} تا ${fa(x.to)}`}${x.unit ? ' · ' + esc(x.unit) : ' <span class="pill s-bad">بدون واحد پول</span>'}</li>`).join('')}</ul></div>` : '';
+  return `<div class="stack">${cards}<div class="grid g2">${plan}${camp}</div>${src}<div class="note small">عدد «نتیجه» و «ارزش تبدیل» را خود پلتفرم شمرده و خریدی را که بدون تبلیغ هم رخ می‌داد به حساب خودش می‌گذارد. سهم واقعی هر کانال فقط از مقایسه با گروه کنترل به دست می‌آید (برگه «آزمون اقدام»).</div></div>`;
+}
+
 /* ---------- content performance ---------- */
 const V = { higher: ['بیشتر از بقیه', 's-ok'], lower: ['کمتر از بقیه', 's-bad'], same: ['تفاوت روشن نیست', 's-mute'], small: ['نمونه کم', 's-warn'], none: ['—', 's-mute'] };
 function tContent(b) {
@@ -477,7 +491,8 @@ function tPulse(b) {
 const XS = { draft: ['پیش‌نویس', 's-mute'], registered: ['ثبت و قفل‌شده', 's-acc'] };
 const XV = { positive: ['اثر مثبت', 's-ok'], negative: ['اثر منفی', 's-bad'], inconclusive: ['نامعلوم', 's-warn'] };
 const sgn = (x) => `<span dir="ltr" style="unicode-bidi:isolate">${x >= 0 ? '+' : '−'}${fa(Math.abs(Math.round(x * 1000) / 10).toFixed(1))}٪</span>`;
-function xChart(r) {
+function xChart(r, unit) {
+  const U = unit === 'region' ? 'مناطق' : 'فروشگاه‌های';
   const pts = [...r.series.pre.map((p) => ({ ...p, ph: 'pre' })), ...r.series.post.map((p) => ({ ...p, ph: 'post' }))];
   const W = 560, H = 140, pl = 8, pr = 8, pt = 10, pb = 18; const mx = Math.max(...pts.flatMap((p) => [p.t, p.c])) * 1.1 || 1;
   const x = (i) => pl + (W - pl - pr) * i / Math.max(1, pts.length - 1), y = (v) => pt + (H - pt - pb) * (1 - v / mx);
@@ -487,7 +502,7 @@ function xChart(r) {
    <polyline points="${pts.map((p, i) => `${x(i).toFixed(1)},${y(p.c).toFixed(1)}`).join(' ')}" fill="none" stroke="var(--info)" stroke-width="1.5" stroke-dasharray="3 3"/>
    <polyline points="${pts.map((p, i) => `${x(i).toFixed(1)},${y(p.t).toFixed(1)}`).join(' ')}" fill="none" stroke="var(--accent)" stroke-width="2"/>
    <text x="${pl}" y="${H - 4}" font-size="10">پیش از آزمون</text><text x="${W - pr}" y="${H - 4}" font-size="10" text-anchor="end">دوره آزمون</text></svg>
-   <div class="small muted">خط پیوسته: فروشگاه‌های آزمون. نقطه‌چین آبی: فروشگاه‌های کنترل. هر نقطه یک دوره دوهفته‌ای؛ دوره‌های پروموشن از پایه حذف شده‌اند.</div>`;
+   <div class="small muted">خط پیوسته: ${U} آزمون. نقطه‌چین آبی: ${U} کنترل. هر نقطه یک دوره دوهفته‌ای؛ دوره‌های پروموشن از پایه حذف شده‌اند.</div>`;
 }
 function tTest(b) {
   const X = b.experiments || { list: [] }; const D = X.defaults || {};
@@ -506,6 +521,8 @@ function tTest(b) {
     <label class="f">دوره پایه (هفته)<input id="x-pre" type="number" min="8" max="52" value="${v('preWeeks', 26)}"></label>
     <label class="f">بذر تصادفی<input id="x-seed" value="${v('seed')}" placeholder="خالی = تصادفی"></label>
     <label class="f">معیار اصلی<input id="x-metric" value="${v('metric', 'فروش دوهفته‌ای (تعداد)')}"></label>
+    <label class="f">آزمون نگه‌داشتن: کانال متوقف‌شده<select id="x-holdback" class="inp"><option value="">— (اقدام دیگر)</option>${(((b.marketing || {}).analysis || {}).channels || []).map((c) => `<option value="${esc(c.value)}" ${D.holdback === c.value ? 'selected' : ''}>${esc(c.value)}</option>`).join('')}</select></label>
+    <label class="f">واحد آزمون<select id="x-unit" class="inp"><option value="store" ${D.unit !== 'region' ? 'selected' : ''}>فروشگاه</option><option value="region" ${D.unit === 'region' ? 'selected' : ''}>منطقه</option></select></label>
     <div style="grid-column:1/-1"><button class="btn primary" type="submit">طراحی آزمون</button></div></form></div>`;
   const card = (x) => {
     const d = x.design, r = x.readout;
@@ -522,13 +539,13 @@ function tTest(b) {
     else if (r.status !== 'complete') out = `<div class="note">ثبت‌شده توسط ${esc(x.registered.by)} · ${faTime(x.registered.t)} · اثر انگشت <span class="mono">${esc(x.registered.sha256.slice(0, 12))}</span><br>${r.status === 'waiting' ? 'هنوز داده‌ای از دوره آزمون نرسیده است.' : `${fa(r.observedWeeks)} از ${fa(r.weeks)} هفته داده رسیده است.`} نتیجه پیش از پایان دوره اعلام نمی‌شود.</div>`;
     else {
       const p = r.primary, g = r.guardrail;
-      const verdictText = r.verdict === 'positive' ? `فروش در فروشگاه‌های آزمون نسبت به جفت کنترلشان ${sgn(p.lift)} بیشتر تغییر کرد. کل بازه اطمینان بالای صفر است.` : r.verdict === 'negative' ? `فروش در فروشگاه‌های آزمون ${sgn(p.lift)} نسبت به کنترل تغییر کرد؛ کل بازه زیر صفر است.` : `اثر ${sgn(p.lift)} برآورد شد اما بازه اطمینان صفر را در بر می‌گیرد؛ این آزمون اثر را نه تأیید می‌کند نه رد.`;
+      const verdictText = r.verdict === 'positive' ? `فروش در ${d.unit === 'region' ? 'مناطق' : 'فروشگاه‌های'} آزمون نسبت به جفت کنترلشان ${sgn(p.lift)} بیشتر تغییر کرد. کل بازه اطمینان بالای صفر است.` : r.verdict === 'negative' ? `فروش در ${d.unit === 'region' ? 'مناطق' : 'فروشگاه‌های'} آزمون ${sgn(p.lift)} نسبت به کنترل تغییر کرد؛ کل بازه زیر صفر است.` : `اثر ${sgn(p.lift)} برآورد شد اما بازه اطمینان صفر را در بر می‌گیرد؛ این آزمون اثر را نه تأیید می‌کند نه رد.`;
       out = `<div class="stack"><div class="row"><span class="pill ${XV[r.verdict][1]}" style="font-size:.95rem">${XV[r.verdict][0]}</span><b style="font-size:1.4rem" class="num">${sgn(p.lift)}</b><span class="small muted">بازه ۹۵٪: ${sgn(p.low)} تا ${sgn(p.high)} · ${fa(p.pairs)} جفت</span></div>
        <p>${verdictText}</p>
        ${g ? `<p class="small">معیار محافظ (${esc(x.guardrail)}): ${sgn(g.lift)} <span class="muted">(${sgn(g.low)} تا ${sgn(g.high)})</span></p>` : ''}
        <p class="small muted">پیش از آزمون گفته شده بود اثرهای بزرگ‌تر از ${pct(d.mde)} قابل تشخیص‌اند. ثبت‌شده توسط ${esc(x.registered.by)} · اثر انگشت <span class="mono">${esc(x.registered.sha256.slice(0, 12))}</span></p>
-       ${xChart(p)}
-       <details><summary class="small">نحوه محاسبه</summary><div class="d-body small">برای هر جفت: لگاریتم (میانگین فروش دوره آزمون ÷ میانگین فروش پایه) برای فروشگاه آزمون، منهای همین برای فروشگاه کنترل. میانگین این اختلاف روی ${fa(p.pairs)} جفت، اثر است؛ پراکندگی بین جفت‌ها، خطا (توزیع t). دوره‌های پروموشن همان کالا و دوره‌های بدون داده توزیع‌کننده کنار گذاشته شده‌اند. این آزمون تصادفی است، پس اختلاف را می‌توان به اقدام نسبت داد؛ اما فقط درباره همین فروشگاه‌ها و همین فصل.</div></details></div>`;
+       ${xChart(p, d.unit)}
+       <details><summary class="small">نحوه محاسبه</summary><div class="d-body small">برای هر جفت: لگاریتم (میانگین فروش دوره آزمون ÷ میانگین فروش پایه) برای واحد آزمون، منهای همین برای واحد کنترل. میانگین این اختلاف روی ${fa(p.pairs)} جفت، اثر است؛ پراکندگی بین جفت‌ها، خطا (توزیع t). دوره‌های پروموشن همان کالا و دوره‌های بدون داده توزیع‌کننده کنار گذاشته شده‌اند. این آزمون تصادفی است، پس اختلاف را می‌توان به اقدام نسبت داد؛ اما فقط درباره همین واحدها و همین فصل.</div></details></div>`;
     }
     return `<div class="panel stack"><div class="panel-h"><div><span class="small muted">${esc((b.options.find((o) => o.id === x.option) || {}).title || '')} · ${esc(SKU_FA[d.sku] || d.sku)} · ${esc((d.channel || 'همه کانال‌ها').split('؛').join('، '))} · ${fa(x.start)} تا ${fa(x.end)}</span><h3>${esc(x.name)}</h3><span class="small">${esc(x.action)}</span></div><span class="pill ${XS[x.status][1]}">${XS[x.status][0]}</span></div>${design}${out}</div>`;
   };
@@ -599,7 +616,7 @@ document.addEventListener('submit', async (e) => {
     if (f.id && f.id.startsWith('dd-')) { const choice = (e.submitter && e.submitter.dataset.choice) || 'recompute'; await act(api('POST', `/api/projects/${ui.pid}/data-decision`, { evidence: f.dataset.ev, choice, who: $('#dd-who-' + f.dataset.ev).value, note: $('#dd-note-' + f.dataset.ev).value }), 'تصمیم داده ثبت شد'); }
     if (f.id && f.id.startsWith('cr-')) { const r = await act(api('POST', `/api/projects/${ui.pid}/change-requests/${f.dataset.ev}/apply`, { who: $('#cr-who-' + f.dataset.ev).value })); toast(`بریف نسخه ${fa(r.brief.version)} · ${fa(r.change.flagged.length)} خروجی نیازمند بازبینی`); }
     if (f.id === 'pwform') { await act(api('POST', `/api/projects/${ui.pid}/pulse/wording`, { finding: f.dataset.f, item: $('#pw-item').value, who: 'مدیر پروژه' }), 'متن پرسش ذخیره شد'); closeModal(); }
-    if (f.id === 'xform') { await act(api('POST', `/api/projects/${ui.pid}/experiments`, { name: $('#x-name').value, option: $('#x-option').value, sku: $('#x-sku').value, action: $('#x-action').value, channel: $('#x-channel').value, start: $('#x-start').value, weeks: $('#x-weeks').value, preWeeks: $('#x-pre').value, seed: $('#x-seed').value, metric: $('#x-metric').value, who: 'مدیر بازاریابی' }), 'طرح آزمون ساخته شد'); }
+    if (f.id === 'xform') { await act(api('POST', `/api/projects/${ui.pid}/experiments`, { name: $('#x-name').value, option: $('#x-option').value, sku: $('#x-sku').value, action: $('#x-action').value, channel: $('#x-channel').value, start: $('#x-start').value, weeks: $('#x-weeks').value, preWeeks: $('#x-pre').value, seed: $('#x-seed').value, metric: $('#x-metric').value, holdback: ($('#x-holdback') || {}).value || '', unit: ($('#x-unit') || {}).value || 'store', who: 'مدیر بازاریابی' }), 'طرح آزمون ساخته شد'); }
     if (f.id && f.id.startsWith('xreg-')) { await act(api('POST', `/api/projects/${ui.pid}/experiments/${f.dataset.x}/register`, { who: $('#xr-who-' + f.dataset.x).value }), 'آزمون ثبت و قفل شد'); }
     if (f.id === 'cmform') { const tx = $('#cm-text').value.trim(); if (!tx) return; await act(api('POST', `/api/projects/${ui.pid}/comments`, { author: $('#cm-who').value || 'بازبین', text: tx }), 'نظر ذخیره شد'); }
     if (f.id === 'upform') {

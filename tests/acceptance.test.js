@@ -643,6 +643,45 @@ at('X-24', 'عملکرد محتوا', 'خروجی اینستاگرام و تلگ
   obs('خروجی کانالی که تعداد بازدید ندارد پذیرفته شد و همین را اعلام کرد؛ هیچ نرخی از آن ساخته نشد');
 });
 
+at('X-25', 'هزینه بازاریابی و بودجه', 'خروجی Meta و Google با دو شکل واحد پول خوانده شود؛ جمع‌ها با محاسبه مستقل یکی باشد؛ کانال بی‌داده صفر حساب نشود؛ نتیجه پلتفرم «ادعا» باشد؛ در پرونده رسمی A پیشنهاد آژانس با بودجه مقایسه و پیش‌بینی بی‌مبنا علامت بخورد', async () => {
+  const app = await fresh(); const { ok } = app; const N = await pidOf(app, 'قهوه نوا');
+  const b = await ok('GET', `/api/projects/${N}`); const A = b.marketing.analysis;
+  assert.ok(A.currencyOk); assert.equal(A.unit, 'یورو'); assert.deepEqual(A.channels.map((c) => c.value).sort(), ['Google Ads', 'Meta']);
+  const csv = (f) => fs.readFileSync(path.join(ROOT, 'data/cases/nova', f), 'utf8').trim().split('\n').slice(1).map((l) => l.split(','));
+  const meta = csv('04-meta-ads.csv').reduce((a, r) => a + Number(r[3]), 0), goog = csv('05-google-ads.csv').reduce((a, r) => a + Number(r[2]), 0);
+  assert.ok(Math.abs(A.channels.find((c) => c.value === 'Meta').spend - meta) < 1e-6); assert.ok(Math.abs(A.channels.find((c) => c.value === 'Google Ads').spend - goog) < 1e-6);
+  obs(`Meta «Amount spent (EUR)» و Google «Cost» با ستون «Currency code» هر دو یورو شناخته شدند؛ هزینه Meta ${meta.toFixed(0)} و Google ${goog.toFixed(0)} یورو، برابر محاسبه مستقل`);
+  const inf = A.plan.lines.find((l) => l.channel === 'Influencer'); assert.equal(inf.actual, null); assert.ok(A.plan.planned < A.plan.lines.reduce((a, l) => a + l.planned, 0));
+  assert.ok(A.plan.lines.find((l) => l.channel === 'Meta').diff > 0.15);
+  obs(`Meta ${(A.plan.lines.find((l) => l.channel === 'Meta').diff * 100).toFixed(1)}٪ بالاتر از برنامه؛ خط Influencer برنامه دارد ولی داده ندارد و در جمع صفر حساب نشد`);
+  const claimCard = b.marketing.answers.find((c) => c.title.includes('به گزارش خودش')); assert.equal(claimCard.answer.confidence.level, 'low'); assert.ok(claimCard.answer.claim.includes('پلتفرم شمرده'));
+  assert.ok(b.metrics.some((m) => m.id.endsWith('.mkt.roas.Meta') && m.basis === 'documentary'));
+  const inc = b.marketing.answers.find((c) => c.title.includes('واقعاً چقدر')); assert.ok(inc.answer.claim.startsWith('معلوم نیست'));
+  obs('نتیجه و ارزش تبدیل به‌عنوان «ادعای پلتفرم» با اطمینان کم آمد؛ پیش از هر آزمون، فروش اضافه از تبلیغات «معلوم نیست»');
+  const AA = await pidOf(app, 'آوای دشت'); const ba = await ok('GET', `/api/projects/${AA}`); const bc = ba.marketing.analysis.budget;
+  assert.equal(bc.budget.value, 18); assert.ok(Math.abs(bc.proposals[0].share - 12 / 18) < 1e-9); assert.equal(bc.forecasts[0].value, 40); assert.equal(bc.shares.length, 3);
+  obs('پرونده A: بودجه نیمه دوم (A01، ۱۸ میلیارد تومان)؛ پیشنهاد آژانس (A09، ۱۲ میلیارد تومان) ۶۷٪ آن؛ پیش‌بینی «۴۰٪» بدون مبنای محاسبه؛ سهم‌های برنامه ۱۴۰۴ (A04) همه نقل‌قول از سند');
+});
+
+at('X-26', 'آزمون نگه‌داشتن تبلیغات', 'توقف یک کانال در نیمی از مناطق جفت‌شده طراحی و قفل شود؛ پس از رسیدن داده، فروش اضافه واقعی کانال با بازه گزارش شود و کنار سهم ادعایی همان کانال بیاید', async () => {
+  const app = await fresh(); const { ok } = app; const N = await pidOf(app, 'قهوه نوا');
+  const D = (await ok('GET', `/api/projects/${N}`)).experiments.defaults; assert.equal(D.holdback, 'Meta'); assert.equal(D.unit, 'region');
+  const x = (await ok('POST', `/api/projects/${N}/experiments`, D)).experiment; const d = x.data.design;
+  assert.equal(d.unit, 'region'); assert.equal(d.test.length, 8); assert.ok(d.ok); assert.equal(x.data.holdback, 'Meta');
+  await ok('POST', `/api/projects/${N}/experiments/${x.id}/register`, { who: 'مدیر آژانس' });
+  obs(`${d.test.length} منطقه آزمون و ${d.control.length} منطقه کنترل، جفت‌شده بر اساس حجم سفارش؛ کمترین اثر قابل تشخیص ${(d.mde * 100).toFixed(1)}٪؛ طرح پیش از دوره آزمون قفل شد`);
+  const up = await ok('POST', `/api/projects/${N}/evidence`, { name: '08-orders-test-period.csv', source: 'فروشگاه آنلاین', date: '2026-11-01', content_base64: fs.readFileSync(path.join(ROOT, 'data/cases/nova/followup/08-orders-test-period.csv')).toString('base64') });
+  const ro = up.bundle.experiments.list.find((e) => e.id === x.id).readout; assert.equal(ro.status, 'complete'); assert.equal(ro.verdict, 'negative');
+  const H = up.bundle.marketing.analysis.holdbacks[0]; assert.equal(H.channel, 'Meta'); const share = up.bundle.marketing.ctx.claimedShare;
+  assert.ok(share > 0.2 && share > -ro.primary.lift * 2);
+  // no test region had Meta spend during the test: the pause is in the data
+  const rows = fs.readFileSync(path.join(ROOT, 'data/cases/nova/04-meta-ads.csv'), 'utf8').trim().split('\n').slice(1).map((l) => l.split(','));
+  const s0 = Date.UTC(2026, 8, 3) / 864e5, s1 = s0 + 41; const day = (t) => Date.UTC(+t.slice(0, 4), +t.slice(5, 7) - 1, +t.slice(8, 10)) / 864e5;
+  assert.ok(!rows.some((r) => d.test.includes(r[2]) && day(r[0]) >= s0 && day(r[0]) <= s1));
+  const card = up.bundle.marketing.answers.find((c) => c.title.startsWith('Meta واقعاً')); assert.ok(card);
+  obs(`توقف Meta: ${(ro.primary.lift * 100).toFixed(1)}٪ (بازه ${(ro.primary.low * 100).toFixed(1)} تا ${(ro.primary.high * 100).toFixed(1)}٪)؛ Meta پیش از آزمون ${(share * 100).toFixed(0)}٪ سفارش‌های همین مناطق را به خودش نسبت می‌داد. در داده مصنوعی، اثر واقعی کاشته‌شده حدود ۹٪ بود`);
+});
+
 test.after(() => {
   const llm = process.env.DIDRAH_LLM;
   const SUFF = { sufficient: 'کافی', partial: 'ناقص', insufficient: 'ناکافی', conflicting: 'کافی با تعارض باز' };
