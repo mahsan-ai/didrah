@@ -12,11 +12,13 @@ Rules: **17 minutes**, questions after; past 20 minutes costs points, so stop on
 | --- | --- | --- |
 | 0:00–1:30 | Problem and the one idea | Section 1 below, one sentence each. No slides of features |
 | 1:30–2:30 | How it works, one picture | The pipeline: files in → rule checks and bounded agents → human decision → revision. Say the three rules |
-| 2:30–11:30 | **Video** (`docs/video/didrah-demo.mp4`, about 9 min) | Narrate over it using `docs/video/chapters.md`; the caption bar tells you which step is on screen. Pause the video if a point needs a second |
-| 11:30–13:00 | Data and proof | Official package unchanged (hashes checked); sample cases for invoices, survey, content and ads; 46 automated tests including a fake-output test and an unseen-case test |
-| 13:00–14:30 | Model layer | Provider-independent: Claude, any OpenAI-compatible service, or recorded output; every reply verified the same way |
-| 14:30–16:00 | What comes next | Real company data, direct data connections, brand memory |
-| 16:00–17:00 | Close | The one sentence from section 1, then «سؤال‌ها را با کمال میل جواب می‌دهم.» |
+| 2:30–10:30 | **Video** (`docs/video/didrah-demo.mp4`, 7:52) | Narrate over it with `docs/video/NARRATION.md` (one line per caption); `chapters.md` has each caption's time. The ~8 seconds left per point allow one short pause |
+| 10:30–12:00 | Data and proof | Official package unchanged (hashes checked); sample cases for invoices, survey, content and ads; 46 automated tests including a fake-output test and an unseen-case test |
+| 12:00–13:30 | Model layer | Provider-independent: Claude, any OpenAI-compatible service, or recorded output; every reply verified the same way |
+| 13:30–15:00 | What comes next | Real company data, direct data connections, brand memory |
+| 15:00–16:00 | Close | The one sentence from section 1, then «سؤال‌ها را با کمال میل جواب می‌دهم.» |
+
+This leaves one minute of slack before 17:00 for a slow start or a pause.
 
 Backup if the video won't play: the app itself (`npm run demo`, then the «آوای دشت» card), or the screenshots `docs/screenshots/19-pipeline.png` onward.
 
