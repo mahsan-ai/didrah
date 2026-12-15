@@ -13,7 +13,7 @@ Rules: **17 minutes**, questions after; past 20 minutes costs points, so stop on
 | 0:00–1:30 | Problem and the one idea | Section 1 below, one sentence each. No slides of features |
 | 1:30–2:30 | How it works, one picture | The pipeline: files in → rule checks and bounded agents → human decision → revision. Say the three rules |
 | 2:30–10:30 | **Video** (`docs/video/didrah-demo.mp4`, 7:52) | Narrate over it with `docs/video/NARRATION.md` (one line per caption); `chapters.md` has each caption's time. The ~8 seconds left per point allow one short pause |
-| 10:30–12:00 | Data and proof | Official package unchanged (hashes checked); sample cases for invoices, survey, content and ads; 46 automated tests including a fake-output test and an unseen-case test |
+| 10:30–12:00 | Data and proof | Official package unchanged (hashes checked); sample cases for invoices, survey, content and ads; 47 automated tests including a fake-output test and an unseen-case test |
 | 12:00–13:30 | Model layer | Provider-independent: Claude, any OpenAI-compatible service, or recorded output; every reply verified the same way |
 | 13:30–15:00 | What comes next | Real company data, direct data connections, brand memory |
 | 15:00–16:00 | Close | The one sentence from section 1, then «سؤال‌ها را با کمال میل جواب می‌دهم.» |
@@ -84,7 +84,7 @@ On «آوای دشت» → «بودجه و تبلیغات»: «پیشنهاد آ
 
 ### Proof (1 min)
 
-«آزمون‌های پذیرش»: 46 tests. Mention X-23: «یک پرونده سوم ناآشنا با سرستون انگلیسی، یورو و ماه میلادی؛ بدون تغییر کد خوانده شد، ماه خالی و ردیف ناسازگارش پیدا شد.»
+«آزمون‌های پذیرش»: 47 tests. Mention X-23: «یک پرونده سوم ناآشنا با سرستون انگلیسی، یورو و ماه میلادی؛ بدون تغییر کد خوانده شد، ماه خالی و ردیف ناسازگارش پیدا شد.»
 
 ---
 

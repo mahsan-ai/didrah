@@ -78,11 +78,12 @@ function extractJson(text) {
   return null;
 }
 async function callCompat(task, schema, userText) {
-  const ask = async (messages) => {
+  const ask = async (messages, attempt = 0) => {
     const body = { model: MODEL, messages, temperature: 0.2, max_tokens: 16000 };
     const r = await fetch(`${COMPAT_URL}/chat/completions`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${COMPAT_KEY}` }, body: JSON.stringify(body), signal: AbortSignal.timeout(300000) });
     const j = await r.json().catch(() => ({}));
     if (r.status === 401 || r.status === 403) throw new Error('کلید API نامعتبر است یا دسترسی ندارد');
+    if ((r.status === 429 || r.status >= 500) && attempt < 3) { await new Promise((ok) => setTimeout(ok, [5000, 15000, 30000][attempt])); return ask(messages, attempt + 1); } // busy or briefly down: wait and retry
     if (r.status === 429) throw new Error('محدودیت نرخ API؛ کمی بعد دوباره اجرا کنید');
     if (!r.ok) throw new Error(`خطای API (${r.status}): ${(j.error && (j.error.message || j.error)) || r.statusText}`);
     const ch = j.choices && j.choices[0];
