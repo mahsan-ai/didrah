@@ -77,10 +77,13 @@ The sample cases replay recorded model output so the demo is identical every tim
 | Mode | When | What runs |
 | --- | --- | --- |
 | `anthropic` | `ANTHROPIC_API_KEY` is set | Claude (default `claude-opus-5-5`) for document extraction, strategic analysis, options, critique, and routing free-text questions to a named run |
+| `openai` | `OPENAI_COMPAT_API_KEY` + `OPENAI_COMPAT_BASE_URL` (or `FREEAI_API_KEY`) is set | Any OpenAI-compatible service for the same tasks. The schema is sent in the prompt; the reply's JSON is extracted, checked against the schema and retried (busy service, cut-off reply, invalid JSON). If a document still fails, it is classified by rule and the run continues |
 | `scripted` | no key (default) | Model steps replay **recorded outputs** for the two sample cases; free-text questions are routed by a keyword rule. All SQL runs, rules and verification run for real. The header shows «خروجی ضبط‌شده مدل». |
 | `none` | `DIDRAH_LLM=none` | Model tasks are refused; ingestion, named runs and rules still work |
 
-Copy `.env.example` to `.env` to set a key. No secrets are committed.
+Copy `.env.example` to `.env` to set a key. No secrets are committed. Whatever the mode, every model reply goes through the same verification: quotes must be in the document, numbers must be computed metrics or labelled document claims, references must exist; anything else is rejected and logged.
+
+Tested with a free OpenAI-compatible router on official case A: the whole pipeline ran, the hidden instruction in A09 was flagged, and verification rejected the model's paraphrased quotes and unbacked numbers. A free reasoning model is slow (about 25 minutes per case) and its options are generic; for real use, a stronger model is recommended.
 
 ## Tests
 
