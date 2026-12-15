@@ -88,7 +88,7 @@ async function callCompat(task, schema, userText) {
     const ch = j.choices && j.choices[0];
     return { content: ch && ch.message ? ch.message.content : '', model: j.model || MODEL, usage: j.usage };
   };
-  const instr = `خروجی را فقط به‌صورت یک شیء JSON معتبر بده، بدون هیچ متن، توضیح یا \`\`\`. شیء باید دقیقاً با این JSON Schema بخواند (همه کلیدهای required لازم است؛ برای مقدار ناموجود رشته خالی یا آرایه خالی بگذار):\n${JSON.stringify(schema)}`;
+  const instr = `زبان: همه متن‌های خروجی (عنوان، متن، خلاصه، دلیل) فقط فارسی؛ هیچ جمله انگلیسی ننویس. نقل‌قول‌ها (quote/excerpt) را کلمه‌به‌کلمه از متن خود سند کپی کن، بدون ترجمه، خلاصه یا بازنویسی؛ اگر جمله دقیق را پیدا نمی‌کنی، آن مورد را نیاور. برای عدد فقط شناسهٔ کامل و دقیق معیار را به شکل {m:شناسه} بنویس، همان‌طور که در فهرست معیارها آمده.\n\nخروجی را فقط به‌صورت یک شیء JSON معتبر بده، بدون هیچ متن، توضیح یا \`\`\`. شیء باید دقیقاً با این JSON Schema بخواند (همه کلیدهای required لازم است؛ برای مقدار ناموجود رشته خالی یا آرایه خالی بگذار):\n${JSON.stringify(schema)}`;
   const messages = [{ role: 'system', content: SYSTEM + '\n\n' + instr }, { role: 'user', content: `وظیفه: ${task}\n\n${userText}` }];
   let res = await ask(messages); let parsed = extractJson(res.content); let chk = parsed && conform(schema, parsed);
   if (!parsed || chk.errs.length) { // one retry with the problem stated
