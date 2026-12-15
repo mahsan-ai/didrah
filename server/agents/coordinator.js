@@ -70,10 +70,11 @@ async function extract(db, project, ev) {
   let res;
   try { res = await llm.run({ task: 'خواندن و طبقه‌بندی سند', schema: schemas.extract, userText, scripted: { case: caseSlug(project), task: 'extract', item: ev.name } }); }
   catch (e) {
-    if (e.code !== 'NO_MODEL') { record(db, pid, 'extract', 'دریافت‌کننده', llm.MODE, 'error', `${ev.label}: ${e.message}`); return; }
-    // no model: classify by the document's name and title only, so the checklist stays honest; contents are not interpreted
+    // no model, or the model failed on this document: classify by the document's name and title only, so the
+    // run can continue and the checklist stays honest; contents are not interpreted. A failure is logged first.
+    if (e.code !== 'NO_MODEL') record(db, pid, 'extract', 'دریافت‌کننده', llm.MODE, 'error', `${ev.label}: ${e.message}`);
     const r = ruleClassify(ev, records); ev.kind = r.kind; ev.data = { ...ev.data, summary: r.summary, items: r.items, claims: [], ruleOnly: true }; db.updateEvidence(ev);
-    record(db, pid, 'extract', 'دریافت‌کننده', 'rule', 'ok', `${ev.label}: بدون مدل، از روی نام و عنوان سند «${KIND_FA[r.kind] || r.kind}» تشخیص داده شد${r.items ? `؛ ${R.fa(r.items.length)} مورد از ستون «${r.col}»` : ''}. متن سند تفسیر نشد؛ برای خواندن کامل، مدل زنده لازم است.`);
+    record(db, pid, 'extract', 'دریافت‌کننده', 'rule', 'ok', `${ev.label}: ${e.code === 'NO_MODEL' ? 'بدون مدل' : 'پاسخ مدل قابل استفاده نبود'}، از روی نام و عنوان سند «${KIND_FA[r.kind] || r.kind}» تشخیص داده شد${r.items ? `؛ ${R.fa(r.items.length)} مورد از ستون «${r.col}»` : ''}. متن سند تفسیر نشد؛ برای خواندن کامل، دوباره اجرا کنید.`);
     return;
   }
   const o = res.output; const rejected = [];
