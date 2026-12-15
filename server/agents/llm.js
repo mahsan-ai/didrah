@@ -78,24 +78,29 @@ function extractJson(text) {
   return null;
 }
 async function callCompat(task, schema, userText) {
-  const ask = async (messages, attempt = 0) => {
-    const body = { model: MODEL, messages, temperature: 0.2, max_tokens: 16000 };
+  const ask = async (messages, maxTokens = 16000, attempt = 0) => {
+    const body = { model: MODEL, messages, temperature: 0.2, max_tokens: maxTokens };
     const r = await fetch(`${COMPAT_URL}/chat/completions`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${COMPAT_KEY}` }, body: JSON.stringify(body), signal: AbortSignal.timeout(300000) });
     const j = await r.json().catch(() => ({}));
     if (r.status === 401 || r.status === 403) throw new Error('کلید API نامعتبر است یا دسترسی ندارد');
-    if ((r.status === 429 || r.status >= 500) && attempt < 3) { await new Promise((ok) => setTimeout(ok, [5000, 15000, 30000][attempt])); return ask(messages, attempt + 1); } // busy or briefly down: wait and retry
+    if ((r.status === 429 || r.status >= 500) && attempt < 3) { await new Promise((ok) => setTimeout(ok, [5000, 15000, 30000][attempt])); return ask(messages, maxTokens, attempt + 1); } // busy or briefly down: wait and retry
     if (r.status === 429) throw new Error('محدودیت نرخ API؛ کمی بعد دوباره اجرا کنید');
     if (!r.ok) throw new Error(`خطای API (${r.status}): ${(j.error && (j.error.message || j.error)) || r.statusText}`);
     const ch = j.choices && j.choices[0];
-    return { content: ch && ch.message ? ch.message.content : '', model: j.model || MODEL, usage: j.usage };
+    const content = ch && ch.message ? ch.message.content || '' : '';
+    return { content, cut: (ch && ch.finish_reason === 'length') || !content.trim(), model: j.model || MODEL, usage: j.usage };
   };
   const instr = `زبان: همه متن‌های خروجی (عنوان، متن، خلاصه، دلیل) فقط فارسی؛ هیچ جمله انگلیسی ننویس. نقل‌قول‌ها (quote/excerpt) را کلمه‌به‌کلمه از متن خود سند کپی کن، بدون ترجمه، خلاصه یا بازنویسی؛ اگر جمله دقیق را پیدا نمی‌کنی، آن مورد را نیاور. برای عدد فقط شناسهٔ کامل و دقیق معیار را به شکل {m:شناسه} بنویس، همان‌طور که در فهرست معیارها آمده.\n\nخروجی را فقط به‌صورت یک شیء JSON معتبر بده، بدون هیچ متن، توضیح یا \`\`\`. شیء باید دقیقاً با این JSON Schema بخواند (همه کلیدهای required لازم است؛ برای مقدار ناموجود رشته خالی یا آرایه خالی بگذار):\n${JSON.stringify(schema)}`;
   const messages = [{ role: 'system', content: SYSTEM + '\n\n' + instr }, { role: 'user', content: `وظیفه: ${task}\n\n${userText}` }];
+  // up to two retries: a reply cut off at the token limit (reasoning models spend tokens thinking) is asked
+  // again from scratch with more room and a request to be brief; an invalid reply is asked again with its errors
   let res = await ask(messages); let parsed = extractJson(res.content); let chk = parsed && conform(schema, parsed);
-  if (!parsed || chk.errs.length) { // one retry with the problem stated
-    messages.push({ role: 'assistant', content: String(res.content || '').slice(0, 4000) }, { role: 'user', content: `خروجی قبلی معتبر نبود: ${parsed ? chk.errs.slice(0, 8).join('؛ ') : 'JSON قابل خواندن نبود'}. فقط JSON معتبر مطابق Schema بده.` });
-    res = await ask(messages); parsed = extractJson(res.content); chk = parsed && conform(schema, parsed);
+  for (let i = 0; i < 2 && (!parsed || chk.errs.length); i++) {
+    if (res.cut) res = await ask([messages[0], { role: 'user', content: messages[1].content + '\n\nپاسخ قبلی نیمه‌تمام ماند. کوتاه بنویس: هر متن حداکثر دو جمله، و فقط JSON.' }], 32000);
+    else res = await ask([...messages, { role: 'assistant', content: String(res.content || '').slice(0, 4000) }, { role: 'user', content: `خروجی قبلی معتبر نبود: ${parsed ? chk.errs.slice(0, 8).join('؛ ') : 'JSON قابل خواندن نبود'}. فقط JSON معتبر مطابق Schema بده.` }]);
+    parsed = extractJson(res.content); chk = parsed && conform(schema, parsed);
   }
+  if (!parsed && res.cut) throw new Error('پاسخ مدل نیمه‌تمام ماند (سقف طول پاسخ)؛ دوباره اجرا کنید یا مدل دیگری انتخاب کنید');
   if (!parsed) throw new Error('خروجی مدل JSON معتبر نبود');
   if (chk.errs.length) throw new Error('خروجی مدل با طرح‌واره مطابقت نداشت: ' + chk.errs.slice(0, 4).join('؛ '));
   return { output: chk.out, usage: res.usage, model: res.model };
