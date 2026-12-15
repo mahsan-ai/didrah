@@ -192,3 +192,25 @@ html.present .panel{padding:22px}
 fieldset{margin:0}
 
 .modal--wide{max-width:1040px}
+
+/* execution pipeline */
+.pipeline{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:0;counter-reset:none}
+.pl{position:relative;padding:0 0 18px 0;padding-inline-start:44px}
+.pl::before{content:"";position:absolute;inset-inline-start:15px;top:34px;bottom:0;width:2px;background:var(--line)}
+.pl:last-child::before{display:none}
+.pl-h{display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-height:32px}
+.pl-h h3{margin:0}
+.pl-n{position:absolute;inset-inline-start:0;top:0;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-weight:800;background:var(--surface);border:2px solid var(--line);color:var(--muted)}
+.pl-b{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-top:8px;min-width:0}
+.pl-b p{margin:0}
+.pl-done .pl-n{background:var(--ok);border-color:var(--ok);color:var(--surface)}
+.pl-cur .pl-n{border-color:var(--warn);color:var(--warn)}
+.pl-cur .pl-b{border-color:var(--warn);box-shadow:0 0 0 3px var(--warn-soft)}
+.pl-run .pl-n{border-color:var(--info);color:var(--info)}
+.pl-run .pl-b{border-color:var(--info);box-shadow:0 0 0 3px var(--info-soft)}
+.pl-stop .pl-n{background:var(--bad);border-color:var(--bad);color:var(--surface)}
+.pl-stop .pl-b{border-color:var(--bad)}
+.pl-next .pl-b{opacity:.8}
+.pl-log{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:4px}
+.pl-log li{border-inline-start:2px solid var(--line);padding-inline-start:8px}
+.pl-b #upform{box-shadow:none;border-style:dashed}
