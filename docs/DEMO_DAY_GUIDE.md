@@ -189,7 +189,7 @@ If you don't know the answer: «سؤال خوبی است؛ در این نسخه 
 
 ### The day before
 
-- [ ] **If the final evaluation gives you an unseen case, you need a live model.** Put an `ANTHROPIC_API_KEY` in `.env` (copy `.env.example`), restart, and check the header says «مدل زنده (Claude)». A `FREEAI_API_KEY` also works (header: «مدل زنده (سازگار با OpenAI)»), but expect about 25 minutes per case and weaker options. Without it, the new case's tables and checks work but its documents are not read and no findings or options are built.
+- [ ] **If the final evaluation gives you an unseen case, you need a live model.** Put an `ANTHROPIC_API_KEY` in `.env` (copy `.env.example`), restart, and check the header says «مدل زنده (Claude)». Then start with `npm run demo:live` (plain `npm run demo` always uses recorded output, so the backup opens in seconds even with a key in `.env`). A `FREEAI_API_KEY` also works (header: «مدل زنده (سازگار با OpenAI)»), but expect about 25 minutes per case and weaker options. Without it, the new case's tables and checks work but its documents are not read and no findings or options are built.
 
 - [ ] `npm install`, `npm test` (46 pass), `npm run test:ui` on **the laptop you will present from**.
 - [ ] Put `contributions/codex-2026-11-17/data/official/case_A_avaye_dasht/events/change_request_CR-A1.json` and `data/cases/sepideh/followup/11-invoices-2025-q1.csv` somewhere easy to pick in the file dialog (Desktop).

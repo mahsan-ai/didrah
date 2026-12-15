@@ -81,7 +81,7 @@ The sample cases replay recorded model output so the demo is identical every tim
 | `scripted` | no key (default) | Model steps replay **recorded outputs** for the two sample cases; free-text questions are routed by a keyword rule. All SQL runs, rules and verification run for real. The header shows «خروجی ضبط‌شده مدل». |
 | `none` | `DIDRAH_LLM=none` | Model tasks are refused; ingestion, named runs and rules still work |
 
-Copy `.env.example` to `.env` to set a key. No secrets are committed. Whatever the mode, every model reply goes through the same verification: quotes must be in the document, numbers must be computed metrics or labelled document claims, references must exist; anything else is rejected and logged.
+Copy `.env.example` to `.env` to set a key, then run `npm run demo:live` (or `npm start`). `npm run demo` always uses recorded output, even when a key is set. No secrets are committed. Whatever the mode, every model reply goes through the same verification: quotes must be in the document, numbers must be computed metrics or labelled document claims, references must exist; anything else is rejected and logged.
 
 Tested with a free OpenAI-compatible router on official case A: the whole pipeline ran, the hidden instruction in A09 was flagged, and verification rejected the model's paraphrased quotes and unbacked numbers. A free reasoning model is slow (about 25 minutes per case) and its options are generic; for real use, a stronger model is recommended.
 

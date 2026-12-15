@@ -14,7 +14,8 @@ const path = require('node:path');
 
 const COMPAT_KEY = process.env.OPENAI_COMPAT_API_KEY || process.env.FREEAI_API_KEY || '';
 const COMPAT_URL = (process.env.OPENAI_COMPAT_BASE_URL || (process.env.FREEAI_API_KEY ? 'https://www.freeai.com/api/v1' : '')).replace(/\/+$/, '');
-const MODE = (process.env.DIDRAH_LLM || (process.env.ANTHROPIC_API_KEY ? 'anthropic' : COMPAT_KEY && COMPAT_URL ? 'openai' : 'scripted')).toLowerCase();
+// `--scripted` (used by `npm run demo`) forces recorded output, so the demo opens in seconds even with a key in .env
+const MODE = (process.argv.includes('--scripted') ? 'scripted' : process.env.DIDRAH_LLM || (process.env.ANTHROPIC_API_KEY ? 'anthropic' : COMPAT_KEY && COMPAT_URL ? 'openai' : 'scripted')).toLowerCase();
 const MODEL = process.env.DIDRAH_MODEL || (MODE === 'openai' ? 'auto/coding:free' : 'claude-opus-5-5');
 const PROVIDER = MODE === 'openai' ? (() => { try { return new URL(COMPAT_URL).host; } catch (e) { return COMPAT_URL; } })() : MODE === 'anthropic' ? 'api.anthropic.com' : '';
 const SCRIPTED_DIR = process.env.DIDRAH_SCRIPTED_DIR || path.join(__dirname, '..', '..', 'data', 'scripted');
