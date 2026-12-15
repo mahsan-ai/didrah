@@ -4,6 +4,24 @@ This is your playbook for the final presentation: what to say, in what order, wh
 
 ---
 
+## 0. Demo day format (from the instructor) and the 17-minute plan
+
+Rules: **17 minutes**, questions after; past 20 minutes costs points, so stop on time even if a part is unshown. The execution part is a **video** you play and narrate over, with model waiting time cut. Don't generate anything live; keep the app running locally only as a backup. Lead with the pipeline, not a dashboard. Present with confidence; don't list weaknesses unprompted (answer honestly if asked, see [JUDGE_QA.md](JUDGE_QA.md)).
+
+| Time | Part | What to do |
+| --- | --- | --- |
+| 0:00–1:30 | Problem and the one idea | Section 1 below, one sentence each. No slides of features |
+| 1:30–2:30 | How it works, one picture | The pipeline: files in → rule checks and bounded agents → human decision → revision. Say the three rules |
+| 2:30–11:30 | **Video** (`docs/video/didrah-demo.mp4`, about 9 min) | Narrate over it using `docs/video/chapters.md`; the caption bar tells you which step is on screen. Pause the video if a point needs a second |
+| 11:30–13:00 | Data and proof | Official package unchanged (hashes checked); sample cases for invoices, survey, content and ads; 46 automated tests including a fake-output test and an unseen-case test |
+| 13:00–14:30 | Model layer | Provider-independent: Claude, any OpenAI-compatible service, or recorded output; every reply verified the same way |
+| 14:30–16:00 | What comes next | Real company data, direct data connections, brand memory |
+| 16:00–17:00 | Close | The one sentence from section 1, then «سؤال‌ها را با کمال میل جواب می‌دهم.» |
+
+Backup if the video won't play: the app itself (`npm run demo`, then the «آوای دشت» card), or the screenshots `docs/screenshots/19-pipeline.png` onward.
+
+Before the day: fill the iCourse form (who presents, who joins online); the order is final on Wednesday; stay until the end of the session.
+
 ## 1. The one idea to land
 
 A brand already has the data to answer "what happened?". What it lacks is a disciplined way to get from there to "what should we do with the brand?", without weeks of consulting and without a chatbot inventing an answer. Your product is that path: any file in, checked evidence, numbers computed in code, a human decision, then monitoring.
@@ -64,7 +82,7 @@ On «آوای دشت» → «بودجه و تبلیغات»: «پیشنهاد آ
 
 ### Proof (1 min)
 
-«آزمون‌های پذیرش»: 45 tests. Mention X-23: «یک پرونده سوم ناآشنا با سرستون انگلیسی، یورو و ماه میلادی؛ بدون تغییر کد خوانده شد، ماه خالی و ردیف ناسازگارش پیدا شد.»
+«آزمون‌های پذیرش»: 46 tests. Mention X-23: «یک پرونده سوم ناآشنا با سرستون انگلیسی، یورو و ماه میلادی؛ بدون تغییر کد خوانده شد، ماه خالی و ردیف ناسازگارش پیدا شد.»
 
 ---
 
@@ -171,7 +189,7 @@ If you don't know the answer: «سؤال خوبی است؛ در این نسخه 
 
 - [ ] **If the final evaluation gives you an unseen case, you need a live model.** Put an `ANTHROPIC_API_KEY` in `.env` (copy `.env.example`), restart, and check the header says «مدل زنده (Claude)». Without it, the new case's tables and checks work but its documents are not read and no findings or options are built.
 
-- [ ] `npm install`, `npm test` (45 pass), `npm run test:ui` on **the laptop you will present from**.
+- [ ] `npm install`, `npm test` (46 pass), `npm run test:ui` on **the laptop you will present from**.
 - [ ] Put `contributions/codex-2026-11-17/data/official/case_A_avaye_dasht/events/change_request_CR-A1.json` and `data/cases/sepideh/followup/11-invoices-2025-q1.csv` somewhere easy to pick in the file dialog (Desktop).
 - [ ] Do a full rehearsal with a timer, twice.
 - [ ] Copy `docs/screenshots/` to the desktop as a backup.

@@ -1,14 +1,22 @@
 'use strict';
-// Model access behind one function. Three modes:
+// Model access behind one function. Four modes:
 //   anthropic : real calls through the official SDK, structured JSON output
+//   openai    : any OpenAI-compatible chat endpoint (a free router, a local
+//               server, another provider). The JSON schema goes in the
+//               instructions; the reply is parsed, checked against the schema
+//               and retried once with the error. Verification downstream is
+//               the same as for every other mode.
 //   scripted  : recorded outputs from data/scripted/*.json (demo and tests run
 //               without a key; clearly labeled in the UI as "scripted")
 //   none      : every model task is refused; rule-based parts still work
 const fs = require('node:fs');
 const path = require('node:path');
 
-const MODEL = process.env.DIDRAH_MODEL || 'claude-opus-5-5';
-const MODE = (process.env.DIDRAH_LLM || (process.env.ANTHROPIC_API_KEY ? 'anthropic' : 'scripted')).toLowerCase();
+const COMPAT_KEY = process.env.OPENAI_COMPAT_API_KEY || process.env.FREEAI_API_KEY || '';
+const COMPAT_URL = (process.env.OPENAI_COMPAT_BASE_URL || (process.env.FREEAI_API_KEY ? 'https://www.freeai.com/api/v1' : '')).replace(/\/+$/, '');
+const MODE = (process.env.DIDRAH_LLM || (process.env.ANTHROPIC_API_KEY ? 'anthropic' : COMPAT_KEY && COMPAT_URL ? 'openai' : 'scripted')).toLowerCase();
+const MODEL = process.env.DIDRAH_MODEL || (MODE === 'openai' ? 'auto/coding:free' : 'claude-opus-5-5');
+const PROVIDER = MODE === 'openai' ? (() => { try { return new URL(COMPAT_URL).host; } catch (e) { return COMPAT_URL; } })() : MODE === 'anthropic' ? 'api.anthropic.com' : '';
 const SCRIPTED_DIR = process.env.DIDRAH_SCRIPTED_DIR || path.join(__dirname, '..', '..', 'data', 'scripted');
 
 const SYSTEM = `تو یک وظیفهٔ محدود در سامانهٔ «دیدراه» (پشتیبان تصمیم راهبردی) هستی و فقط پیشنهاد می‌دهی؛ تصمیم و تأیید با انسان است.
@@ -43,6 +51,55 @@ async function callAnthropic(task, schema, userText) {
   return { output: res.parsed_output, usage: res.usage, model: res.model };
 }
 
+// ---- OpenAI-compatible endpoints
+// light schema check: required keys, types, enums; missing arrays become []
+function conform(schema, v, at = '$') {
+  const errs = [];
+  const walk = (sc, val, p) => {
+    if (!sc) return val;
+    if (sc.type === 'object') {
+      if (!val || typeof val !== 'object' || Array.isArray(val)) { errs.push(`${p}: object expected`); return val; }
+      for (const k of sc.required || []) if (!(k in val)) { const t = (sc.properties[k] || {}).type; if (t === 'array') val[k] = []; else if (t === 'string') val[k] = ''; else errs.push(`${p}.${k}: missing`); }
+      for (const [k, sub] of Object.entries(sc.properties || {})) if (k in val) val[k] = walk(sub, val[k], `${p}.${k}`);
+      return val;
+    }
+    if (sc.type === 'array') { if (!Array.isArray(val)) { errs.push(`${p}: array expected`); return []; } return val.map((x, i) => walk(sc.items, x, `${p}[${i}]`)); }
+    if (sc.type === 'string') { if (typeof val !== 'string') { if (val === null || val === undefined) return ''; return String(val); } if (sc.enum && !sc.enum.includes(val)) errs.push(`${p}: one of ${sc.enum.join('|')}`); return val; }
+    if (sc.type === 'number' || sc.type === 'integer') { const n = Number(val); if (!Number.isFinite(n)) errs.push(`${p}: number expected`); return sc.type === 'integer' ? Math.round(n) : n; }
+    return val;
+  };
+  const out = walk(schema, v, at); return { out, errs };
+}
+function extractJson(text) {
+  const t = String(text || '').replace(/^\s*```(?:json)?\s*/i, '').replace(/```\s*$/, '');
+  try { return JSON.parse(t); } catch (e) { /* fall through */ }
+  const a = t.indexOf('{'), b = t.lastIndexOf('}');
+  if (a >= 0 && b > a) { try { return JSON.parse(t.slice(a, b + 1)); } catch (e) { /* fall through */ } }
+  return null;
+}
+async function callCompat(task, schema, userText) {
+  const ask = async (messages) => {
+    const body = { model: MODEL, messages, temperature: 0.2, max_tokens: 16000 };
+    const r = await fetch(`${COMPAT_URL}/chat/completions`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${COMPAT_KEY}` }, body: JSON.stringify(body), signal: AbortSignal.timeout(300000) });
+    const j = await r.json().catch(() => ({}));
+    if (r.status === 401 || r.status === 403) throw new Error('کلید API نامعتبر است یا دسترسی ندارد');
+    if (r.status === 429) throw new Error('محدودیت نرخ API؛ کمی بعد دوباره اجرا کنید');
+    if (!r.ok) throw new Error(`خطای API (${r.status}): ${(j.error && (j.error.message || j.error)) || r.statusText}`);
+    const ch = j.choices && j.choices[0];
+    return { content: ch && ch.message ? ch.message.content : '', model: j.model || MODEL, usage: j.usage };
+  };
+  const instr = `خروجی را فقط به‌صورت یک شیء JSON معتبر بده، بدون هیچ متن، توضیح یا \`\`\`. شیء باید دقیقاً با این JSON Schema بخواند (همه کلیدهای required لازم است؛ برای مقدار ناموجود رشته خالی یا آرایه خالی بگذار):\n${JSON.stringify(schema)}`;
+  const messages = [{ role: 'system', content: SYSTEM + '\n\n' + instr }, { role: 'user', content: `وظیفه: ${task}\n\n${userText}` }];
+  let res = await ask(messages); let parsed = extractJson(res.content); let chk = parsed && conform(schema, parsed);
+  if (!parsed || chk.errs.length) { // one retry with the problem stated
+    messages.push({ role: 'assistant', content: String(res.content || '').slice(0, 4000) }, { role: 'user', content: `خروجی قبلی معتبر نبود: ${parsed ? chk.errs.slice(0, 8).join('؛ ') : 'JSON قابل خواندن نبود'}. فقط JSON معتبر مطابق Schema بده.` });
+    res = await ask(messages); parsed = extractJson(res.content); chk = parsed && conform(schema, parsed);
+  }
+  if (!parsed) throw new Error('خروجی مدل JSON معتبر نبود');
+  if (chk.errs.length) throw new Error('خروجی مدل با طرح‌واره مطابقت نداشت: ' + chk.errs.slice(0, 4).join('؛ '));
+  return { output: chk.out, usage: res.usage, model: res.model };
+}
+
 function loadScripted(caseSlug) {
   const f = path.join(SCRIPTED_DIR, caseSlug + '.json');
   if (!fs.existsSync(f)) return null;
@@ -62,6 +119,7 @@ async function run({ task, schema, userText, scripted }) {
       throw e;
     }
   }
+  if (MODE === 'openai') return { mode: 'openai', ...(await callCompat(task, schema, userText)) };
   if (MODE === 'scripted') {
     const s = scripted && loadScripted(scripted.case);
     const out = s && s[scripted.task] && (scripted.item ? s[scripted.task][scripted.item] : s[scripted.task]);
@@ -73,4 +131,4 @@ async function run({ task, schema, userText, scripted }) {
 // shown when a new project's prose needs a live model; the recorded outputs only cover the sample cases
 const NEEDS_MODEL = 'این بخش برای داده تازه به مدل زنده نیاز دارد: خواندن متن اسناد و ساختن یافته‌ها و گزینه‌ها. کلید ANTHROPIC_API_KEY را در فایل .env بگذارید و سرور را دوباره اجرا کنید. بقیه بخش‌ها (جدول فروش، فاکتور، محتوا، تبلیغات، نظرسنجی، آزمون، بررسی‌ها و تصمیم) بدون مدل کار می‌کنند.';
 
-module.exports = { run, MODE, MODEL, loadScripted, NEEDS_MODEL };
+module.exports = { run, MODE, MODEL, PROVIDER, loadScripted, NEEDS_MODEL, conform, extractJson };

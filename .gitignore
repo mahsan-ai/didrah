@@ -3,3 +3,4 @@ data/*.sqlite*
 data/evaluation/
 .env
 .DS_Store
+docs/video/*.webm

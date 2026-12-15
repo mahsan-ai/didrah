@@ -54,3 +54,13 @@ test('parseCsv / parseTable: quoted cells, definitions and reported totals', () 
   const t = parseTable('period,unit,a|kg\n# def:a=net sales\n# reported:a=5\n2024-01,kg,2\n2024-02,kg,3\n');
   assert.equal(t.columns[0].def, 'net sales'); assert.equal(t.reported.a, 5); assert.equal(t.rows.length, 2);
 });
+
+test('OpenAI-compatible replies: JSON is extracted and checked against the schema', () => {
+  const L = require('../server/agents/llm'); const S = require('../server/agents/schemas');
+  assert.deepEqual(L.extractJson('```json\n{"a":1}\n```'), { a: 1 });
+  assert.deepEqual(L.extractJson('Here it is: {"a":2} hope it helps'), { a: 2 });
+  assert.equal(L.extractJson('no json here'), null);
+  const ok = L.conform(S.extract, { kind: 'brief', summary: 'x' });
+  assert.deepEqual(ok.errs, []); assert.deepEqual(ok.out.claims, []);
+  assert.ok(L.conform(S.extract, { kind: 'invented', summary: 'x' }).errs[0].includes('kind'));
+});

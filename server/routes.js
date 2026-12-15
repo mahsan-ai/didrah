@@ -39,7 +39,7 @@ function bundle(db, pid) {
     pulse: pulseView(db, project), ...(() => { const experiments = experimentsView(db, project); return { experiments, marketing: marketingView(db, pid, g.ev, experiments.list) }; })(), content: contentView(g.ev),
     dataIssues: (() => { const res = db.resolutions(pid); return g.ev.filter((e) => e.kind === 'panel' && e.data.panel.check && e.data.panel.check.bad).map((e) => ({ ev: e.id, label: e.label, name: e.name, check: e.data.panel.check, columns: e.data.panel.columns, revenueUnit: e.data.panel.revenueUnit, priceUnit: e.data.panel.priceUnit, resolution: res[`panel:${e.id}`] || null })); })(),
     changeRequests: g.ev.filter((e) => e.kind === 'change_request').map((e) => ({ ev: e.id, label: e.label, ...e.data.change, applied: (db.note(pid, 'cr_applied') || {})[e.data.change.id] || null })),
-    llm: { mode: llm.MODE, model: llm.MODEL },
+    llm: { mode: llm.MODE, model: llm.MODEL, provider: llm.PROVIDER },
   };
 }
 
@@ -182,7 +182,7 @@ async function handle(db, method, url, body) {
     if (!require('node:fs').existsSync(f)) throw new HttpError(404, 'هنوز آزمونی اجرا نشده است');
     return JSON.parse(require('node:fs').readFileSync(f, 'utf8'));
   }
-  if (seg[1] === 'system') return { llm: { mode: llm.MODE, model: llm.MODEL }, tracks: TRACKS, node: process.version };
+  if (seg[1] === 'system') return { llm: { mode: llm.MODE, model: llm.MODEL, provider: llm.PROVIDER }, tracks: TRACKS, node: process.version };
   if (seg[1] === 'tracks') return TRACKS;
   if (seg[1] !== 'projects') throw new HttpError(404, 'not found');
   if (seg.length === 2) {
