@@ -18,7 +18,7 @@ const OUT = path.join(__dirname, '..', 'docs', 'screenshots');
   const errors = []; p.on('pageerror', (e) => errors.push(e.message)); p.on('console', (m) => { if (m.type() === 'error' && !/fonts\.g/.test(m.text())) errors.push(m.text()); });
   const shot = (n) => p.screenshot({ path: path.join(OUT, n + '.png') });
   const step = (t) => console.log('✓', t);
-  await p.goto(base); await p.waitForSelector('.pcard'); await shot('01-projects'); step('projects');
+  await p.goto(base + '?nointro'); await p.waitForSelector('.pcard'); await shot('01-projects'); step('projects');
   await p.click('.pcard:has-text("گلاب سپیده")'); await p.waitForSelector('.steps'); await shot('02-overview-before'); step('overview');
   await p.click('.tab[data-t="evidence"]'); await p.waitForSelector('text=بررسی عددی E-06'); await shot('03-evidence'); step('evidence + numeric checks');
   await p.click('.chip:has-text("E-08")'); await p.waitForSelector('mark'); await shot('04-injection-flag'); await p.keyboard.press('Escape'); step('injection flag');
@@ -45,8 +45,8 @@ const OUT = path.join(__dirname, '..', 'docs', 'screenshots');
   await p.locator('.panel:has-text("آزمون برچسب ردیابی")').last().screenshot({ path: path.join(OUT, '07c-test-registered.png') }); step('test designed and registered before data');
   await p.click('.tab[data-t="report"]');
   await p.fill('#rev-name', 'مدیرعامل'); await p.dispatchEvent('#rev-name', 'change');
-  for (let i = 0; i < 5; i++) { await p.click('[data-a="st"][data-to="in_review"] >> nth=0'); await p.waitForTimeout(150); await p.click('[data-a="st"][data-to="approved"] >> nth=0'); await p.waitForTimeout(150); }
-  if (await p.locator('.pill:has-text("تأییدشده")').count() !== 5) throw new Error('not all outputs approved');
+  for (let i = 0; i < 5; i++) { await p.click('[data-a="st"][data-to="in_review"] >> nth=0'); await p.waitForTimeout(300); await p.click('[data-a="st"][data-to="approved"] >> nth=0'); await p.waitForTimeout(300); }
+  const nAp = await p.locator('.pill:has-text("تأییدشده")').count(); if (nAp !== 5) { await p.screenshot({ path: '/tmp/claude-0/s/155514810090/scratchpad/fail.png' }); throw new Error('not all outputs approved: ' + nAp); }
   await p.fill('#cm-text', 'ادعای خلوص با گزارش آزمون هر بچ پشتیبانی شود'); await p.click('#cmform button[type=submit]'); await p.waitForSelector('text=گزارش آزمون هر بچ');
   await p.click('#full summary'); await p.waitForSelector('#fullreport h3'); await shot('07-report'); step('approve + comment + report');
   // three months later: upload the follow-up quarter and watch the decision monitor move

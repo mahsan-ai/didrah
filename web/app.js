@@ -13,6 +13,7 @@ const SUFF = { sufficient: ['کافی', 's-ok'], partial: ['ناقص', 's-warn']
 const CAT = { fact: 'واقعیت', hypothesis: 'فرضیه', insight: 'بینش' };
 const KIND = { marketing: 'هزینه و بودجه بازاریابی', content: 'عملکرد محتوا', panel: 'جدول فروش دوره‌ای', change_request: 'درخواست تغییر', responses: 'پاسخ نظرسنجی', invoices: 'فاکتور فروش', campaigns: 'کمپین و پروموشن', brief: 'بریف', catalog: 'کاتالوگ', messaging: 'پیام برند', feedback: 'بازخورد مشتری', competitors: 'رقبا', plan: 'برنامه/گزارش', note: 'یادداشت', table: 'جدول عملکرد', other: 'سایر', unclassified: 'طبقه‌بندی‌نشده' };
 const MODE = { anthropic: 'مدل زنده (Claude)', openai: 'مدل زنده (سازگار با OpenAI)', scripted: 'خروجی ضبط‌شده مدل', none: 'بدون مدل' };
+const STAGE_EN = ['FRAME', 'EVIDENCE', 'SUFFICIENCY', 'ANALYSIS', 'OPTIONS', 'DECISION', 'OUTPUTS', 'REVISION'];
 const STAGES = ['تعریف مسئله', 'دریافت شواهد', 'بررسی کفایت', 'تحلیل وضعیت', 'ساخت گزینه‌ها', 'ارزیابی و تصمیم', 'خروجی راهبردی', 'بازبینی و اصلاح'];
 const STAGE_TAB = ['brief', 'evidence', 'evidence', 'analysis', 'options', 'options', 'report', 'history'];
 const FIELD_FA = { objective: 'هدف', audience: 'مخاطب هدف', market: 'بازار', constraints: 'محدودیت‌ها', success: 'تعریف موفقیت', scope: 'دامنه' };
@@ -56,12 +57,12 @@ function rail() {
   let h = `<div class="lbl">میز کار</div>${b('projects', 'پروژه‌ها', fa(PROJECTS.length))}`;
   PROJECTS.forEach((p) => { h += `<button class="navbtn" data-a="open" data-p="${p.id}" aria-current="${v === 'project' && ui.pid === p.id}" style="padding-inline-start:22px"><span>${esc(p.org)}</span><span class="cnt">${esc(p.kind)}</span></button>`; });
   h += `<div class="lbl">سیستم</div>${b('tracks', 'پنج مسیر راهبردی', '۵')}${b('tests', 'آزمون‌های پذیرش', '۸')}${b('design', 'طراحی و مرزها')}`;
-  h += `<div class="lbl">نمایش</div><button class="navbtn" data-a="present" aria-pressed="${!!ui.present}">حالت ارائه<span class="cnt">${ui.present ? 'روشن' : 'خاموش'}</span></button><button class="navbtn" data-a="theme">پوسته<span class="cnt">${ui.theme === 'light' ? 'روشن' : 'تیره'}</span></button>`;
+  h += `<div class="lbl">نمایش</div><button class="navbtn" data-a="present" aria-pressed="${!!ui.present}">حالت ارائه<span class="cnt">${ui.present ? 'روشن' : 'خاموش'}</span></button><button class="navbtn" data-a="intro">معرفی R-01<span class="cnt">intro</span></button><button class="navbtn" data-a="theme">پوسته<span class="cnt">${ui.theme === 'light' ? 'روشن' : 'تیره'}</span></button>`;
   document.documentElement.dataset.theme = ui.theme === 'light' ? 'light' : 'dark';
   $('#rail').innerHTML = h;
   document.documentElement.classList.toggle('present', !!ui.present);
   const m = $('#mode'); m.className = 'mode ' + SYS.llm.mode; m.textContent = MODE[SYS.llm.mode] + (SYS.llm.mode === 'anthropic' ? ' • ' + SYS.llm.model : '');
-  m.title = SYS.llm.mode === 'scripted' ? 'تحلیل و گزینه‌ها از خروجی ضبط‌شده مدل خوانده می‌شوند؛ قواعد و راستی‌آزمایی واقعی اجرا می‌شوند. برای مدل زنده ANTHROPIC_API_KEY را تنظیم کنید.' : '';
+  m.title = SYS.llm.mode === 'scripted' ? 'تحلیل و گزینه‌ها از خروجی ضبط‌شده مدل خوانده می‌شوند؛ قواعد و راستی‌آزمایی واقعی اجرا می‌شوند. برای مدل زنده کلید یک مدل را در فایل .env بگذارید.' : '';
 }
 function render() {
   rail(); saveUi();
@@ -71,15 +72,21 @@ function render() {
   else if (ui.view === 'tests') m.innerHTML = viewTests();
   else if (ui.view === 'design') m.innerHTML = viewDesign();
   else if (B) m.innerHTML = viewProject();
+  const key = [ui.view, B && B.project.id, ui.tab].join('|');
+  if (key !== render.key) { render.key = key; m.classList.remove('swap'); void m.offsetWidth; m.classList.add('swap'); }
   afterRender(m);
 }
 // Entrance, count-up and the agent's typed line run once per element, not on every re-render.
 const SEEN = new Set(); let SAID = '';
+afterRender.io = 'IntersectionObserver' in window ? new IntersectionObserver((es) => es.forEach((e) => { if (!e.isIntersecting) return; afterRender.io.unobserve(e.target); e.target.style.setProperty('--i', 0); e.target.classList.replace('pend', 'enter'); }), { rootMargin: '0px 0px -12% 0px' }) : null;
+// light that follows the pointer across cards
+document.addEventListener('pointermove', (e) => { const c = e.target.closest && e.target.closest('.panel,.kpi,.pl-b,.node,.agent'); if (!c) return; const r = c.getBoundingClientRect(); c.style.setProperty('--mx', (e.clientX - r.left) + 'px'); c.style.setProperty('--my', (e.clientY - r.top) + 'px'); }, { passive: true });
 function afterRender(root) {
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   root.querySelectorAll('[data-k]').forEach((el, i) => {
     const k = el.dataset.k; if (SEEN.has(k)) return; SEEN.add(k);
     if (calm) return; if (el.hasAttribute('data-hot')) { el.classList.add('hot'); return; }
+    if (el.classList.contains('pl') && 'IntersectionObserver' in window) { el.classList.add('pend'); afterRender.io.observe(el); return; }
     if (!el.style.getPropertyValue('--i')) el.style.setProperty('--i', i); el.classList.add('enter');
     el.querySelectorAll('[data-count]').forEach((c) => { const n = Number(c.dataset.count); if (!n) return; const t0 = performance.now(); const tick = (t) => { const f = Math.min(1, (t - t0) / 900); c.textContent = fa(Math.round(n * (1 - Math.pow(1 - f, 3)))); if (f < 1) requestAnimationFrame(tick); }; requestAnimationFrame(tick); });
   });
@@ -113,10 +120,10 @@ function viewProjects() {
     <div class="grid g3"><label class="f">سازمان<input id="np-org" required placeholder="مثلاً نان‌آوران"></label><label class="f">مسئله راهبردی<input id="np-prob" required placeholder="در یک جمله"></label>
     <label class="f">مسیر<select id="np-track">${SYS.tracks.map((t) => `<option value="${t.id}">${t.name}${t.partial ? ' (تحلیل محتوا و تبلیغات)' : t.live ? '' : ' (نمایشی)'}</option>`).join('')}</select></label>
     <label class="f">فایل‌ها (اختیاری، چندتایی)<input type="file" id="np-files" multiple accept=".txt,.csv,.tsv,.md,.json,.pdf,.xlsx"></label><label class="f">منبع فایل‌ها<input id="np-src" placeholder="خالی = از سرآیند هر سند"></label><label class="f">تاریخ فایل‌ها<input id="np-date" placeholder="خالی = از سرآیند هر سند"></label></div>
-    <div class="row"><button class="btn primary" type="submit">شروع اجرا</button><span class="small muted">${SYS.llm.mode === 'anthropic' ? 'مدل زنده وصل است.' : 'مدل زنده وصل نیست: جدول‌ها و بررسی‌ها کامل اجرا می‌شوند؛ خواندن متن اسناد و ساختن یافته و گزینه به کلید ANTHROPIC_API_KEY نیاز دارد.'}</span></div></form>`;
+    <div class="row"><button class="btn primary" type="submit">شروع اجرا</button><span class="small muted">${SYS.llm.mode === 'anthropic' ? 'مدل زنده وصل است.' : 'مدل زنده وصل نیست: جدول‌ها و بررسی‌ها کامل اجرا می‌شوند؛ خواندن متن اسناد و ساختن یافته و گزینه به کلید یک مدل در فایل .env نیاز دارد (Claude، DeepSeek یا هر سرویس سازگار با OpenAI).'}</span></div></form>`;
   const hero = `<section class="hero" data-k="hero"><div class="hero-t"><span class="who">R-01 • DIDRAH AGENT</span><h1>دیدراه</h1><p class="hero-en">a strategic decision desk for brands</p>
-    <p class="hero-lead">از فایل‌های خود شرکت تا تصمیم راهبردی ثبت‌شده. من می‌خوانم، می‌سنجم و هر جا داده غلط باشد می‌ایستم؛ تصمیم با شماست.</p>
-    <ol class="rules"><li><b>۱</b>هر عدد را کد حساب می‌کند، نه مدل</li><li><b>۲</b>هر ادعا به جمله‌ای از یک سند وصل است</li><li><b>۳</b>تصمیم و تأیید فقط با نام یک انسان</li></ol>
+    <p class="hero-lead">${'از فایل‌های خود شرکت تا تصمیم راهبردی ثبت‌شده. من می‌خوانم، می‌سنجم و هر جا داده غلط باشد می‌ایستم؛ تصمیم با شماست.'.split(' ').map((w, i) => `<span class="w" style="--w:${i}">${w}</span>`).join(' ')}</p>
+    <ol class="rules">${[['01 • READ', 'هر ادعا به جمله‌ای از یک سند وصل است'], ['02 • MEASURE', 'هر عدد را کد حساب می‌کند، نه مدل'], ['03 • DECIDE', 'تصمیم و تأیید فقط با نام یک انسان']].map(([e, t], i) => `<li style="--w:${i + 22}"><span>${e}</span>${t}</li>`).join('')}</ol>
     <div class="row">${byOrg('آوای دشت') ? `<button class="btn primary" data-a="tour" data-p="${byOrg('آوای دشت').id}" data-t="pipeline">اجرای پرونده رسمی را ببینید ←</button>` : ''}<button class="btn" data-a="gonew">با فایل‌های خودتان شروع کنید</button></div></div>
     <img class="hero-img" src="img/r01.jpg" alt="R-01، عامل دیدراه" width="240" height="240"></section>`;
   return `${hero}${newRun}${intro}
@@ -251,7 +258,7 @@ function tPipeline(b) {
   return `<div class="agent${ag.think ? ' think' : ''}" data-k="agent" data-say="${esc(ag.t)}"><img src="img/r01.jpg" alt="R-01، عامل دیدراه" width="68" height="68"><div><span class="who">R-01 • AI AGENT</span><span class="say-t"></span></div></div>
    ${kpis(b)}
    <div class="panel stack pl-head"><div class="panel-h"><div><h2>مسیر اجرا</h2><p class="small muted">از ورودی تا خروجی، هر گام با کار انجام‌شده و اقدام بعدی. آبی: قاعده قطعی • زرد: مدل (${MODE[b.llm.mode] || b.llm.mode})، راستی‌آزمایی‌شده.</p></div><div class="row">${auto}</div></div></div>
-   <ol class="pipeline">${STAGES.map((name, i) => `<li class="pl pl-${state(i)}" id="stage-${i}" data-k="stage-${b.project.id}-${i}" style="--i:${i}"><div class="pl-h"><span class="pl-n">${fa(i + 1)}</span><h3>${name}</h3>${pill(SP, state(i))}</div><div class="pl-b stack">${body[i]}</div></li>`).join('')}</ol>`;
+   <ol class="pipeline">${STAGES.map((name, i) => `<li class="pl pl-${state(i)}" id="stage-${i}" data-k="stage-${b.project.id}-${i}" style="--i:${i}"><div class="pl-h"><span class="pl-n">${fa(i + 1)}</span><div class="pl-t"><span class="pl-eye">CHAPTER 0${i + 1} • ${STAGE_EN[i]}</span><h3>${name}</h3></div>${pill(SP, state(i))}</div><div class="pl-b stack">${body[i]}</div></li>`).join('')}</ol>`;
 }
 
 const runBtn = (task, label, primary) => `<button class="btn ${primary ? 'primary' : ''}" data-a="run" data-task="${task}">${label}</button>`;
@@ -259,7 +266,7 @@ function tOverview(b) {
   const suf = b.sufficiency, d = b.decision, o = d && b.options.find((x) => x.id === d.option);
   const nr = b.outputs.filter((x) => x.status === 'needs_review').length;
   const ruleOnly = b.evidence.filter((e) => e.data && e.data.ruleOnly);
-  const modelNote = ruleOnly.length && b.llm.mode !== 'anthropic' ? `<div class="note">${fa(ruleOnly.length)} سند متنی بدون مدل زنده فقط از روی نام و عنوانش طبقه‌بندی شد و متنش خوانده نشد. جدول‌ها و بررسی‌ها کامل کار می‌کنند؛ برای خواندن اسناد و ساختن یافته و گزینه، کلید ANTHROPIC_API_KEY را در فایل .env بگذارید.</div>` : '';
+  const modelNote = ruleOnly.length && b.llm.mode !== 'anthropic' ? `<div class="note">${fa(ruleOnly.length)} سند متنی بدون مدل زنده فقط از روی نام و عنوانش طبقه‌بندی شد و متنش خوانده نشد. جدول‌ها و بررسی‌ها کامل کار می‌کنند؛ برای خواندن اسناد و ساختن یافته و گزینه، کلید یک مدل (Claude، DeepSeek یا هر سرویس سازگار) را در فایل .env بگذارید.</div>` : '';
   let next;
   if (!b.evidence.length) next = `<div class="note">گام بعد: اسناد را با منبع و تاریخ بارگذاری کنید. <button class="btn sm primary" data-a="tab" data-t="evidence">کتابخانه شواهد</button></div>`;
   else if (!suf.canAnalyze) next = `<div class="note bad"><b>تحلیل متوقف است.</b> داده الزامی کم است. به جای حدس زدن، این پرسش‌ها باید پاسخ داده شوند:<ol style="margin:6px 0 0">${suf.questions.map((q) => `<li>${esc(q)}</li>`).join('')}</ol></div>`;
@@ -696,6 +703,7 @@ document.addEventListener('click', async (ev) => {
     else if (a === 'tour') { ui.view = 'project'; ui.pid = t.dataset.p; ui.tab = t.dataset.t; B = await api('GET', `/api/projects/${ui.pid}`); render(); scrollTo(0, 0); }
     else if (a === 'open') { ui.view = 'project'; ui.pid = t.dataset.p; ui.tab = 'pipeline'; /* viewProject moves a comms project to its first tab */ B = await api('GET', `/api/projects/${ui.pid}`); render(); scrollTo(0, 0); }
     else if (a === 'tab') { ui.tab = t.dataset.t; render(); }
+    else if (a === 'intro') intro(true);
     else if (a === 'theme') { ui.theme = ui.theme === 'light' ? 'dark' : 'light'; render(); }
     else if (a === 'ev') showEvidence(t.dataset.e, t.dataset.q);
     else if (a === 'autorun') {
@@ -781,3 +789,94 @@ document.addEventListener('submit', async (e) => {
 });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeModal(); });
 load().catch((e) => { $('#main').innerHTML = `<div class="empty">اتصال به سرور برقرار نشد: ${esc(e.message)}</div>`; });
+
+/* ---------- intro: R-01 tells the story in five beats, drawn in light particles, then hands over the desk ---------- */
+const BEATS = [
+  ['00 • HELLO', 'سلام. من <b class="id">R-01</b> هستم، عامل دیدراه.', 'Didrah • a strategic decision desk for brands', 'face'],
+  ['01 • THE PROBLEM', 'برند فروش دارد،<br>ولی نمی‌داند مشتری <b>چرا</b> انتخابش می‌کند.', 'سند، جدول فروش، فاکتور، بازخورد مشتری… همه پراکنده.', 'files'],
+  ['02 • READ & MEASURE', 'همه فایل‌ها را می‌خوانم.<br>هر عدد را <b>با کد</b> حساب می‌کنم، نه با حدس.', 'هر ادعا به جمله‌ای از یک سند وصل است.', 'chart'],
+  ['03 • STOP', 'هر جا داده غلط باشد، <b class="bad">می‌ایستم</b>.', '۱۵ ردیف فروش، هزار برابر. دستور پنهان در یک سند. هیچ‌کدام از چشمم دور نمی‌ماند.', 'stop'],
+  ['04 • YOU DECIDE', 'فقط یک کار را هرگز نمی‌کنم:<br><b>تصمیم گرفتن به‌جای شما.</b>', '', 'face'],
+];
+// Particle field: points ease toward the target shape of each beat; extra points drift as dust.
+const PF = {
+  N: 9000, pts: [], shapes: {}, raf: 0, w: 0, h: 0, cx: 0, cy: 0, sz: 0, jitter: 0,
+  init(cv) {
+    this.cv = cv; this.ctx = cv.getContext('2d'); this.resize(); this.pts = [];
+    for (let k = 0; k < this.N; k++) this.pts.push({ x: Math.random() * this.w, y: Math.random() * this.h, tx: 0, ty: 0, c: '79,209,178', a: .5, ta: .5, s: Math.random() * .6 + .6 });
+    this.dust(); onresize = () => this.resize();
+  },
+  resize() { const d = Math.min(devicePixelRatio || 1, 2); this.w = innerWidth; this.h = innerHeight; this.cv.width = this.w * d; this.cv.height = this.h * d; this.ctx.setTransform(d, 0, 0, d, 0, 0); this.cx = this.w / 2; this.cy = this.h * .36; this.sz = Math.min(this.w * .8, this.h * .5); this.P = Math.min(this.h * .52, this.w * .9, 440); },
+  dust() { this.pts.forEach((p) => { p.tx = Math.random() * this.w; p.ty = Math.random() * this.h; p.ta = .12; }); },
+  // sample a drawing into points (x,y in -.5..+.5, colour)
+  sample(draw, step, colour, keepDark) {
+    const S = 260, c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d', { willReadFrequently: true }); draw(x, S);
+    const d = x.getImageData(0, 0, S, S).data, out = [];
+    for (let y = 0; y < S; y += step) for (let i = 0; i < S; i += step) { const o = (y * S + i) * 4, a = d[o + 3], l = (d[o] + d[o + 1] + d[o + 2]) / 3; if (a > 100 && (keepDark || l > 28)) out.push({ x: i / S - .5, y: y / S - .5, c: colour ? colour(d[o], d[o + 1], d[o + 2], l) : '79,209,178', a: colour ? Math.min(1, l / 170) : .9 }); }
+    return out;
+  },
+  build(img) {
+    // the character in light: dark cloth as dim teal dust, mid tones teal, skin and highlights warm
+    this.shapes.face = this.sample((x, S) => x.drawImage(img, 0, 0, S, S), 2, (r, g, b, l) => l < 40 ? '79,209,178' : l < 80 ? '120,220,200' : '255,206,150', true);
+    this.shapes.face.forEach((t) => { const l = t.a * 170; t.a = t.c === '79,209,178' ? .16 + l / 400 : t.c === '120,220,200' ? .45 : Math.min(1, .55 + l / 500); });
+    // keep the face dense and the dark clothing sparse, fading toward the bottom
+    this.shapes.face = this.shapes.face.filter((t) => Math.random() < (t.c === '79,209,178' ? .3 : 1) * Math.min(1, (.5 - t.y) * 2.6));
+    this.shapes.face.sort((p, q) => q.a - p.a);
+    const line = (x) => { x.strokeStyle = '#fff'; x.lineWidth = 3; };
+    this.shapes.files = this.sample((x, S) => { line(x); [[.18, .22, -.2], [.5, .14, .1], [.8, .26, .25], [.28, .62, .15], [.66, .6, -.12], [.48, .86, .05]].forEach(([u, v, r]) => { x.save(); x.translate(u * S, v * S); x.rotate(r); x.strokeRect(-24, -30, 48, 60); for (let k = 0; k < 4; k++) x.fillRect(-15, -16 + k * 10, k % 2 ? 22 : 30, 2); x.restore(); }); x.fillStyle = '#fff'; }, 2, (r, g, b) => '79,209,178');
+    this.shapes.chart = this.sample((x, S) => { line(x); x.fillStyle = '#fff'; [.35, .5, .42, .7, .9].forEach((v, k) => x.strokeRect(S * .14 + k * S * .15, S * (.88 - v * .7), S * .09, S * v * .7)); x.beginPath(); x.moveTo(S * .1, S * .9); x.lineTo(S * .92, S * .9); x.stroke(); x.beginPath(); x.moveTo(S * .18, S * .55); [.45, .52, .35, .2].forEach((v, k) => x.lineTo(S * (.33 + k * .15), S * v)); x.stroke(); }, 2, (r, g, b) => '230,176,79');
+    this.shapes.stop = this.sample((x, S) => { x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = `700 ${S * .3}px Syne, sans-serif`; x.fillText('×1000', S / 2, S * .5); }, 2, () => '255,127,115');
+  },
+  to(name) {
+    const sh = this.shapes[name]; if (!sh) return this.dust(); this.jitter = name === 'stop' ? 1.6 : 0;
+    const sz = name === 'face' ? this.P : this.sz;
+    const order = [...this.pts.keys()].sort(() => Math.random() - .5);
+    order.forEach((idx, k) => { const p = this.pts[idx];
+      if (k < sh.length) { const t = sh[k]; p.tx = this.cx + t.x * sz; p.ty = this.cy + t.y * sz; p.c = t.c; p.ta = t.a; }
+      else { p.tx = Math.random() * this.w; p.ty = Math.random() * this.h; p.c = '79,209,178'; p.ta = .1; } });
+  },
+  loop() {
+    const x = this.ctx; x.globalCompositeOperation = 'source-over'; x.fillStyle = 'rgba(7,14,12,.35)'; x.fillRect(0, 0, this.w, this.h); x.globalCompositeOperation = 'lighter';
+    const t = performance.now() / 1000;
+    for (const p of this.pts) { p.x += (p.tx - p.x) * .075 + Math.sin(t * 1.3 + p.s * 9) * .15 + (this.jitter ? (Math.random() - .5) * this.jitter : 0); p.y += (p.ty - p.y) * .075 + Math.cos(t * 1.1 + p.s * 7) * .15; p.a += (p.ta - p.a) * .06;
+      const z = (1 + p.a * 1.3) * p.s; x.fillStyle = `rgba(${p.c},${p.a.toFixed(2)})`; x.fillRect(p.x, p.y, z, z); }
+    this.raf = requestAnimationFrame(() => this.loop());
+  },
+  stop() { cancelAnimationFrame(this.raf); onresize = null; },
+};
+function intro(force) {
+  let seen = false; try { seen = localStorage.getItem('didrah-intro') === '1'; } catch (e) {}
+  if (!force && (seen || /nointro/.test(location.search))) return;
+  let el = document.getElementById('intro'); if (!el) { el = document.createElement('div'); el.id = 'intro'; document.body.appendChild(el); }
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let i = 0, timer = null;
+  el.innerHTML = `<canvas class="in-cv" aria-hidden="true"></canvas><div class="in-bg" aria-hidden="true">DIDRAH</div>
+    <div class="hud" aria-hidden="true"><i></i><i></i><i></i><i></i><span class="hud-a">R-01 // DIDRAH AGENT</span><span class="hud-b"></span></div>
+    <img class="in-photo" src="img/r01-cut.png" alt="R-01، عامل دیدراه" width="520" height="520"><div class="in-stage"></div><div class="in-foot"></div>`;
+  const photo = el.querySelector('.in-photo'), stage = el.querySelector('.in-stage'), foot = el.querySelector('.in-foot');
+  if (!calm) { PF.init(el.querySelector('.in-cv')); const im = new Image(); im.src = 'img/r01-cut.png';
+    Promise.all([im.decode().catch(() => {}), document.fonts && document.fonts.load('800 40px "Alan Sans FA"', '×۱۰۰۰').catch(() => {})]).then(() => { PF.build(im); PF.to(BEATS[i][3]); }); PF.loop(); }
+  const avaId = () => (PROJECTS.find((p) => p.org === 'آوای دشت') || {}).id;
+  const close = (go) => { clearTimeout(timer); el.classList.add('out'); try { localStorage.setItem('didrah-intro', '1'); } catch (e) {} setTimeout(() => { el.hidden = true; el.classList.remove('out'); PF.stop(); el.innerHTML = ''; }, 600);
+    document.removeEventListener('keydown', key);
+    if (go && avaId()) { const b = document.createElement('button'); b.dataset.a = 'tour'; b.dataset.p = avaId(); b.dataset.t = 'pipeline'; b.hidden = true; document.body.appendChild(b); b.click(); b.remove(); } };
+  const show = () => {
+    const [eye, line, sub, shape] = BEATS[i], last = i === BEATS.length - 1;
+    if (!calm && PF.shapes.face) PF.to(shape);
+    photo.classList.toggle('on', calm);
+    el.querySelector('.hud-b').textContent = `SIGNAL ${String(i + 1).padStart(2, '0')} / 05`;
+    stage.className = 'in-stage' + (shape === 'stop' ? ' alarm' : ''); stage.dataset.i = i;
+    stage.innerHTML = `<span class="in-eye">${eye}</span><h1 class="in-line">${line}</h1>${sub ? `<p class="in-sub">${sub}</p>` : ''}
+      ${last ? `<div class="row in-cta"><button class="btn primary" data-in="go">اجرای پرونده رسمی را ببینید ←</button><button class="btn" data-in="desk">ورود به میز تصمیم</button></div>` : ''}`;
+    foot.innerHTML = `<div class="in-dots">${BEATS.map((_, k) => `<button data-in="${k}" aria-label="بخش ${k + 1}" class="${k === i ? 'on' : k < i ? 'done' : ''}"></button>`).join('')}</div>
+      <span class="small muted">${last ? '' : 'کلیک یا ← برای ادامه'}</span><button class="btn sm" data-in="skip">رد کردن</button>`;
+    clearTimeout(timer); if (!last) timer = setTimeout(next, i === 0 ? 5200 : 4800);
+  };
+  const next = () => { if (i < BEATS.length - 1) { i++; show(); } };
+  const key = (e) => { if (['ArrowLeft', ' ', 'Enter', 'PageDown'].includes(e.key)) { e.preventDefault(); next(); } else if (e.key === 'ArrowRight' && i) { i--; show(); } else if (e.key === 'Escape') close(); };
+  el.onclick = (e) => { const t = e.target.closest('[data-in]'); if (!t) return next(); const v = t.dataset.in;
+    if (v === 'skip' || v === 'desk') close(); else if (v === 'go') close(true); else { i = Number(v); show(); } };
+  document.addEventListener('keydown', key);
+  el.hidden = false; show();
+}
+setTimeout(() => intro(false), 0);

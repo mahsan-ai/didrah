@@ -64,7 +64,7 @@ const W = 1600, H = 900;
   };
 
   // ---- 1. first screen
-  await p.goto(base); await p.waitForSelector('#newp'); await overlay();
+  await p.goto(base + '?nointro'); await p.waitForSelector('#newp'); await overlay();
   if (SHORT) await card('معرفی', `<h1>دیدراه</h1><div class="en">Didrah • a strategic decision desk for brands</div>
     <p>برندها با فایل‌های پراکنده و ناسازگار تصمیم راهبردی می‌گیرند؛ ابزارهای هوش مصنوعی هم با اطمینان عدد می‌سازند.</p>
     <div class="rule"><b>۱</b>هر عدد را کد حساب می‌کند، نه مدل</div><div class="rule"><b>۲</b>هر ادعا به جمله‌ای از یک سند وصل است</div><div class="rule"><b>۳</b>تصمیم و تأیید فقط با نام یک انسان</div>`, 16000);
