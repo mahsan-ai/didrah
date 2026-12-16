@@ -56,7 +56,8 @@ function rail() {
   let h = `<div class="lbl">میز کار</div>${b('projects', 'پروژه‌ها', fa(PROJECTS.length))}`;
   PROJECTS.forEach((p) => { h += `<button class="navbtn" data-a="open" data-p="${p.id}" aria-current="${v === 'project' && ui.pid === p.id}" style="padding-inline-start:22px"><span>${esc(p.org)}</span><span class="cnt">${esc(p.kind)}</span></button>`; });
   h += `<div class="lbl">سیستم</div>${b('tracks', 'پنج مسیر راهبردی', '۵')}${b('tests', 'آزمون‌های پذیرش', '۸')}${b('design', 'طراحی و مرزها')}`;
-  h += `<div class="lbl">نمایش</div><button class="navbtn" data-a="present" aria-pressed="${!!ui.present}">حالت ارائه<span class="cnt">${ui.present ? 'روشن' : 'خاموش'}</span></button>`;
+  h += `<div class="lbl">نمایش</div><button class="navbtn" data-a="present" aria-pressed="${!!ui.present}">حالت ارائه<span class="cnt">${ui.present ? 'روشن' : 'خاموش'}</span></button><button class="navbtn" data-a="theme">پوسته<span class="cnt">${ui.theme === 'light' ? 'روشن' : 'تیره'}</span></button>`;
+  document.documentElement.dataset.theme = ui.theme === 'light' ? 'light' : 'dark';
   $('#rail').innerHTML = h;
   document.documentElement.classList.toggle('present', !!ui.present);
   const m = $('#mode'); m.className = 'mode ' + SYS.llm.mode; m.textContent = MODE[SYS.llm.mode] + (SYS.llm.mode === 'anthropic' ? ' • ' + SYS.llm.model : '');
@@ -70,6 +71,20 @@ function render() {
   else if (ui.view === 'tests') m.innerHTML = viewTests();
   else if (ui.view === 'design') m.innerHTML = viewDesign();
   else if (B) m.innerHTML = viewProject();
+  afterRender(m);
+}
+// Entrance, count-up and the agent's typed line run once per element, not on every re-render.
+const SEEN = new Set(); let SAID = '';
+function afterRender(root) {
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  root.querySelectorAll('[data-k]').forEach((el, i) => {
+    const k = el.dataset.k; if (SEEN.has(k)) return; SEEN.add(k);
+    if (calm) return; if (el.hasAttribute('data-hot')) { el.classList.add('hot'); return; }
+    if (!el.style.getPropertyValue('--i')) el.style.setProperty('--i', i); el.classList.add('enter');
+    el.querySelectorAll('[data-count]').forEach((c) => { const n = Number(c.dataset.count); if (!n) return; const t0 = performance.now(); const tick = (t) => { const f = Math.min(1, (t - t0) / 900); c.textContent = fa(Math.round(n * (1 - Math.pow(1 - f, 3)))); if (f < 1) requestAnimationFrame(tick); }; requestAnimationFrame(tick); });
+  });
+  const ag = root.querySelector('.agent'); if (ag) { const t = ag.dataset.say, out = ag.querySelector('.say-t');
+    if (t === SAID || calm) out.textContent = t; else { SAID = t; clearInterval(afterRender.h); let n = 0; afterRender.h = setInterval(() => { n += 2; out.textContent = t.slice(0, n); if (n >= t.length) clearInterval(afterRender.h); }, 28); } }
 }
 
 /* ---------- top-level views ---------- */
@@ -99,7 +114,12 @@ function viewProjects() {
     <label class="f">مسیر<select id="np-track">${SYS.tracks.map((t) => `<option value="${t.id}">${t.name}${t.partial ? ' (تحلیل محتوا و تبلیغات)' : t.live ? '' : ' (نمایشی)'}</option>`).join('')}</select></label>
     <label class="f">فایل‌ها (اختیاری، چندتایی)<input type="file" id="np-files" multiple accept=".txt,.csv,.tsv,.md,.json,.pdf,.xlsx"></label><label class="f">منبع فایل‌ها<input id="np-src" placeholder="خالی = از سرآیند هر سند"></label><label class="f">تاریخ فایل‌ها<input id="np-date" placeholder="خالی = از سرآیند هر سند"></label></div>
     <div class="row"><button class="btn primary" type="submit">شروع اجرا</button><span class="small muted">${SYS.llm.mode === 'anthropic' ? 'مدل زنده وصل است.' : 'مدل زنده وصل نیست: جدول‌ها و بررسی‌ها کامل اجرا می‌شوند؛ خواندن متن اسناد و ساختن یافته و گزینه به کلید ANTHROPIC_API_KEY نیاز دارد.'}</span></div></form>`;
-  return `${newRun}${intro}
+  const hero = `<section class="hero" data-k="hero"><div class="hero-t"><span class="who">R-01 • DIDRAH AGENT</span><h1>دیدراه</h1><p class="hero-en">a strategic decision desk for brands</p>
+    <p class="hero-lead">از فایل‌های خود شرکت تا تصمیم راهبردی ثبت‌شده. من می‌خوانم، می‌سنجم و هر جا داده غلط باشد می‌ایستم؛ تصمیم با شماست.</p>
+    <ol class="rules"><li><b>۱</b>هر عدد را کد حساب می‌کند، نه مدل</li><li><b>۲</b>هر ادعا به جمله‌ای از یک سند وصل است</li><li><b>۳</b>تصمیم و تأیید فقط با نام یک انسان</li></ol>
+    <div class="row">${byOrg('آوای دشت') ? `<button class="btn primary" data-a="tour" data-p="${byOrg('آوای دشت').id}" data-t="pipeline">اجرای پرونده رسمی را ببینید ←</button>` : ''}<button class="btn" data-a="gonew">با فایل‌های خودتان شروع کنید</button></div></div>
+    <img class="hero-img" src="img/r01.jpg" alt="R-01، عامل دیدراه" width="240" height="240"></section>`;
+  return `${hero}${newRun}${intro}
   ${group('پرونده‌های رسمی دوره', 'داده آموزشی رسمی بوت‌کمپ، بدون تغییر', official)}
   ${group('پرونده‌های نمونه', 'ساخته‌شده برای این نمونه اولیه، برای چیزهایی که پرونده رسمی ندارد: فاکتور، نظرسنجی، آزمون، محتوا و تبلیغات', PROJECTS.filter((p) => !official.includes(p)))}
   ${PROJECTS.length ? '' : '<div class="empty">هنوز پروژه‌ای نیست. با فرم زیر بسازید یا <span class="mono">npm run seed</span> را اجرا کنید.</div>'}
@@ -171,6 +191,27 @@ function stageLog(b, i) {
   const rs = b.runs.filter((r) => tasks.includes(r.task)).slice(-4).reverse();
   return rs.length ? `<ul class="log small pl-log">${rs.map((r) => `<li><span class="who ${r.mode === 'rule' ? 'ag-rule' : 'ag-model'}">${esc(r.agent)}</span> <span class="muted">${r.mode === 'rule' ? 'قاعده' : MODE[r.mode] || r.mode}</span> ${r.status === 'failed' ? '<span class="pill s-warn">مشکل پیدا شد</span> ' : ['error', 'blocked'].includes(r.status) ? '<span class="pill s-bad">' + (r.status === 'blocked' ? 'متوقف' : 'خطا') + '</span> ' : ''}${esc(String(r.summary).slice(0, 220))}</li>`).join('')}</ul>` : '';
 }
+// R-01, the agent: one line that says what it did and where it stops. Display only; nothing here decides.
+function agentLine(b, st, R) {
+  const open = (b.dataIssues || []).filter((x) => !x.resolution), flagged = b.evidence.filter((e) => e.status === 'flagged').length;
+  const nr = b.outputs.filter((o) => o.status === 'needs_review').length, d = b.decision;
+  if (R.stage !== undefined) return { t: R.stage === 3 ? 'شواهد را می‌خوانم؛ هر عددی که می‌نویسم باید از معیار محاسبه‌شده بیاید…' : 'گزینه‌ها را می‌سازم؛ هرکدام باید به یافته‌ها وصل باشد…', think: true };
+  if (st.stop) return { t: `داده کافی نیست، پس حدس نمی‌زنم. ${fa(b.sufficiency.questions.length)} پرسش دارم؛ جوابشان را بدهید تا ادامه دهم.` };
+  if (open.length) return { t: `اینجا می‌ایستم: ${fa(open[0].check.bad)} ردیف فروش با «تعداد × قیمت» نمی‌خواند. خودم اصلاحش نمی‌کنم؛ تصمیمش با شماست.` };
+  if (nr) return { t: `بریف عوض شد. ${fa(nr)} خروجی وابسته را برای بازبینی علامت زدم؛ هیچ‌کدام را خودم بازنویسی نکردم.` };
+  if (d && b.outputs.length && b.outputs.some((o) => o.status !== 'approved')) return { t: 'خروجی‌ها آماده‌اند. تأییدشان فقط با نام یک انسان ممکن است، نه با من.' };
+  if (d) return { t: `تصمیم ثبت شد: «${d.title}». از این‌جا به بعد، هر تغییر ورودی را دنبال می‌کنم.` };
+  if (b.options.length) return { t: 'سه مسیر آماده است، هرکدام با پشتوانه و ریسک. انتخاب با شماست؛ من تصمیم نمی‌گیرم.' };
+  if (b.findings.length) return { t: 'تحلیل آماده است. حالا گزینه‌ها را می‌سازم.' };
+  if (flagged) return { t: `${fa(flagged)} سند به من دستور داده بود. اجرا نکردم؛ پرچمش زدم و فقط به‌عنوان داده می‌خوانمش.` };
+  return { t: 'من R-01 هستم. همه فایل‌ها را می‌خوانم، هر عدد را با کد حساب می‌کنم و هر جا داده غلط باشد می‌ایستم.' };
+}
+function kpis(b) {
+  const flagged = b.evidence.filter((e) => e.status === 'flagged').length, DI = b.dataIssues || [];
+  const bad = DI.reduce((a, x) => a + x.check.bad, 0), open = DI.filter((x) => !x.resolution).reduce((a, x) => a + x.check.bad, 0);
+  const k = (n, label, cls) => `<div class="kpi ${cls || ''}" data-k="kpi-${label}"><b data-count="${n}">${n ? fa(n) : '—'}</b><span>${label}</span></div>`;
+  return `<div class="kpis">${k(b.evidence.length, 'سند خوانده‌شده')}${k(flagged, 'دستور پنهان پرچم‌خورده', flagged ? 'warn' : '')}${k(bad, open ? 'ردیف ناسازگار فروش' : bad ? 'ردیف ناسازگار • با تصمیم انسان' : 'ردیف ناسازگار فروش', open ? 'bad' : '')}${b.options.length ? k(b.options.length, 'گزینه با پشتوانه') : k(b.findings.length, 'یافته راستی‌آزمایی‌شده')}</div>`;
+}
 function tPipeline(b) {
   const st = stageOf(b), suf = b.sufficiency, d = b.decision, R = ui.running || {};
   const state = (i) => R.stage === i ? 'run' : st.stop && i === 2 ? 'stop' : i < st.cur || (i === 7 && b.changes.length) ? 'done' : i === st.cur ? 'cur' : 'next';
@@ -187,7 +228,7 @@ function tPipeline(b) {
     // 1 brief
     `<p>${fa(filled)} از ۶ فیلد بریف پر است • نسخه ${fa(b.brief.version)}${b.brief.data.audience ? ` • مخاطب: «${esc(b.brief.data.audience)}»` : ' • <b style="color:var(--bad)">مخاطب تعریف نشده</b>'}</p><div class="row">${detail('brief', 'بریف')}</div>`,
     // 2 evidence
-    `<p>${fa(b.evidence.length)} سند: ${Object.entries(kinds).map(([k, n]) => `${KIND[k] || k} ${fa(n)}`).join('، ') || '—'}${b.evidence.some((e) => e.status === 'flagged') ? ` • <b style="color:var(--warn)">${fa(b.evidence.filter((e) => e.status === 'flagged').length)} سند پرچم‌خورده (دستور پنهان)</b>` : ''}</p>${stageLog(b, 1)}${b.evidence.length ? `<details><summary class="small">افزودن سند</summary>${uploadForm(true)}</details>` : uploadForm(true)}<div class="row">${detail('evidence', 'کتابخانه شواهد')}</div>`,
+    `<p>${fa(b.evidence.length)} سند: ${Object.entries(kinds).map(([k, n]) => `${KIND[k] || k} ${fa(n)}`).join('، ') || '—'}${b.evidence.some((e) => e.status === 'flagged') ? ` • <b style="color:var(--warn);border-radius:6px;padding:0 4px" data-k="flag-${b.project.id}" data-hot>${fa(b.evidence.filter((e) => e.status === 'flagged').length)} سند پرچم‌خورده (دستور پنهان)</b>` : ''}</p>${stageLog(b, 1)}${b.evidence.length ? `<details><summary class="small">افزودن سند</summary>${uploadForm(true)}</details>` : uploadForm(true)}<div class="row">${detail('evidence', 'کتابخانه شواهد')}</div>`,
     // 3 sufficiency, data decisions, conflicts
     `<p>${pill(SUFF, suf.overall)} ${fa(suf.items.filter((x) => x.st === 'ok').length)} از ${fa(suf.items.length)} معیار کامل</p>${suf.questions.length ? `<ol class="small">${suf.questions.slice(0, 5).map((q) => `<li>${esc(q)}</li>`).join('')}</ol>` : ''}${dataIssuesPanel(b)}${b.conflicts.some((c) => !c.resolution) ? conflictsPanel(b) : ''}<div class="row">${detail('evidence', 'چک‌لیست کامل')}</div>`,
     // 4 analysis
@@ -206,8 +247,11 @@ function tPipeline(b) {
     `${nr ? `<p><b style="color:var(--bad)">${fa(nr)} خروجی نیازمند بازبینی</b> پس از تغییر بریف؛ چیزی خودکار بازنویسی نشد.</p>` : '<p class="muted">تغییر بریف یا درخواست تغییر، خروجی‌های وابسته را «نیازمند بازبینی» می‌کند.</p>'}${changeRequestsPanel(b)}<div class="row">${detail('history', 'تاریخچه')}${detail('report', 'گزارش')}</div>`,
   ];
   const auto = canRun && (!b.findings.length || !b.options.length) && !d ? `<button class="btn primary" data-a="autorun">${R.stage !== undefined ? '<span class="spin"></span> در حال اجرا…' : 'اجرای خودکار تا تصمیم انسانی'}</button>` : '';
-  return `<div class="panel stack pl-head"><div class="panel-h"><div><h2>مسیر اجرا</h2><p class="small muted">از ورودی تا خروجی، هر گام با کار انجام‌شده و اقدام بعدی. آبی: قاعده قطعی • زرد: مدل (${MODE[b.llm.mode] || b.llm.mode})، راستی‌آزمایی‌شده.</p></div><div class="row">${auto}</div></div></div>
-   <ol class="pipeline">${STAGES.map((name, i) => `<li class="pl pl-${state(i)}" id="stage-${i}"><div class="pl-h"><span class="pl-n">${fa(i + 1)}</span><h3>${name}</h3>${pill(SP, state(i))}</div><div class="pl-b stack">${body[i]}</div></li>`).join('')}</ol>`;
+  const ag = agentLine(b, st, R);
+  return `<div class="agent${ag.think ? ' think' : ''}" data-k="agent" data-say="${esc(ag.t)}"><img src="img/r01.jpg" alt="R-01، عامل دیدراه" width="68" height="68"><div><span class="who">R-01 • AI AGENT</span><span class="say-t"></span></div></div>
+   ${kpis(b)}
+   <div class="panel stack pl-head"><div class="panel-h"><div><h2>مسیر اجرا</h2><p class="small muted">از ورودی تا خروجی، هر گام با کار انجام‌شده و اقدام بعدی. آبی: قاعده قطعی • زرد: مدل (${MODE[b.llm.mode] || b.llm.mode})، راستی‌آزمایی‌شده.</p></div><div class="row">${auto}</div></div></div>
+   <ol class="pipeline">${STAGES.map((name, i) => `<li class="pl pl-${state(i)}" id="stage-${i}" data-k="stage-${b.project.id}-${i}" style="--i:${i}"><div class="pl-h"><span class="pl-n">${fa(i + 1)}</span><h3>${name}</h3>${pill(SP, state(i))}</div><div class="pl-b stack">${body[i]}</div></li>`).join('')}</ol>`;
 }
 
 const runBtn = (task, label, primary) => `<button class="btn ${primary ? 'primary' : ''}" data-a="run" data-task="${task}">${label}</button>`;
@@ -282,7 +326,7 @@ const CHOICE = { recompute: 'بازسازی از تعداد × قیمت', exclud
 function dataIssuesPanel(b) {
   const L = b.dataIssues || []; if (!L.length) return '';
   return L.map((d) => { const c = d.check; const dims = (x) => Object.values(x.dims || {}).join(' • ');
-    return `<div class="panel stack" style="${d.resolution ? '' : 'border-color:var(--warn)'}"><div class="panel-h"><div><span class="small muted">${esc(d.label)} • ${esc(d.name)}</span><h3>فروش با «تعداد × قیمت» نمی‌خواند</h3></div>${d.resolution ? '<span class="pill s-ok">تصمیم ثبت شد</span>' : '<span class="pill s-warn">تصمیم انسانی لازم</span>'}</div>
+    return `<div class="panel stack" style="${d.resolution ? '' : 'border-color:var(--warn)'}" ${d.resolution ? '' : `data-k="dd-${d.ev}" data-hot`}><div class="panel-h"><div><span class="small muted">${esc(d.label)} • ${esc(d.name)}</span><h3>فروش با «تعداد × قیمت» نمی‌خواند</h3></div>${d.resolution ? '<span class="pill s-ok">تصمیم ثبت شد</span>' : '<span class="pill s-warn">تصمیم انسانی لازم</span>'}</div>
      <p class="small">در ${fa(c.rows - c.bad)} ردیف، فروش گزارش‌شده با «تعداد × قیمت پس از تخفیف» تا ${fa((Math.round(c.maxRounding * 10000) / 100).toString())}٪ می‌خواند (گرد کردن). در ${fa(c.bad)} ردیف نمی‌خواند${c.factor ? `؛ همه حدود <b>${fa(c.factor)} برابر</b>، که معمولاً یعنی واحد اشتباه ثبت شده` : ''}. سیستم این ردیف‌ها را خودش اصلاح نمی‌کند؛ تا تصمیم شما، هیچ عدد ریالی از این جدول ساخته نمی‌شود.</p>
      <details><summary class="small">ردیف‌ها (${fa(c.bad)})</summary><div class="d-body tbl-wrap"><table class="small"><tr><th>ردیف</th><th>دوره</th><th>بخش</th><th class="num">گزارش‌شده</th><th class="num">تعداد × قیمت</th><th class="num">نسبت</th></tr>${c.sample.map((x) => `<tr><td class="num">${fa(x.line)}</td><td>${fa(x.period)}</td><td>${esc(dims(x))}</td><td class="num">${num(x.reported)}</td><td class="num">${num(x.computed)}</td><td class="num">${fa(x.ratio)}</td></tr>`).join('')}</table></div></details>
      ${d.resolution ? `<div class="note ok small">${esc(d.resolution.by)}: ${esc(CHOICE[d.resolution.choice])}${d.resolution.note ? ' • ' + esc(d.resolution.note) : ''}</div>` : `<form class="row" id="dd-${d.ev}" data-ev="${d.ev}"><input class="inp" id="dd-who-${d.ev}" placeholder="نام تصمیم‌گیر"><input class="inp" id="dd-note-${d.ev}" placeholder="توضیح (اختیاری)" style="flex:1;min-width:160px">${Object.entries(CHOICE).map(([k, l]) => `<button class="btn sm ${k === 'recompute' ? 'primary' : ''}" type="submit" data-choice="${k}">${l}</button>`).join('')}</form>`}</div>`; }).join('');
@@ -652,12 +696,13 @@ document.addEventListener('click', async (ev) => {
     else if (a === 'tour') { ui.view = 'project'; ui.pid = t.dataset.p; ui.tab = t.dataset.t; B = await api('GET', `/api/projects/${ui.pid}`); render(); scrollTo(0, 0); }
     else if (a === 'open') { ui.view = 'project'; ui.pid = t.dataset.p; ui.tab = 'pipeline'; /* viewProject moves a comms project to its first tab */ B = await api('GET', `/api/projects/${ui.pid}`); render(); scrollTo(0, 0); }
     else if (a === 'tab') { ui.tab = t.dataset.t; render(); }
+    else if (a === 'theme') { ui.theme = ui.theme === 'light' ? 'dark' : 'light'; render(); }
     else if (a === 'ev') showEvidence(t.dataset.e, t.dataset.q);
     else if (a === 'autorun') {
       for (const [task, stage] of [['analyze', 3], ['options', 4], ['critique', 4]]) {
         if ((task === 'analyze' && B.findings.length) || (task === 'options' && B.options.length) || (task === 'critique' && B.notes.critique)) continue;
         ui.running = { stage }; render(); const el = document.getElementById('stage-' + stage); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        const r = await api('POST', `/api/projects/${ui.pid}/run/${task}`, { who: 'مدیر پروژه' }).catch((e) => ({ result: { ok: false, reason: e.message } }));
+        const [r] = await Promise.all([api('POST', `/api/projects/${ui.pid}/run/${task}`, { who: 'مدیر پروژه' }).catch((e) => ({ result: { ok: false, reason: e.message } })), new Promise((ok) => setTimeout(ok, 1400))]); // let each step be seen
         if (r.bundle) B = r.bundle; ui.running = null; render();
         if (r.result && r.result.ok === false) { toast(r.result.reason); break; }
       }
