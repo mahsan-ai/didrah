@@ -82,9 +82,7 @@ const W = 1600, H = 900;
     await p.locator('#intro [data-in="skip"]').click(); await p.waitForTimeout(700); await overlay();
   } else { await p.goto(base + '?nointro'); }
   await p.waitForSelector('#loginform'); await overlay();
-  if (SHORT) await card('معرفی', `<h1>دیدراه</h1><div class="en">Didrah • a strategic decision desk for brands</div>
-    <p>برندها با فایل‌های پراکنده و ناسازگار تصمیم راهبردی می‌گیرند؛ ابزارهای هوش مصنوعی هم با اطمینان عدد می‌سازند.</p>
-    <div class="rule"><b>۱</b>هر عدد را کد حساب می‌کند، نه مدل</div><div class="rule"><b>۲</b>هر ادعا به جمله‌ای از یک سند وصل است</div><div class="rule"><b>۳</b>تصمیم و تأیید فقط با نام یک انسان، در نقش خودش</div>`, 14000);
+  // (no separate intro card in SHORT mode: the R-01 intro opens the video)
   await moveTo(p.locator('.acct').first()); await caption('ورود', 'هر نقش فقط برند و کار خودش را می‌بیند؛ این مرز روی سرور اعمال می‌شود، نه فقط در صفحه'); await wait(7000);
   await signIn('strategist');
   await caption('نقش ۱ • استراتژیست', 'نگار رحیمی، استراتژیست: داده را آماده و تحلیل را اجرا می‌کند، ولی تصمیم و تأیید با او نیست'); await wait(5000);
@@ -125,7 +123,7 @@ const W = 1600, H = 900;
 
   // ---- incomplete data: the judges' edge case
   await click('.navbtn:has-text("پاکان")'); await p.waitForSelector('.puzzle'); await overlay();
-  await scrollTo('#stage-2'); await caption('داده ناقص • پاکان', 'پازل داده ۴۵٪ کامل است: تحلیل ادامه می‌یابد، کمبودها صریح اعلام می‌شود و هر تکه غایب می‌گوید چه اضافه می‌کند'); await wait(10000);
+  await scrollTo('#stage-2'); const pzPct = ((await p.locator('.pz-meter b').first().textContent().catch(() => '')) || '').trim(); await caption('داده ناقص • پاکان', `پازل داده ${pzPct} کامل است: تحلیل ادامه می‌یابد، کمبودها صریح اعلام می‌شود و هر تکه غایب می‌گوید چه اضافه می‌کند`); await wait(10000);
 
   // ---- 6. the brand manager decides
   await signOut(); await signIn('avaye');

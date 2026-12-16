@@ -8,7 +8,7 @@ This is your playbook for the final presentation: what to say, in what order, wh
 
 Rules now: **6 minutes**, the presentation is cut at exactly 6:00, then **at most 3 minutes** of questions. Teams presenting in person also send a **video of at most 6 minutes** to the Telegram account the instructor named; the order of presentations is set from these videos.
 
-**The video to send:** `docs/video/didrah-6min.mp4` (5:51). It is complete on its own: the R-01 particle intro (25 s, the app's own intro screen); an intro card; sign-in; the strategist running official case A with the **live model** (only the model's waiting time is cut, and the screen says so); the incomplete-data case; the brand manager deciding and approving under their own name; a second brand's manager who cannot see case A; a closing card. Narration: `docs/video/NARRATION-6min.md`.
+**The video to send:** `docs/video/didrah-6min.mp4` (5:48). It is complete on its own: the R-01 particle intro (25 s, the app's own intro screen); sign-in; the strategist running official case A with the **live model** (only the model's waiting time is cut, and the screen says so); the incomplete-data case; the brand manager deciding and approving under their own name; a second brand's manager who cannot see case A; a closing card. Narration: `docs/video/NARRATION-6min.md`.
 
 **The three slides:** `docs/slides/didrah-slides.pdf` (problem, architecture, results; source `docs/slides/slides.html`). The course gave no template, so they use Didrah's own look.
 
@@ -16,8 +16,8 @@ Rules now: **6 minutes**, the presentation is cut at exactly 6:00, then **at mos
 
 | Time | What to do |
 | --- | --- |
-| 0:00–5:51 | Start the video at once; the R-01 intro is the opening, so say its row in `NARRATION-6min.md` over it instead of a separate opening sentence. Narrate row by row. Do not pause; the narration is written to fit |
-| 5:51–6:00 | Close: «عدد با کد، ادعا با سند، تصمیم با انسان. ممنون.» |
+| 0:00–5:48 | Start the video at once; the R-01 intro is the opening, so say its row in `NARRATION-6min.md` over it instead of a separate opening sentence. Narrate row by row. Do not pause; the narration is written to fit |
+| 5:48–6:00 | Close: «عدد با کد، ادعا با سند، تصمیم با انسان. ممنون.» |
 
 If you start late, skip lines in the narration, never pause the video: at 6:00 you are cut off. The closing card already shows the model answer, so the most likely first question is answered on screen.
 
@@ -48,7 +48,7 @@ The official course package is now in the app: **آوای دشت** (case A, the 
 | 30 % | Correctness and evidence | The 15 rows ×1000 found and not fixed silently; +26 % revenue vs +4 % units; every finding cites a document or a computed number; document claims labelled as claims | ~3 min |
 | 25 % | Workflow and decision recording | A: evidence → data decision → findings → options → human decision → CR-A1 flags four outputs | ~3 min |
 | 20 % | UX and reports | Persian RTL, provenance read from each document's header, 9-section report | woven in |
-| 15 % | Testing and error handling | B runs on 45% of the data with every gap declared (data puzzle) and eight questions; B03 and A09 flagged; a case-A document uploaded into B is refused; 41 tests | ~2 min |
+| 15 % | Testing and error handling | B runs on 45% of the data in recorded mode, 35% live, with every gap declared (data puzzle) and eight questions; B03 and A09 flagged; a case-A document uploaded into B is refused; 41 tests | ~2 min |
 | 10 % | Documentation and extensibility | Unseen-case test (English headers, euros, Gregorian months); the other four paths as templates | ~30 s |
 
 ---
