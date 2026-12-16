@@ -12,11 +12,14 @@
 const fs = require('node:fs');
 const path = require('node:path');
 
-const COMPAT_KEY = process.env.OPENAI_COMPAT_API_KEY || process.env.FREEAI_API_KEY || '';
-const COMPAT_URL = (process.env.OPENAI_COMPAT_BASE_URL || (process.env.FREEAI_API_KEY ? 'https://www.freeai.com/api/v1' : '')).replace(/\/+$/, '');
+// OpenAI-compatible services: a generic base URL + key, or a shortcut for a known service
+const SHORTCUTS = [['DEEPSEEK_API_KEY', 'https://api.deepseek.com/v1', 'deepseek-v4-pro'], ['FREEAI_API_KEY', 'https://www.freeai.com/api/v1', 'auto/coding:free']];
+const SHORT = SHORTCUTS.find(([k]) => process.env[k]) || [];
+const COMPAT_KEY = process.env.OPENAI_COMPAT_API_KEY || (SHORT[0] ? process.env[SHORT[0]] : '');
+const COMPAT_URL = (process.env.OPENAI_COMPAT_BASE_URL || SHORT[1] || '').replace(/\/+$/, '');
 // `--scripted` (used by `npm run demo`) forces recorded output, so the demo opens in seconds even with a key in .env
 const MODE = (process.argv.includes('--scripted') ? 'scripted' : process.env.DIDRAH_LLM || (process.env.ANTHROPIC_API_KEY ? 'anthropic' : COMPAT_KEY && COMPAT_URL ? 'openai' : 'scripted')).toLowerCase();
-const MODEL = process.env.DIDRAH_MODEL || (MODE === 'openai' ? 'auto/coding:free' : 'claude-opus-5-5');
+const MODEL = process.env.DIDRAH_MODEL || (MODE === 'openai' ? (process.env.OPENAI_COMPAT_API_KEY ? 'gpt-4o-mini' : SHORT[2]) : 'claude-opus-5-5');
 const PROVIDER = MODE === 'openai' ? (() => { try { return new URL(COMPAT_URL).host; } catch (e) { return COMPAT_URL; } })() : MODE === 'anthropic' ? 'api.anthropic.com' : '';
 const SCRIPTED_DIR = process.env.DIDRAH_SCRIPTED_DIR || path.join(__dirname, '..', '..', 'data', 'scripted');
 
@@ -79,13 +82,15 @@ function extractJson(text) {
   return null;
 }
 async function callCompat(task, schema, userText) {
+  let jsonMode = true; // ask for JSON mode; if the service refuses the parameter, drop it and go on
   const ask = async (messages, maxTokens = 16000, attempt = 0) => {
-    const body = { model: MODEL, messages, temperature: 0.2, max_tokens: maxTokens };
+    const body = { model: MODEL, messages, temperature: 0.2, max_tokens: maxTokens, ...(jsonMode ? { response_format: { type: 'json_object' } } : {}) };
     const r = await fetch(`${COMPAT_URL}/chat/completions`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${COMPAT_KEY}` }, body: JSON.stringify(body), signal: AbortSignal.timeout(300000) });
     const j = await r.json().catch(() => ({}));
     if (r.status === 401 || r.status === 403) throw new Error('کلید API نامعتبر است یا دسترسی ندارد');
     if ((r.status === 429 || r.status >= 500) && attempt < 3) { await new Promise((ok) => setTimeout(ok, [5000, 15000, 30000][attempt])); return ask(messages, maxTokens, attempt + 1); } // busy or briefly down: wait and retry
     if (r.status === 429) throw new Error('محدودیت نرخ API؛ کمی بعد دوباره اجرا کنید');
+    if (r.status === 400 && jsonMode && /response_format|json/i.test(JSON.stringify(j))) { jsonMode = false; return ask(messages, maxTokens, attempt); }
     if (!r.ok) throw new Error(`خطای API (${r.status}): ${(j.error && (j.error.message || j.error)) || r.statusText}`);
     const ch = j.choices && j.choices[0];
     const content = ch && ch.message ? ch.message.content || '' : '';

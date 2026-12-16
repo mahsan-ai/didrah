@@ -77,7 +77,7 @@ The sample cases replay recorded model output so the demo is identical every tim
 | Mode | When | What runs |
 | --- | --- | --- |
 | `anthropic` | `ANTHROPIC_API_KEY` is set | Claude (default `claude-opus-5-5`) for document extraction, strategic analysis, options, critique, and routing free-text questions to a named run |
-| `openai` | `OPENAI_COMPAT_API_KEY` + `OPENAI_COMPAT_BASE_URL` (or `FREEAI_API_KEY`) is set | Any OpenAI-compatible service for the same tasks. The schema is sent in the prompt; the reply's JSON is extracted, checked against the schema and retried (busy service, cut-off reply, invalid JSON). If a document still fails, it is classified by rule and the run continues |
+| `openai` | `OPENAI_COMPAT_API_KEY` + `OPENAI_COMPAT_BASE_URL`, or a shortcut key (`DEEPSEEK_API_KEY`, `FREEAI_API_KEY`), is set | Any OpenAI-compatible service for the same tasks. The schema is sent in the prompt; the reply's JSON is extracted, checked against the schema and retried (busy service, cut-off reply, invalid JSON). If a document still fails, it is classified by rule and the run continues |
 | `scripted` | no key (default) | Model steps replay **recorded outputs** for the two sample cases; free-text questions are routed by a keyword rule. All SQL runs, rules and verification run for real. The header shows «خروجی ضبط‌شده مدل». |
 | `none` | `DIDRAH_LLM=none` | Model tasks are refused; ingestion, named runs and rules still work |
 
