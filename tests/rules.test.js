@@ -40,9 +40,12 @@ test('impacted: audience change reaches positioning and everything built on it, 
   assert.deepEqual(R.impacted(['brief.audience']).sort(), ['architecture', 'messaging', 'positioning', 'visual']);
   assert.deepEqual(R.impacted(['brief.constraints']), ['plan']);
 });
-test('sufficiency: missing audience stops analysis', () => {
+test('sufficiency: missing audience limits the analysis but does not stop it', () => {
   const s = R.sufficiency({ data: { audience: '' } }, [{ kind: 'brief', source: 's', date: 'd', data: {} }], []);
-  assert.equal(s.overall, 'insufficient'); assert.equal(s.canAnalyze, false);
+  assert.equal(s.overall, 'insufficient'); assert.equal(s.canAnalyze, true);
+  assert.ok(s.completeness > 0 && s.completeness < 100);
+  assert.ok(s.improve.some((i) => i.id === 'audience' && i.gain));
+  const none = R.sufficiency({ data: {} }, [], []); assert.equal(none.canAnalyze, false); assert.ok(none.completeness < 15);
 });
 test('detectConflicts: same key and period with different values', () => {
   const ev = [{ id: 'a', label: 'E-1', data: { claims: [{ key: 'k', period: '2024', value: 1, title: 't', unit: '' }] } }, { id: 'b', label: 'E-2', data: { claims: [{ key: 'k', period: '2024', value: 2, title: 't', unit: '' }] } }, { id: 'c', label: 'E-3', data: { claims: [{ key: 'k', period: '2023', value: 5, title: 't', unit: '' }] } }];

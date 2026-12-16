@@ -126,8 +126,8 @@ const W = 1600, H = 900;
   await caption('گام ۸ • بازبینی', 'بریف نسخه ۲؛ چهار خروجی وابسته «نیازمند بازبینی»؛ برنامه اقدام دست نخورد؛ چیزی خودکار بازنویسی نشد'); await wait(11000);
 
   // ---- problem case
-  await click('.navbtn:has-text("پاکان")'); await p.waitForSelector('text=متوقف: داده ناکافی'); await overlay();
-  await scrollTo('#stage-2'); await caption('پرونده رسمی B • پاکان', 'داده ناکافی و متناقض: تحلیل متوقف می‌شود و هشت پرسش مشخص می‌پرسد'); await wait(11000);
+  await click('.navbtn:has-text("پاکان")'); await p.waitForSelector('.puzzle'); await overlay();
+  await scrollTo('#stage-2'); await caption('پرونده رسمی B • پاکان', 'پازل داده ۴۵٪ کامل است: تحلیل با همین داده ادامه می‌یابد و هر تکه غایب می‌گوید چه چیزی اضافه می‌کند'); await wait(11000);
 
   // ---- beyond the brief: content and marketing
   await click('.navbtn:has-text("قهوه نوا")'); await p.waitForSelector('text=این هفته روی چه تمرکز کنیم؟'); await overlay();

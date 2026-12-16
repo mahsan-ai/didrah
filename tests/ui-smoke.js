@@ -64,7 +64,7 @@ const OUT = path.join(__dirname, '..', 'docs', 'screenshots');
   await p.click('.tab[data-t="history"]'); await shot('09-history');
   await p.reload(); await p.waitForSelector('.steps'); await p.click('.tab[data-t="report"]');
   if (!(await p.locator('text=گزارش آزمون هر بچ').count())) throw new Error('comment lost after reload'); step('reload keeps comments');
-  await p.click('.navbtn:has-text("چای کوهسار")'); await p.waitForSelector('text=متوقف: داده ناکافی'); await shot('10-problem-case'); step('problematic case stops');
+  await p.click('.navbtn:has-text("چای کوهسار")'); await p.waitForSelector('.puzzle'); await shot('10-problem-case'); step('problematic case: data puzzle with gaps, analysis still available');
   await p.click('.tab[data-t="ask"]'); await p.waitForSelector('text=منتشر نشد'); await shot('10b-problem-runs-rejected'); step('problematic case: operational answers not published');
   // official course case A: data decision, analysis, decision, change request CR-A1
   await p.click('.navbtn:has-text("آوای دشت")'); await p.waitForSelector('.pipeline'); await p.waitForSelector('text=فروش با «تعداد × قیمت» نمی‌خواند'); await shot('20-official-a-overview'); step('official A: data decision required first');
@@ -81,7 +81,7 @@ const OUT = path.join(__dirname, '..', 'docs', 'screenshots');
   await p.click('.tab[data-t="evidence"]'); await p.setInputFiles('#up-file', path.join(__dirname, '..', 'contributions/codex-2026-11-17/data/official/case_A_avaye_dasht/events/change_request_CR-A1.json')); await p.click('#upform button[type=submit]'); await p.waitForSelector('text=درخواست تغییر');
   await p.click('.tab[data-t="report"]'); await p.waitForSelector('text=درخواست تغییر CR-A1'); await p.fill('input[id^="cr-who-"]', 'مدیرعامل'); await p.click('form[id^="cr-"] button[type=submit]'); await p.waitForSelector('text=نیازمند بازبینی است');
   await p.evaluate(() => { document.querySelector('#toast').hidden = true; }); await shot('25-official-a-cr-a1'); step('official A: CR-A1 applied after decision, dependent outputs need review');
-  await p.click('.navbtn:has-text("پاکان")'); await p.waitForSelector('text=متوقف: داده ناکافی'); await shot('26-official-b'); step('official B: stops with questions');
+  await p.click('.navbtn:has-text("پاکان")'); await p.waitForSelector('.puzzle'); await shot('26-official-b'); step('official B: partial data, gaps declared');
   await p.click('.navbtn:has-text("قهوه نوا")'); await p.waitForSelector('text=این هفته روی چه تمرکز کنیم؟'); await shot('30-content-overview');
   await p.locator('.panel:has-text("Instagram: بازدید چرا افت کرده")').screenshot({ path: path.join(OUT, '31-content-decline.png') }); step('content: Instagram and Telegram, decline traced to fewer posts');
   await p.click('.tab[data-t="marketing"]'); await p.waitForSelector('text=پول کجا رفت؟'); await shot('32-marketing'); step('marketing: spend vs plan, platform claims labelled');

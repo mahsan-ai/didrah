@@ -40,14 +40,14 @@ Your vocabulary on stage: **کارت تصمیم، شاهد، پرسش تعریف
 
 ## 2. Map the talk to the scoring
 
-The official course package is now in the app: **آوای دشت** (case A, the normal case) and **پاکان** (case B, the problem case). Judges will expect A end to end, CR-A1 after the decision, B stopping, and a third unseen case working without code changes. Lead with the official cases; use گلاب سپیده only for what the official data cannot show (invoice-level questions, customer pulse, store test).
+The official course package is now in the app: **آوای دشت** (case A, the normal case) and **پاکان** (case B, the problem case). Judges will expect A end to end, CR-A1 after the decision, B analysed on partial data with its gaps declared, and a third unseen case working without code changes. Lead with the official cases; use گلاب سپیده only for what the official data cannot show (invoice-level questions, customer pulse, store test).
 
 | Weight | Criterion | What proves it in your demo | Time |
 | --- | --- | --- | --- |
 | 30 % | Correctness and evidence | The 15 rows ×1000 found and not fixed silently; +26 % revenue vs +4 % units; every finding cites a document or a computed number; document claims labelled as claims | ~3 min |
 | 25 % | Workflow and decision recording | A: evidence → data decision → findings → options → human decision → CR-A1 flags four outputs | ~3 min |
 | 20 % | UX and reports | Persian RTL, provenance read from each document's header, 9-section report | woven in |
-| 15 % | Testing and error handling | B stops with eight questions; B03 and A09 flagged; a case-A document uploaded into B is refused; 41 tests | ~2 min |
+| 15 % | Testing and error handling | B runs on 45% of the data with every gap declared (data puzzle) and eight questions; B03 and A09 flagged; a case-A document uploaded into B is refused; 41 tests | ~2 min |
 | 10 % | Documentation and extensibility | Unseen-case test (English headers, euros, Gregorian months); the other four paths as templates | ~30 s |
 
 ---
@@ -232,4 +232,4 @@ If you don't know the answer: «سؤال خوبی است؛ در این نسخه 
 - Don't call any data real. The official package is the course's synthetic training data; say «پرونده رسمی دوره» for آوای دشت and پاکان, and «پرونده نمونه» for the others.
 - Don't claim the four other tracks work. They are templates.
 - Don't show a confidence percentage. Confidence here is a level with reasons.
-- Don't apologize for the problematic case stopping. It's the feature.
+- Don't apologize for the problematic case. Missing data doesn't stop Didrah: it analyses what exists, labels every finding with its limit, and shows which puzzle piece would sharpen it. Wrong or conflicting data is different: that waits for a human decision, and final approval stays locked until it is resolved.

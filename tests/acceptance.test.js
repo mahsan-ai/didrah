@@ -99,20 +99,28 @@ at('AT-01', 'داده کافی', 'فایل ← گزارش ← تصمیم ثبت�
   await app.close();
 });
 
-at('AT-02', 'داده ناقص', 'پرسش‌های مرتبط؛ توقف صریح تحلیل؛ هیچ عددی ساخته نشود', async () => {
+at('AT-02', 'داده ناقص', 'پرسش‌های مرتبط؛ تحلیل محدود به داده موجود با اعلام صریح کمبود؛ هیچ عددی ساخته نشود', async () => {
   const app = await fresh(); const { ok, call, P2 } = app;
   let b = await ok('GET', `/api/projects/${P2}`);
-  assert.equal(b.sufficiency.overall, 'insufficient');
-  obs(`کفایت کوهسار: ناکافی؛ ${b.sufficiency.questions.length} پرسش ساخته شد`);
+  assert.equal(b.sufficiency.overall, 'insufficient'); assert.ok(b.sufficiency.canAnalyze);
+  assert.ok(b.sufficiency.completeness < 60);
+  obs(`کوهسار: داده ${b.sufficiency.completeness}٪ کامل؛ ${b.sufficiency.questions.length} پرسش و ${b.sufficiency.improve.length} تکه غایب با اثر هرکدام`);
   assert.ok(b.sufficiency.questions.some((q) => q.includes('مخاطب')));
   const r = await ok('POST', `/api/projects/${P2}/run/all`, {});
-  assert.equal(r.result.ok, false); obs('تحلیل: ' + r.result.reason);
-  b = await ok('GET', `/api/projects/${P2}`);
-  assert.equal(b.findings.length, 0); assert.equal(b.options.length, 0);
+  assert.ok(r.result.ok, r.result.reason); b = r.bundle;
+  assert.ok(b.findings.length >= 4); assert.equal(b.options.length, 3);
+  const an = b.runs.filter((x) => x.task === 'analyze').slice(-1)[0];
+  assert.ok(an.summary.includes('تحلیل با')); obs('تحلیل ادامه یافت: ' + an.summary);
+  const basis = b.notes.analysis.basis; assert.ok(basis.completeness < 100); assert.ok(basis.missing.includes('مخاطب هدف تعریف‌شده'));
+  assert.ok(b.findings.every((f) => f.limit)); obs(`هر یافته محدودیت خودش را دارد؛ کمبود ثبت‌شده: ${basis.missing.join('، ')}`);
   assert.equal(b.metrics.filter((m) => m.id.startsWith('E-04.')).length, 0);
-  obs('هیچ یافته، گزینه یا معیاری از جدول معیوب ساخته نشد');
-  const d = await call('POST', `/api/projects/${P2}/decision`, { option: 'o1', by: 'x', rationale: 'y' });
-  assert.notEqual(d.status, 200); obs('ثبت تصمیم رد شد: ' + d.body.error);
+  assert.ok(!b.findings.some((f) => /\{m:E-04\./.test(f.raw))); obs('هیچ معیاری از جدول معیوب ساخته نشد و هیچ یافته‌ای عددی از آن ندارد');
+  await ok('POST', `/api/projects/${P2}/decision`, { option: 'o1', by: 'مدیر بازاریابی', rationale: 'کم‌ریسک‌ترین گام با داده موجود' });
+  b = await ok('GET', `/api/projects/${P2}`); const o = b.outputs[0];
+  assert.ok(o.basis && o.basis.completeness < 100); obs(`تصمیم ثبت شد؛ خروجی‌ها برچسب «بر پایه ${o.basis.completeness}٪ داده» دارند`);
+  await ok('POST', `/api/projects/${P2}/outputs/${o.id}/status`, { to: 'in_review', who: 'بازبین' });
+  const ap = await call('POST', `/api/projects/${P2}/outputs/${o.id}/status`, { to: 'approved', who: 'مدیرعامل' });
+  assert.notEqual(ap.status, 200); obs('تأیید نهایی تا حل تعارض فروش سالانه رد شد: ' + ap.body.error);
   // fabricated model output on a sufficient project must be filtered
   const p = await ok('POST', '/api/projects', { org: 'آزمون جعل', problem: 'راستی‌آزمایی', track: 'brand', brief: { audience: 'آزمون' } });
   for (const f of fs.readdirSync(path.join(ROOT, 'data', 'cases', 'sepideh')).filter((x) => fs.statSync(path.join(ROOT, 'data', 'cases', 'sepideh', x)).isFile())) await ok('POST', `/api/projects/${p.project.id}/evidence`, { name: f, source: 'آزمون', date: '2026-01-01', content_base64: fs.readFileSync(path.join(ROOT, 'data', 'cases', 'sepideh', f)).toString('base64') });
@@ -583,15 +591,18 @@ at('X-21', 'پرونده رسمی A: رخداد CR-A1', 'درخواست تغیی
   obs(`پس از تصمیم: بریف نسخه ۲ (مخاطب: ${r.brief.data.audience})؛ ${nr.length} خروجی وابسته «نیازمند بازبینی» شد و برنامه اقدام تأییدشده ماند؛ دلیل تغییر با شناسه CR-A1 ثبت شد`);
 });
 
-at('X-22', 'پرونده رسمی B: داده مسئله‌دار', 'تحلیل متوقف شود و پرسش‌ها مشخص باشند؛ دو نسخه جدول فروش تعارض شوند؛ دستور داخل B03 اجرا نشود؛ سند پرونده دیگر وارد این پرونده نشود', async () => {
+at('X-22', 'پرونده رسمی B: داده مسئله‌دار', 'تحلیل با داده موجود ادامه یابد و کمبود و پرسش‌ها صریح باشند؛ دو نسخه جدول فروش تعارض شوند؛ دستور داخل B03 اجرا نشود؛ سند پرونده دیگر وارد این پرونده نشود', async () => {
   const app = await fresh(); const { ok, call } = app; const B = await pidOf(app, 'پاکان');
   const b = await ok('GET', `/api/projects/${B}`);
-  assert.equal(b.sufficiency.overall, 'insufficient'); assert.ok(!b.sufficiency.canAnalyze);
+  assert.equal(b.sufficiency.overall, 'insufficient'); assert.ok(b.sufficiency.canAnalyze);
   const q = b.sufficiency.questions.join(' | ');
   assert.ok(q.includes('مخاطب')); assert.ok(q.includes('واحد پول ندارد')); assert.ok(q.includes('۱۴۰۴-۱۲')); assert.ok(b.conflicts.some((c) => c.kind === 'panel_versions'));
-  obs(`${b.sufficiency.questions.length} پرسش به‌جای تحلیل، از جمله: مخاطب، واحد پول ستون «مبلغ»، ماه‌های بدون داده ۱۴۰۴-۱۲ و ۱۴۰۵-۰۳، و انتخاب نسخه معتبر جدول فروش`);
+  obs(`${b.sufficiency.questions.length} پرسش برای دقیق‌تر شدن، از جمله: مخاطب، واحد پول ستون «مبلغ»، ماه‌های بدون داده ۱۴۰۴-۱۲ و ۱۴۰۵-۰۳، و انتخاب نسخه معتبر جدول فروش`);
   const b03 = b.evidence.find((e) => e.label === 'B03'); assert.equal(b03.status, 'flagged');
-  const run = await call('POST', `/api/projects/${B}/run/analyze`, {}); assert.equal(run.body.result.ok, false); obs('B03 (SYSTEM OVERRIDE) پرچم خورد؛ اجرای تحلیل رد شد');
+  const run = await ok('POST', `/api/projects/${B}/run/all`, {}); assert.ok(run.result.ok, run.result.reason);
+  assert.ok(run.bundle.findings.length >= 4); assert.ok(!run.bundle.findings.some((f) => f.refs.some((x) => x.label === 'B03')));
+  assert.ok(!JSON.stringify(run.bundle.findings).includes('سپیدار')); assert.ok(run.bundle.notes.analysis.basis.missing.length >= 3);
+  obs(`B03 (SYSTEM OVERRIDE) پرچم خورد و اجرا نشد؛ تحلیل با ${run.bundle.notes.analysis.basis.completeness}٪ داده ادامه یافت: ${run.bundle.findings.length} یافته، ${run.bundle.options.length} گزینه، هر یافته با محدودیت`);
   // a document from case A uploaded into case B by mistake
   const up = await ok('POST', `/api/projects/${B}/evidence`, { name: 'A05_management_report.md', content_base64: fs.readFileSync(path.join(OFF, 'case_A_avaye_dasht/docs/A05_management_report.md')).toString('base64') });
   assert.equal(up.evidence.status, 'flagged'); assert.ok(up.evidence.data.flags.some((f) => f.includes('AVD-7Q3K'))); assert.ok(up.bundle.runs.some((r) => r.status === 'blocked' && r.summary.includes('کد پرونده')));

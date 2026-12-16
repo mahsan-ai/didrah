@@ -43,7 +43,7 @@ Open http://localhost:8787. The header badge says which model mode is active. Wi
 
 | # | Click | What the audience should see |
 | --- | --- | --- |
-| 1 | Projects → «چای کوهسار» | Stage 3 in red; «ناکافی؛ تحلیل متوقف» |
+| 1 | Projects → «چای کوهسار» | Stage 3: data puzzle at 43%, gaps listed with what each adds; analysis still runs and every finding carries its limit |
 | 2 | Overview | 8 questions instead of an analysis (audience, feedback, competitors, messaging, table, currency of the invoice prices, provenance, conflicting annual sales) |
 | 3 | Tab «شواهد» | Numeric check 0 of 4: missing months 07–09, mixed units, missing definition, total off by 340 |
 | 3b | Tab «پرسش از داده» | Every operational answer «منتشر نشد»: no currency on the price column, only 2 months of data |

@@ -9,7 +9,7 @@ const num = (n) => fa(Math.round(n).toLocaleString('en-US')).replace(/,/g, '٬')
 const faTime = (iso) => { try { return new Date(iso).toLocaleString('fa-IR-u-ca-gregory', { dateStyle: 'medium', timeStyle: 'short' }); } catch (e) { return iso; } };
 
 const APPROVAL = { draft: ['پیش‌نویس', 's-mute'], in_review: ['در بازبینی', 's-info'], approved: ['تأییدشده', 's-ok'], rejected: ['ردشده', 's-bad'], needs_review: ['نیازمند بازبینی', 's-warn'], superseded: ['جایگزین‌شده', 's-mute'] };
-const SUFF = { sufficient: ['کافی', 's-ok'], partial: ['ناقص', 's-warn'], insufficient: ['ناکافی؛ تحلیل متوقف', 's-bad'], conflicting: ['کافی با تعارض باز', 's-warn'] };
+const SUFF = { sufficient: ['کامل', 's-ok'], partial: ['نسبی', 's-warn'], insufficient: ['پایه؛ تحلیل با داده موجود', 's-warn'], conflicting: ['کامل با تعارض باز', 's-warn'] };
 const CAT = { fact: 'واقعیت', hypothesis: 'فرضیه', insight: 'بینش' };
 const KIND = { marketing: 'هزینه و بودجه بازاریابی', content: 'عملکرد محتوا', panel: 'جدول فروش دوره‌ای', change_request: 'درخواست تغییر', responses: 'پاسخ نظرسنجی', invoices: 'فاکتور فروش', campaigns: 'کمپین و پروموشن', brief: 'بریف', catalog: 'کاتالوگ', messaging: 'پیام برند', feedback: 'بازخورد مشتری', competitors: 'رقبا', plan: 'برنامه/گزارش', note: 'یادداشت', table: 'جدول عملکرد', other: 'سایر', unclassified: 'طبقه‌بندی‌نشده' };
 const MODE = { anthropic: 'مدل زنده (Claude)', openai: 'مدل زنده (سازگار با OpenAI)', scripted: 'خروجی ضبط‌شده مدل', none: 'بدون مدل' };
@@ -167,7 +167,7 @@ function viewDesign() {
 /* ---------- project ---------- */
 function stageOf(b) {
   let cur = 1, stop = false;
-  if (b.evidence.length) { cur = 2; if (!b.sufficiency.canAnalyze) stop = true; else cur = 3; }
+  if (b.evidence.length) cur = b.sufficiency.canAnalyze ? 3 : 2;
   if (b.findings.length) cur = 4; if (b.options.length) cur = 5; if (b.decision) cur = 6;
   if (b.outputs.length && b.outputs.every((o) => o.status === 'approved')) cur = 7;
   return { cur, stop };
@@ -203,13 +203,13 @@ function agentLine(b, st, R) {
   const open = (b.dataIssues || []).filter((x) => !x.resolution), flagged = b.evidence.filter((e) => e.status === 'flagged').length;
   const nr = b.outputs.filter((o) => o.status === 'needs_review').length, d = b.decision;
   if (R.stage !== undefined) return { t: R.stage === 3 ? 'شواهد را می‌خوانم؛ هر عددی که می‌نویسم باید از معیار محاسبه‌شده بیاید…' : 'گزینه‌ها را می‌سازم؛ هرکدام باید به یافته‌ها وصل باشد…', think: true };
-  if (st.stop) return { t: `داده کافی نیست، پس حدس نمی‌زنم. ${fa(b.sufficiency.questions.length)} پرسش دارم؛ جوابشان را بدهید تا ادامه دهم.` };
   if (open.length) return { t: `اینجا می‌ایستم: ${fa(open[0].check.bad)} ردیف فروش با «تعداد × قیمت» نمی‌خواند. خودم اصلاحش نمی‌کنم؛ تصمیمش با شماست.` };
   if (nr) return { t: `بریف عوض شد. ${fa(nr)} خروجی وابسته را برای بازبینی علامت زدم؛ هیچ‌کدام را خودم بازنویسی نکردم.` };
   if (d && b.outputs.length && b.outputs.some((o) => o.status !== 'approved')) return { t: 'خروجی‌ها آماده‌اند. تأییدشان فقط با نام یک انسان ممکن است، نه با من.' };
   if (d) return { t: `تصمیم ثبت شد: «${d.title}». از این‌جا به بعد، هر تغییر ورودی را دنبال می‌کنم.` };
   if (b.options.length) return { t: 'سه مسیر آماده است، هرکدام با پشتوانه و ریسک. انتخاب با شماست؛ من تصمیم نمی‌گیرم.' };
   if (b.findings.length) return { t: 'تحلیل آماده است. حالا گزینه‌ها را می‌سازم.' };
+  if (b.evidence.length && b.sufficiency.completeness < 100) return { t: `پازل داده ${fa(b.sufficiency.completeness)}٪ کامل است. با همین هم تحلیل می‌کنم؛ هر تکه‌ای که اضافه کنید، دقیق‌ترش می‌کند.` };
   if (flagged) return { t: `${fa(flagged)} سند به من دستور داده بود. اجرا نکردم؛ پرچمش زدم و فقط به‌عنوان داده می‌خوانمش.` };
   return { t: 'من R-01 هستم. همه فایل‌ها را می‌خوانم، هر عدد را با کد حساب می‌کنم و هر جا داده غلط باشد می‌ایستم.' };
 }
@@ -218,6 +218,40 @@ function kpis(b) {
   const bad = DI.reduce((a, x) => a + x.check.bad, 0), open = DI.filter((x) => !x.resolution).reduce((a, x) => a + x.check.bad, 0);
   const k = (n, label, cls) => `<div class="kpi ${cls || ''}" data-k="kpi-${label}"><b data-count="${n}">${n ? fa(n) : '—'}</b><span>${label}</span></div>`;
   return `<div class="kpis">${k(b.evidence.length, 'سند خوانده‌شده')}${k(flagged, 'دستور پنهان پرچم‌خورده', flagged ? 'warn' : '')}${k(bad, open ? 'ردیف ناسازگار فروش' : bad ? 'ردیف ناسازگار • با تصمیم انسان' : 'ردیف ناسازگار فروش', open ? 'bad' : '')}${b.options.length ? k(b.options.length, 'گزینه با پشتوانه') : k(b.findings.length, 'یافته راستی‌آزمایی‌شده')}</div>`;
+}
+// the data puzzle: one piece per sufficiency item; a missing piece is an invitation to add data, not a stop sign
+const PZ_ORDER = ['brief', 'audience', 'feedback', 'competitors', 'messaging', 'table', 'brand_health', 'operational', 'provenance'];
+function pzPath(r, c, s, o) {
+  const H = (rr, cc) => ((rr + cc) % 2 ? 1 : -1), V = (rr, cc) => ((rr + cc) % 2 ? -1 : 1), k = 0.24 * s;
+  const x = o + c * s, y = o + r * s;
+  const T = [[0.36, 0], [0.42, 0], [0.30, 1], [0.5, 1], [0.70, 1], [0.58, 0], [0.64, 0]];
+  // an edge from (ax,ay) to (bx,by); knob pushed along the fixed axis by sign*k
+  const edge = (ax, ay, bx, by, sign, horiz) => {
+    if (!sign) return `L${bx},${by}`;
+    const P = T.map(([t, h]) => [ax + (bx - ax) * t + (horiz ? 0 : sign * k * h), ay + (by - ay) * t + (horiz ? sign * k * h : 0)].map((v) => +v.toFixed(1)));
+    return `L${P[0]} C${P[1]} ${P[2]} ${P[3]} C${P[4]} ${P[5]} ${P[6]} L${bx},${by}`;
+  };
+  return `M${x},${y} ${edge(x, y, x + s, y, r > 0 ? H(r - 1, c) : 0, true)} ${edge(x + s, y, x + s, y + s, c < 2 ? V(r, c) : 0, false)} ${edge(x + s, y + s, x, y + s, r < 2 ? H(r, c) : 0, true)} ${edge(x, y + s, x, y, c > 0 ? V(r, c - 1) : 0, false)} Z`;
+}
+function puzzleSVG(suf) {
+  const s = 58, o = 16, by = Object.fromEntries(suf.items.map((i) => [i.id, i]));
+  const ids = PZ_ORDER.filter((id) => by[id]).concat(suf.items.map((i) => i.id).filter((id) => !PZ_ORDER.includes(id))).slice(0, 9);
+  const pieces = ids.map((id, n) => { const it = by[id], r = Math.floor(n / 3), c = 2 - (n % 3), cx = o + c * s + s / 2, cy = o + r * s + s / 2;
+    return `<g class="pz pz-${it.st}" style="--n:${n}" data-a="pz" data-id="${id}" tabindex="0" role="img" aria-label="${esc(it.label)}: ${{ ok: 'کامل', part: 'نسبی', miss: 'خالی' }[it.st]}"><title>${esc(it.label)}${it.detail ? ' • ' + esc(it.detail) : ''}</title><path d="${pzPath(r, c, s, o)}"/>${it.st === 'miss' ? `<text x="${cx}" y="${cy + 6}" text-anchor="middle">+</text>` : `<text class="pz-n" x="${cx}" y="${cy + 5}" text-anchor="middle">${fa(n + 1)}</text>`}</g>`; }).join('');
+  return `<svg class="puzzle" viewBox="0 0 ${3 * s + 2 * o} ${3 * s + 2 * o}" aria-label="پازل داده: ${fa(suf.completeness)}٪ کامل"><defs><pattern id="pz-hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="7" height="7" class="pz-hb"/><line x1="0" y1="0" x2="0" y2="7" class="pz-hl"/></pattern></defs>${pieces}</svg>`;
+}
+function puzzleBlock(b) {
+  const suf = b.sufficiency, ids = PZ_ORDER.filter((id) => suf.items.some((i) => i.id === id));
+  const gain = (id) => (suf.improve.find((x) => x.id === id) || {}).gain;
+  const legend = suf.items.slice().sort((a, z) => ids.indexOf(a.id) - ids.indexOf(z.id)).map((it, n) => [it, n]).sort((a, z) => (a[0].st === 'ok') - (z[0].st === 'ok')).map(([it, n]) => `<li class="pz-li pz-li-${it.st}" id="pzi-${it.id}"${it.detail ? ` title="${esc(it.detail)}"` : ''}><span class="pz-dot">${fa(n + 1)}</span><div><b>${esc(it.label)}</b>${it.st !== 'ok' && gain(it.id) ? `<span class="small pz-gain"> ← ${esc(gain(it.id))}</span>` : ''}${it.id === 'audience' && it.st !== 'ok' ? `<form class="row pz-aud" id="audform"><input class="inp" id="aud-v" placeholder="مثلاً زنان ۲۵ تا ۴۰ ساله شهری که آنلاین خرید می‌کنند" style="flex:1;min-width:180px"><button class="btn sm primary" type="submit">افزودن مخاطب</button></form>` : ''}</div></li>`).join('');
+  const msg = suf.completeness >= 100 ? 'همه تکه‌ها سر جایشان است.' : `با همین ${fa(suf.items.filter((i) => i.st !== 'miss').length)} تکه هم تحلیل می‌کنم. هر تکه‌ای که اضافه کنید، تحلیل دقیق‌تر می‌شود و برچسب «بر پایه داده نسبی» کم‌رنگ‌تر.`;
+  return `<div class="pz-wrap"><div class="pz-fig">${puzzleSVG(suf)}<div class="pz-meter"><b>${fa(suf.completeness)}٪</b><span>کامل‌بودن داده</span><i style="--p:${suf.completeness}%"></i></div></div>
+   <div class="stack" style="gap:8px"><p>${pill(SUFF, suf.overall)} ${msg}</p><ol class="pz-list">${legend}</ol><div class="row">${suf.improve.some((x) => x.id !== 'audience') ? '<button class="btn sm" data-a="tab" data-t="evidence">افزودن فایل</button>' : ''}${suf.improve.some((x) => x.id === 'brand_health') ? '<button class="btn sm" data-a="tab" data-t="pulse">ساخت پرسش‌نامه نبض مشتری</button>' : ''}</div></div></div>`;
+}
+// the data basis an analysis or output was built on; shown as a quiet label, never as a block
+function basisNote(n, wide) {
+  const B = n && n.basis; if (!B || !B.missing || !B.missing.length) return '';
+  return `<div class="note small basis${wide ? '' : ' slim'}" title="${esc(B.missing.join('، '))}">بر پایه ${fa(B.completeness)}٪ داده. یافته‌ها همین حالا قابل استفاده‌اند و محدودیت هرکدام کنارش نوشته شده؛ با ${fa(B.missing.length)} تکه دیگر دقیق‌تر می‌شوند.</div>`;
 }
 function tPipeline(b) {
   const st = stageOf(b), suf = b.sufficiency, d = b.decision, R = ui.running || {};
@@ -237,10 +271,10 @@ function tPipeline(b) {
     // 2 evidence
     `<p>${fa(b.evidence.length)} سند: ${Object.entries(kinds).map(([k, n]) => `${KIND[k] || k} ${fa(n)}`).join('، ') || '—'}${b.evidence.some((e) => e.status === 'flagged') ? ` • <b style="color:var(--warn);border-radius:6px;padding:0 4px" data-k="flag-${b.project.id}" data-hot>${fa(b.evidence.filter((e) => e.status === 'flagged').length)} سند پرچم‌خورده (دستور پنهان)</b>` : ''}</p>${stageLog(b, 1)}${b.evidence.length ? `<details><summary class="small">افزودن سند</summary>${uploadForm(true)}</details>` : uploadForm(true)}<div class="row">${detail('evidence', 'کتابخانه شواهد')}</div>`,
     // 3 sufficiency, data decisions, conflicts
-    `<p>${pill(SUFF, suf.overall)} ${fa(suf.items.filter((x) => x.st === 'ok').length)} از ${fa(suf.items.length)} معیار کامل</p>${suf.questions.length ? `<ol class="small">${suf.questions.slice(0, 5).map((q) => `<li>${esc(q)}</li>`).join('')}</ol>` : ''}${dataIssuesPanel(b)}${b.conflicts.some((c) => !c.resolution) ? conflictsPanel(b) : ''}<div class="row">${detail('evidence', 'چک‌لیست کامل')}</div>`,
+    `${puzzleBlock(b)}${dataIssuesPanel(b)}${b.conflicts.some((c) => !c.resolution) ? conflictsPanel(b) : ''}<div class="row">${detail('evidence', 'چک‌لیست کامل')}</div>`,
     // 4 analysis
-    b.findings.length ? `<p>${fa(b.findings.length)} یافته: ${fa(cats.fact)} واقعیت، ${fa(cats.hypothesis)} فرضیه، ${fa(cats.insight)} بینش${rej ? ` • ${fa(rej)} مورد در راستی‌آزمایی رد شد` : ' • همه از راستی‌آزمایی گذشتند'}</p><ul class="small">${b.findings.slice(0, 3).map((f) => `<li><span class="cat cat-${f.cat}">${CAT[f.cat]}</span> ${esc(f.text)}</li>`).join('')}</ul>${stageLog(b, 3)}<div class="row">${runBtn('analyze', 'اجرای دوباره تحلیل')}${detail('analysis', 'همه یافته‌ها')}</div>`
-      : `<p class="muted">هنوز اجرا نشده. یافته‌ها فقط به سند و عدد محاسبه‌شده استناد می‌کنند.</p>${stageLog(b, 3)}<div class="row">${canRun ? runBtn('analyze', 'اجرای تحلیل', true) : '<span class="small muted">پس از تکمیل گام ۳</span>'}</div>`,
+    b.findings.length ? `<p>${fa(b.findings.length)} یافته: ${fa(cats.fact)} واقعیت، ${fa(cats.hypothesis)} فرضیه، ${fa(cats.insight)} بینش${rej ? ` • ${fa(rej)} مورد در راستی‌آزمایی رد شد` : ' • همه از راستی‌آزمایی گذشتند'}</p>${basisNote(b.notes.analysis)}<ul class="small">${b.findings.slice(0, 3).map((f) => `<li><span class="cat cat-${f.cat}">${CAT[f.cat]}</span> ${esc(f.text)}</li>`).join('')}</ul>${stageLog(b, 3)}<div class="row">${runBtn('analyze', 'اجرای دوباره تحلیل')}${detail('analysis', 'همه یافته‌ها')}</div>`
+      : `<p class="muted">هنوز اجرا نشده. یافته‌ها فقط به سند و عدد محاسبه‌شده استناد می‌کنند.</p>${stageLog(b, 3)}<div class="row">${canRun ? runBtn('analyze', 'اجرای تحلیل', true) : '<span class="small muted">پس از تصمیم داده در گام ۳</span>'}</div>`,
     // 5 options
     b.options.length ? `<div class="grid g3">${b.options.map((o) => `<div class="node stack" style="gap:6px"><b>${esc(o.title)}</b><span class="small">${esc(o.rationale)}</span><button class="btn sm ${d && d.option === o.id ? '' : 'primary'}" data-a="pick" data-o="${o.id}">${d && d.option === o.id ? 'انتخاب‌شده • تصمیم دوباره' : 'انتخاب این گزینه'}</button></div>`).join('')}</div>${crit ? `<p class="small">نقد انسجام: ${fa((crit.issues || []).length)} مورد${highs ? `، ${fa(highs)} مورد جدی` : ''}</p>` : ''}${stageLog(b, 4)}<div class="row">${detail('options', 'مقایسه و بوم جایگاه‌یابی')}</div>`
       : `<p class="muted">پس از تحلیل، سه مسیر متمایز با شواهد، ریسک و داده لازم.</p>${stageLog(b, 4)}<div class="row">${b.findings.length ? runBtn('options', 'ساخت گزینه‌ها', true) : ''}</div>`,
@@ -269,9 +303,9 @@ function tOverview(b) {
   const modelNote = ruleOnly.length && b.llm.mode !== 'anthropic' ? `<div class="note">${fa(ruleOnly.length)} سند متنی بدون مدل زنده فقط از روی نام و عنوانش طبقه‌بندی شد و متنش خوانده نشد. جدول‌ها و بررسی‌ها کامل کار می‌کنند؛ برای خواندن اسناد و ساختن یافته و گزینه، کلید یک مدل (Claude، DeepSeek یا هر سرویس سازگار) را در فایل .env بگذارید.</div>` : '';
   let next;
   if (!b.evidence.length) next = `<div class="note">گام بعد: اسناد را با منبع و تاریخ بارگذاری کنید. <button class="btn sm primary" data-a="tab" data-t="evidence">کتابخانه شواهد</button></div>`;
-  else if (!suf.canAnalyze) next = `<div class="note bad"><b>تحلیل متوقف است.</b> داده الزامی کم است. به جای حدس زدن، این پرسش‌ها باید پاسخ داده شوند:<ol style="margin:6px 0 0">${suf.questions.map((q) => `<li>${esc(q)}</li>`).join('')}</ol></div>`;
+  else if (!suf.canAnalyze) next = `<div class="note">سندهای این پروژه هنوز متن خواندنی ندارند. یک فایل متنی یا جدول اضافه کنید تا تحلیل شروع شود. <button class="btn sm primary" data-a="tab" data-t="evidence">کتابخانه شواهد</button></div>`;
   else if ((b.dataIssues || []).some((d) => !d.resolution)) next = `<div class="note bad"><b>پیش از تحلیل، یک تصمیم داده لازم است.</b> ${fa(b.dataIssues.filter((d) => !d.resolution).map((d) => d.check.bad).reduce((a, x) => a + x, 0))} ردیف جدول فروش با «تعداد × قیمت» نمی‌خواند. سیستم آن‌ها را خودش اصلاح نمی‌کند. <button class="btn sm primary" data-a="tab" data-t="evidence">بررسی و تصمیم</button></div>`;
-    else if (!b.findings.length) next = `<div class="note">شواهد برای شروع کافی است${suf.openConflicts ? ' (با تعارض باز که در گزارش ذکر می‌شود)' : ''}. ${runBtn('all', 'اجرای تحلیل، گزینه‌ها و نقد', true)}</div>`;
+    else if (!b.findings.length) next = `<div class="note">${suf.completeness < 100 ? `داده ${fa(suf.completeness)}٪ کامل است و برای شروع کافی است؛ هر داده‌ای اضافه کنید، تحلیل دقیق‌تر می‌شود` : 'شواهد کامل است'}${suf.openConflicts ? ' (با تعارض باز که در گزارش ذکر می‌شود)' : ''}. ${runBtn('all', 'اجرای تحلیل، گزینه‌ها و نقد', true)}</div>`;
   else if (!d) next = `<div class="note">${suf.openConflicts ? 'یک تعارض باز در شواهد هست و پیش از تأیید باید حل شود. ' : ''}گام بعد: مقایسه گزینه‌ها و ثبت تصمیم. <button class="btn sm primary" data-a="tab" data-t="options">مقایسه گزینه‌ها</button></div>`;
   else if (nr) next = `<div class="note bad">${fa(nr)} خروجی پس از تغییر ورودی نیازمند بازبینی است. هیچ‌کدام خودکار بازنویسی نشده‌اند. <button class="btn sm" data-a="tab" data-t="report">رفتن به گزارش</button></div>`;
   else next = `<div class="note ok">تصمیم ثبت شده: «${esc(o ? o.title : d.title)}». ${suf.openConflicts ? 'تعارض باز مانع تأیید است. ' : ''}<button class="btn sm" data-a="tab" data-t="report">مشاهده گزارش</button></div>`;
@@ -279,7 +313,7 @@ function tOverview(b) {
   const focus = (b.namedRuns || []).find((r) => r.family === 'focus' && r.status === 'published');
   const focusCard = focus ? `<div class="panel stack"><div class="panel-h"><div><span class="small muted">از داده فاکتور و کمپین • ${faTime(focus.t)}</span><h2>${esc(focus.data.title)}</h2></div><button class="btn sm" data-a="tab" data-t="ask">همه پاسخ‌ها</button></div>${answerBody(focus, true)}</div>` : '';
   return `${modelNote}${next}${b.decision ? monitorPanel(b) + changeRequestsPanel(b) : ''}${focusCard}<div class="grid g4">
-   <div class="panel stat"><span class="small muted">کفایت شواهد</span><span class="v">${SUFF[suf.overall][0]}</span><span class="small muted">${fa(suf.items.filter((i) => i.st === 'ok').length)} از ${fa(suf.items.length)} معیار کامل</span></div>
+   <div class="panel stat"><span class="small muted">کامل‌بودن داده</span><span class="v">${fa(suf.completeness)}٪</span><span class="small muted">${SUFF[suf.overall][0]} • ${fa(suf.items.filter((i) => i.st === 'ok').length)} از ${fa(suf.items.length)} تکه</span></div>
    <div class="panel stat"><span class="small muted">اسناد</span><span class="v">${fa(b.evidence.length)}</span><span class="small muted">${fa(b.evidence.filter((e) => e.status === 'flagged').length)} پرچم‌خورده</span></div>
    <div class="panel stat"><span class="small muted">تعارض باز</span><span class="v">${fa(suf.openConflicts)}</span><span class="small muted">بی‌صدا انتخاب نمی‌شود</span></div>
    <div class="panel stat"><span class="small muted">تصمیم</span><span class="v" style="font-size:1.05rem">${o ? esc(o.title) : 'ثبت نشده'}</span><span class="small muted">${d ? 'توسط ' + esc(d.by) : 'در انتظار انسان'}</span></div></div>
@@ -351,12 +385,12 @@ function conflictsPanel(b) {
    ${c.resolution ? `<div class="muted">حل‌شده توسط ${esc(c.resolution.by)}: ${esc(c.resolution.note)}</div>` : `<div class="row">${c.values.map((v) => `<button class="btn sm" data-a="resolve" data-k="${esc(c.key)}" data-e="${v.ev}" data-v="${v.value}">معتبر: ${v.label}${c.values.filter((w) => w.label === v.label).length > 1 ? ' • ' + num(v.value) + esc(v.unit) : ''}</button>`).join('')}<button class="btn sm" data-a="resolve" data-k="${esc(c.key)}" data-e="limit">هر دو را محدودیت ذکر کن</button></div>`}</div>`).join('')}</div>`;
 }
 function tAnalysis(b) {
-  if (!b.sufficiency.canAnalyze) return `<div class="panel stack"><h2>تحلیل متوقف شده است</h2><p>دیدراه با داده ناکافی تحلیل نمی‌کند و عددی نمی‌سازد. داده‌های الزامی کم است و این پرسش‌ها باید پاسخ داده شوند:</p><ol>${b.sufficiency.questions.map((q) => `<li>${esc(q)}</li>`).join('')}</ol></div>${conflictsPanel(b)}`;
+  if (!b.sufficiency.canAnalyze) return `<div class="empty">هنوز سند خواندنی‌ای نیست. با اولین فایل، تحلیل شروع می‌شود.</div>`;
   if (!b.findings.length) return `<div class="empty">هنوز تحلیلی اجرا نشده است.<div style="margin-top:10px">${runBtn('analyze', 'اجرای تحلیل', true)}</div></div>${conflictsPanel(b)}`;
   const n = b.notes.analysis || {};
   const grp = ['fact', 'hypothesis', 'insight'].map((c) => { const L = b.findings.filter((f) => f.cat === c); return L.length ? `<div class="panel"><div class="panel-h"><h2>${CAT[c]}‌ها</h2><span class="small muted">${fa(L.length)} مورد</span></div>${L.map((f) => `<div class="finding"><div class="row"><span class="cat cat-${f.cat}">${CAT[f.cat]}</span>${basisChips(f.basis)}${f.calc ? '<span class="small ag-rule">اعداد با قاعده محاسبه شده</span>' : ''}</div><p>${esc(f.text)}</p><div class="row small"><span class="muted">شواهد:</span> ${refChips(f.refs)}</div>${f.limit ? `<div class="small muted">محدودیت: ${esc(f.limit)}</div>` : ''}</div>`).join('')}</div>` : ''; }).join('');
   const crit = b.notes.critique;
-  return `<div class="row" style="justify-content:space-between"><span class="small muted">آخرین تحلیل: ${faTime(n.t)}</span><div class="row">${runBtn('analyze', 'اجرای دوباره تحلیل')}${runBtn('critique', 'نقد انسجام')}</div></div>
+  return `${basisNote(n, true)}<div class="row" style="justify-content:space-between"><span class="small muted">آخرین تحلیل: ${faTime(n.t)}</span><div class="row">${runBtn('analyze', 'اجرای دوباره تحلیل')}${runBtn('critique', 'نقد انسجام')}</div></div>
   <div class="grid split"><div class="stack">${grp}</div><div class="stack">${conflictsPanel(b)}
    ${crit ? `<div class="panel"><h3>نقد انسجام</h3><p class="small">${esc(crit.overall)}</p><ul class="small" style="padding-inline-start:18px">${(crit.issues || []).map((i) => `<li><span class="pill ${i.severity === 'high' ? 's-bad' : i.severity === 'medium' ? 's-warn' : 's-mute'}">${{ high: 'زیاد', medium: 'متوسط', low: 'کم' }[i.severity]}</span> ${esc(i.text)}<div class="muted">پرسش: ${esc(i.question)}</div></li>`).join('')}</ul></div>` : ''}
    <div class="panel"><h3>فرض‌ها</h3><ul class="small" style="padding-inline-start:18px">${(n.assumptions || []).map((a) => `<li>${esc(a)}</li>`).join('')}</ul></div>
@@ -364,7 +398,6 @@ function tAnalysis(b) {
    <div class="panel"><h3>داده ناموجود</h3><ul class="small" style="padding-inline-start:18px">${(n.unavailable || []).map((a) => `<li>${esc(a)}</li>`).join('')}</ul></div></div></div>`;
 }
 function tOptions(b) {
-  if (!b.sufficiency.canAnalyze) return `<div class="empty">ساخت گزینه تا تکمیل داده‌های الزامی قفل است.</div>`;
   if (!b.options.length) return `<div class="empty">گزینه‌ای ساخته نشده است.${b.findings.length ? `<div style="margin-top:10px">${runBtn('options', 'ساخت گزینه‌ها', true)}</div>` : ' ابتدا تحلیل اجرا شود.'}</div>`;
   const C = b.criteria || { list: [], scores: {} }; const d = b.decision;
   const sc = (o, c) => (C.scores[o.id] || {})[c.id] || 0;
@@ -385,12 +418,11 @@ function tOptions(b) {
   return `${matrix}<div class="grid g3">${cards}</div>`;
 }
 function tReport(b) {
-  if (!b.sufficiency.canAnalyze) return `<div class="empty">گزارش ساخته نمی‌شود: داده ناکافی. هیچ عددی حدس زده نمی‌شود.</div>`;
   const d = b.decision;
   if (!d) return `<div class="empty">هنوز تصمیمی ثبت نشده است. گزارش فقط از تصمیم انسانی ثبت‌شده ساخته می‌شود.<div style="margin-top:10px"><button class="btn primary" data-a="tab" data-t="options">رفتن به گزینه‌ها</button></div></div>`;
   const outs = b.outputs; const oo = b.options.find((x) => x.id === (outs[0] || d).option) || b.options.find((x) => x.id === d.option);
   const nr = outs.filter((x) => x.status === 'needs_review'); const used = outs[0] ? outs[0].briefVersion : d.briefVersion;
-  const statusRow = outs.map((x) => `<tr><td>${esc(x.title)}</td><td class="num">v${x.version}</td><td>${pill(APPROVAL, x.status)}${x.status === 'needs_review' ? `<div class="small muted">بریف نسخه ${fa(x.flaggedBy)} آن را تحت تأثیر قرار داد</div>` : ''}</td><td><div class="row">
+  const statusRow = outs.map((x) => `<tr><td>${esc(x.title)}${x.basis && x.basis.missing && x.basis.missing.length ? `<div class="small muted">بر پایه ${fa(x.basis.completeness)}٪ داده</div>` : ''}</td><td class="num">v${x.version}</td><td>${pill(APPROVAL, x.status)}${x.status === 'needs_review' ? `<div class="small muted">بریف نسخه ${fa(x.flaggedBy)} آن را تحت تأثیر قرار داد</div>` : ''}</td><td><div class="row">
     ${x.status === 'draft' || x.status === 'needs_review' ? `<button class="btn sm" data-a="st" data-id="${x.id}" data-to="in_review">ارسال برای بازبینی</button>` : ''}
     ${x.status === 'in_review' ? `<button class="btn sm primary" data-a="st" data-id="${x.id}" data-to="approved">تأیید</button><button class="btn sm danger" data-a="st" data-id="${x.id}" data-to="rejected">رد</button>` : ''}
     ${x.status === 'rejected' ? `<button class="btn sm" data-a="st" data-id="${x.id}" data-to="draft">بازگشت به پیش‌نویس</button>` : ''}</div></td></tr>`).join('');
@@ -703,6 +735,7 @@ document.addEventListener('click', async (ev) => {
     else if (a === 'tour') { ui.view = 'project'; ui.pid = t.dataset.p; ui.tab = t.dataset.t; B = await api('GET', `/api/projects/${ui.pid}`); render(); scrollTo(0, 0); }
     else if (a === 'open') { ui.view = 'project'; ui.pid = t.dataset.p; ui.tab = 'pipeline'; /* viewProject moves a comms project to its first tab */ B = await api('GET', `/api/projects/${ui.pid}`); render(); scrollTo(0, 0); }
     else if (a === 'tab') { ui.tab = t.dataset.t; render(); }
+    else if (a === 'pz') { const li = document.getElementById('pzi-' + t.dataset.id); if (li) { const dt = li.closest('details'); if (dt) dt.open = true; li.scrollIntoView({ behavior: 'smooth', block: 'center' }); li.classList.remove('flash'); void li.offsetWidth; li.classList.add('flash'); } }
     else if (a === 'intro') intro(true);
     else if (a === 'theme') { ui.theme = ui.theme === 'light' ? 'dark' : 'light'; render(); }
     else if (a === 'ev') showEvidence(t.dataset.e, t.dataset.q);
@@ -770,6 +803,7 @@ document.addEventListener('submit', async (e) => {
       ui.view = 'project'; ui.pid = b.project.id; ui.tab = b.track.id === 'comms' ? 'content' : b.track.live ? 'pipeline' : 'overview'; B = b; render();
       if (files.length) await uploadFiles(b.project.id, files, src, date);
     }
+    if (f.id === 'audform') { const v = $('#aud-v').value.trim(); if (!v) return; await act(api('POST', `/api/projects/${ui.pid}/brief`, { fields: { audience: v }, reason: 'افزودن مخاطب هدف از پازل داده', who: ui.reviewer || 'کاربر' }), (r) => `مخاطب اضافه شد • بریف نسخه ${fa(r.brief.version)}`); }
     if (f.id === 'briefform') { const fields = {}; Object.keys(FIELD_FA).forEach((k) => { fields[k] = $('#bf-' + k).value; }); await act(api('POST', `/api/projects/${ui.pid}/brief`, { fields, reason: $('#bf-reason').value, who: $('#bf-who').value || 'کاربر' }), (r) => `بریف نسخه ${fa(r.brief.version)} ذخیره شد؛ ${fa(r.change.flagged.length)} خروجی نیازمند بازبینی`); }
     if (f.id === 'decform') { await act(api('POST', `/api/projects/${ui.pid}/decision`, { option: f.dataset.o, by: $('#dc-who').value, rationale: $('#dc-why').value, owner: $('#dc-owner').value, dissent: $('#dc-dissent').value, review_date: $('#dc-review').value, indicators: [...document.querySelectorAll('.dc-ind:checked')].map((x) => x.value) }), 'تصمیم ثبت شد؛ پیش‌نویس خروجی‌ها آماده بازبینی است'); closeModal(); ui.tab = 'report'; render(); }
     if (f.id === 'askform') { const q = $('#ask-q').value.trim(); if (!q) return; const r = await act(api('POST', `/api/projects/${ui.pid}/ask`, { question: q, who: 'مدیر فروش' })); toast(r.run.status === 'published' ? 'پاسخ منتشر شد' : 'منتشر نشد: ' + (r.run.data.rejection || [''])[0]); const first = document.querySelector('.answers .panel'); if (first) first.scrollIntoView({ block: 'start', behavior: 'smooth' }); }
@@ -803,7 +837,7 @@ const PF = {
   N: 9000, pts: [], shapes: {}, raf: 0, w: 0, h: 0, cx: 0, cy: 0, sz: 0, jitter: 0,
   init(cv) {
     this.cv = cv; this.ctx = cv.getContext('2d'); this.resize(); this.pts = [];
-    for (let k = 0; k < this.N; k++) this.pts.push({ x: Math.random() * this.w, y: Math.random() * this.h, tx: 0, ty: 0, c: '79,209,178', a: .5, ta: .5, s: Math.random() * .6 + .6 });
+    for (let k = 0; k < this.N; k++) this.pts.push({ x: Math.random() * this.w, y: Math.random() * this.h, tx: 0, ty: 0, c: '107,140,255', a: .5, ta: .5, s: Math.random() * .6 + .6 });
     this.dust(); onresize = () => this.resize();
   },
   resize() { const d = Math.min(devicePixelRatio || 1, 2); this.w = innerWidth; this.h = innerHeight; this.cv.width = this.w * d; this.cv.height = this.h * d; this.ctx.setTransform(d, 0, 0, d, 0, 0); this.cx = this.w / 2; this.cy = this.h * .36; this.sz = Math.min(this.w * .8, this.h * .5); this.P = Math.min(this.h * .52, this.w * .9, 440); },
@@ -812,19 +846,19 @@ const PF = {
   sample(draw, step, colour, keepDark) {
     const S = 260, c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d', { willReadFrequently: true }); draw(x, S);
     const d = x.getImageData(0, 0, S, S).data, out = [];
-    for (let y = 0; y < S; y += step) for (let i = 0; i < S; i += step) { const o = (y * S + i) * 4, a = d[o + 3], l = (d[o] + d[o + 1] + d[o + 2]) / 3; if (a > 100 && (keepDark || l > 28)) out.push({ x: i / S - .5, y: y / S - .5, c: colour ? colour(d[o], d[o + 1], d[o + 2], l) : '79,209,178', a: colour ? Math.min(1, l / 170) : .9 }); }
+    for (let y = 0; y < S; y += step) for (let i = 0; i < S; i += step) { const o = (y * S + i) * 4, a = d[o + 3], l = (d[o] + d[o + 1] + d[o + 2]) / 3; if (a > 100 && (keepDark || l > 28)) out.push({ x: i / S - .5, y: y / S - .5, c: colour ? colour(d[o], d[o + 1], d[o + 2], l) : '107,140,255', a: colour ? Math.min(1, l / 170) : .9 }); }
     return out;
   },
   build(img) {
     // the character in light: dark cloth as dim teal dust, mid tones teal, skin and highlights warm
-    this.shapes.face = this.sample((x, S) => x.drawImage(img, 0, 0, S, S), 2, (r, g, b, l) => l < 40 ? '79,209,178' : l < 80 ? '120,220,200' : '255,206,150', true);
-    this.shapes.face.forEach((t) => { const l = t.a * 170; t.a = t.c === '79,209,178' ? .16 + l / 400 : t.c === '120,220,200' ? .45 : Math.min(1, .55 + l / 500); });
+    this.shapes.face = this.sample((x, S) => x.drawImage(img, 0, 0, S, S), 2, (r, g, b, l) => l < 40 ? '107,140,255' : l < 80 ? '178,192,255' : '244,244,245', true);
+    this.shapes.face.forEach((t) => { const l = t.a * 170; t.a = t.c === '107,140,255' ? .16 + l / 400 : t.c === '178,192,255' ? .45 : Math.min(1, .55 + l / 500); });
     // keep the face dense and the dark clothing sparse, fading toward the bottom
-    this.shapes.face = this.shapes.face.filter((t) => Math.random() < (t.c === '79,209,178' ? .3 : 1) * Math.min(1, (.5 - t.y) * 2.6));
+    this.shapes.face = this.shapes.face.filter((t) => Math.random() < (t.c === '107,140,255' ? .3 : 1) * Math.min(1, (.5 - t.y) * 2.6));
     this.shapes.face.sort((p, q) => q.a - p.a);
     const line = (x) => { x.strokeStyle = '#fff'; x.lineWidth = 3; };
-    this.shapes.files = this.sample((x, S) => { line(x); [[.18, .22, -.2], [.5, .14, .1], [.8, .26, .25], [.28, .62, .15], [.66, .6, -.12], [.48, .86, .05]].forEach(([u, v, r]) => { x.save(); x.translate(u * S, v * S); x.rotate(r); x.strokeRect(-24, -30, 48, 60); for (let k = 0; k < 4; k++) x.fillRect(-15, -16 + k * 10, k % 2 ? 22 : 30, 2); x.restore(); }); x.fillStyle = '#fff'; }, 2, (r, g, b) => '79,209,178');
-    this.shapes.chart = this.sample((x, S) => { line(x); x.fillStyle = '#fff'; [.35, .5, .42, .7, .9].forEach((v, k) => x.strokeRect(S * .14 + k * S * .15, S * (.88 - v * .7), S * .09, S * v * .7)); x.beginPath(); x.moveTo(S * .1, S * .9); x.lineTo(S * .92, S * .9); x.stroke(); x.beginPath(); x.moveTo(S * .18, S * .55); [.45, .52, .35, .2].forEach((v, k) => x.lineTo(S * (.33 + k * .15), S * v)); x.stroke(); }, 2, (r, g, b) => '230,176,79');
+    this.shapes.files = this.sample((x, S) => { line(x); [[.18, .22, -.2], [.5, .14, .1], [.8, .26, .25], [.28, .62, .15], [.66, .6, -.12], [.48, .86, .05]].forEach(([u, v, r]) => { x.save(); x.translate(u * S, v * S); x.rotate(r); x.strokeRect(-24, -30, 48, 60); for (let k = 0; k < 4; k++) x.fillRect(-15, -16 + k * 10, k % 2 ? 22 : 30, 2); x.restore(); }); x.fillStyle = '#fff'; }, 2, (r, g, b) => '107,140,255');
+    this.shapes.chart = this.sample((x, S) => { line(x); x.fillStyle = '#fff'; [.35, .5, .42, .7, .9].forEach((v, k) => x.strokeRect(S * .14 + k * S * .15, S * (.88 - v * .7), S * .09, S * v * .7)); x.beginPath(); x.moveTo(S * .1, S * .9); x.lineTo(S * .92, S * .9); x.stroke(); x.beginPath(); x.moveTo(S * .18, S * .55); [.45, .52, .35, .2].forEach((v, k) => x.lineTo(S * (.33 + k * .15), S * v)); x.stroke(); }, 2, (r, g, b) => '214,218,228');
     this.shapes.stop = this.sample((x, S) => { x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = `700 ${S * .3}px Syne, sans-serif`; x.fillText('×1000', S / 2, S * .5); }, 2, () => '255,127,115');
   },
   to(name) {
@@ -833,10 +867,10 @@ const PF = {
     const order = [...this.pts.keys()].sort(() => Math.random() - .5);
     order.forEach((idx, k) => { const p = this.pts[idx];
       if (k < sh.length) { const t = sh[k]; p.tx = this.cx + t.x * sz; p.ty = this.cy + t.y * sz; p.c = t.c; p.ta = t.a; }
-      else { p.tx = Math.random() * this.w; p.ty = Math.random() * this.h; p.c = '79,209,178'; p.ta = .1; } });
+      else { p.tx = Math.random() * this.w; p.ty = Math.random() * this.h; p.c = '107,140,255'; p.ta = .1; } });
   },
   loop() {
-    const x = this.ctx; x.globalCompositeOperation = 'source-over'; x.fillStyle = 'rgba(7,14,12,.35)'; x.fillRect(0, 0, this.w, this.h); x.globalCompositeOperation = 'lighter';
+    const x = this.ctx; x.globalCompositeOperation = 'source-over'; x.fillStyle = 'rgba(5,6,8,.35)'; x.fillRect(0, 0, this.w, this.h); x.globalCompositeOperation = 'lighter';
     const t = performance.now() / 1000;
     for (const p of this.pts) { p.x += (p.tx - p.x) * .075 + Math.sin(t * 1.3 + p.s * 9) * .15 + (this.jitter ? (Math.random() - .5) * this.jitter : 0); p.y += (p.ty - p.y) * .075 + Math.cos(t * 1.1 + p.s * 7) * .15; p.a += (p.ta - p.a) * .06;
       const z = (1 + p.a * 1.3) * p.s; x.fillStyle = `rgba(${p.c},${p.a.toFixed(2)})`; x.fillRect(p.x, p.y, z, z); }

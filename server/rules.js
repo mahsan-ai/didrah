@@ -117,6 +117,18 @@ function panelsOff(evidence, resolutions) {
 }
 
 // --- Sufficiency checklist (brand strategy track).
+// what each missing item would add to the analysis (shown as "add this to sharpen it", not as a blocker)
+const GAIN = {
+  brief: 'هدف، بازار و محدودیت‌ها از سند خوانده می‌شود، نه از حدس',
+  audience: 'جایگاه‌یابی و پیام برای یک مشتری مشخص نوشته می‌شود، نه یک مخاطب فرضی',
+  feedback: 'یافته‌های ادراکی از زبان خود مشتری می‌آیند و الگوها قابل شمارش می‌شوند',
+  competitors: 'تمایز در برابر رقبای واقعی سنجیده می‌شود',
+  messaging: 'فاصله ادعای امروز برند با ادراک مشتری دیده می‌شود',
+  table: 'روند فروش با عدد محاسبه‌شده وارد یافته‌ها می‌شود',
+  brand_health: 'گزینه‌ها با سنجش ادراکی مقایسه می‌شوند، نه فقط با منطق',
+  operational: 'اثر کانال، تخفیف و توزیع از فاکتورها جدا می‌شود',
+  provenance: 'وزن هر سند با منبع و تاریخش روشن می‌شود',
+};
 function sufficiency(briefRow, evidence, conflicts, resolutions = {}) {
   const brief = briefRow && briefRow.data ? briefRow.data : (briefRow || {});
   const fb = evidence.filter((e) => e.kind === 'feedback').reduce((a, e) => a + ((e.data.items || []).length), 0);
@@ -146,10 +158,16 @@ function sufficiency(briefRow, evidence, conflicts, resolutions = {}) {
   const openConf = [...(conflicts || []).filter((c) => !c.resolution), ...openPanel.filter((x) => x.decision).map((x) => ({ title: x.text, values: [] }))];
   const reqMiss = items.some((i) => i.req && i.st !== 'ok');
   const bad = items.filter((i) => i.st !== 'ok' && !(i.optional && i.st === 'miss')).length;
+  // Didrah analyses whatever it has: missing data limits the analysis and lowers confidence, it never stops it.
+  // 'insufficient' = a required item is missing or three or more are weak; the analysis still runs on what exists, limited and labelled.
   const overall = reqMiss || bad >= 3 ? 'insufficient' : bad > 0 ? 'partial' : openConf.length ? 'conflicting' : 'sufficient';
+  // completeness: required items weigh 2, others 1, optional ones 0.5; ok = full, partial = half
+  const W = (i) => (i.req ? 2 : i.optional ? 0.5 : 1); const V = { ok: 1, part: 0.5, miss: 0 };
+  const completeness = Math.round(100 * items.reduce((a, i) => a + W(i) * V[i.st], 0) / items.reduce((a, i) => a + W(i), 0));
+  const improve = items.filter((i) => i.st !== 'ok' && GAIN[i.id]).map((i) => ({ id: i.id, label: i.label, st: i.st, gain: GAIN[i.id], ask: i.q || '' }));
   const questions = items.filter((i) => i.st !== 'ok' && i.q).map((i) => i.q).concat(items.flatMap((i) => i.gapQ || []))
     .concat(openConf.filter((c) => c.values.length).map((c) => `کدام منبع برای «${c.title}» (${fa(c.period)}) معتبر است؟ مقادیر: ${c.values.map((v) => num(v.value) + v.unit + ' در ' + v.label).join(' / ')}`));
-  return { items, overall, questions, canAnalyze: overall !== 'insufficient', openConflicts: openConf.length };
+  return { items, overall, questions, completeness, improve, canAnalyze: evidence.some((e) => e.status !== 'needs_text' && !(e.data && e.data.otherCase)), openConflicts: openConf.length };
 }
 
 // --- Outputs, dependencies and approval state machine.

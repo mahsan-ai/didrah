@@ -137,14 +137,13 @@ function changeBrief(db, pid, fields, reason, who) {
 
 function generateOutputs(db, pid, actor) {
   const project = db.project(pid); const g = C.gaps(db, project);
-  if (!g.suf.canAnalyze) throw new HttpError(409, 'داده ناکافی: تولید خروجی متوقف شد');
   const d = db.decisions(pid).slice(-1)[0]; if (!d) throw new HttpError(409, 'هنوز تصمیم انسانی ثبت نشده');
   const o = db.options(pid).find((x) => x.id === d.option); if (!o) throw new HttpError(409, 'گزینه تصمیم پیدا نشد');
   const outputs = db.outputs(pid);
   const made = R.OUT_DEFS.map((def) => {
     const prev = outputs.filter((x) => x.key === def.key).sort((a, b) => b.version - a.version)[0];
     if (prev && prev.status !== 'superseded') { prev.supersededFrom = prev.status; prev.status = 'superseded'; db.updateOutput(prev); }
-    const out = { id: R.uid('o_'), project_id: pid, key: def.key, title: def.title, version: prev ? prev.version + 1 : 1, briefVersion: g.brief.version, decision: d.id, option: o.id, status: 'draft', deps: def.deps, created: R.nowISO(), by: actor };
+    const out = { id: R.uid('o_'), project_id: pid, key: def.key, title: def.title, version: prev ? prev.version + 1 : 1, briefVersion: g.brief.version, decision: d.id, option: o.id, status: 'draft', deps: def.deps, created: R.nowISO(), by: actor, basis: { completeness: g.suf.completeness, missing: g.suf.improve.map((i) => i.label) } };
     db.insertOutput(out); return out;
   });
   db.insertAudit({ id: R.uid('a_'), project_id: pid, t: R.nowISO(), who: actor, what: `پیش‌نویس خروجی‌ها (نسخه ${R.fa(made[0].version)}) از بریف نسخه ${R.fa(g.brief.version)} و تصمیم «${o.title}» ساخته شد` });
@@ -336,7 +335,7 @@ async function handle(db, method, url, body) {
   if (sub === 'criteria' && method === 'PUT') { db.setCriteria(pid, body.criteria); return bundle(db, pid); }
   if (sub === 'decision' && method === 'POST') {
     const by = need(body.by, 'نام تصمیم‌گیر الزامی است'); const rationale = need(body.rationale, 'دلیل تصمیم الزامی است');
-    const g = C.gaps(db, project); if (!g.suf.canAnalyze) throw new HttpError(409, 'داده ناکافی: ثبت تصمیم قفل است');
+    const g = C.gaps(db, project);
     const o = db.options(pid).find((x) => x.id === body.option); if (!o) throw new HttpError(400, 'گزینه نامعتبر');
     // decision record: owner, review date, dissent, rejected alternatives, and indicators
     // snapshotted from computed metrics so the decision can be checked later against new data
@@ -366,7 +365,7 @@ async function handle(db, method, url, body) {
 
 function stage(b) { // 0..7 index into the eight workflow stages, plus a stop flag
   let cur = 1, stop = false;
-  if (b.evidence.length) { cur = 2; if (!b.sufficiency.canAnalyze) stop = true; else cur = 3; }
+  if (b.evidence.length) cur = b.sufficiency.canAnalyze ? 3 : 2; // missing data limits the analysis; it never stops the pipeline
   if (b.findings.length) cur = 4;
   if (b.options.length) cur = 5;
   if (b.decision) cur = 6;
