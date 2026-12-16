@@ -1,9 +1,16 @@
+/* Fonts: the same self-hosted, OFL-licensed set as the author's site (no network needed at a venue).
+   Persian: Alan Sans (display) + Rubik (text). Latin: Syne (display) + Manrope (text) + DM Mono. */
+@font-face{font-family:"Rubik FA";src:url("fonts/Rubik-Arabic-VF.woff2") format("woff2");font-weight:300 900;font-display:swap;unicode-range:U+0600-06FF,U+0750-077F,U+08A0-08FF,U+200C-200E,U+FB50-FDFF,U+FE70-FEFF}
+@font-face{font-family:"Alan Sans FA";src:url("fonts/AlanSans-Arabic-VF.woff2") format("woff2");font-weight:300 900;font-display:swap;unicode-range:U+0600-06FF,U+0750-077F,U+08A0-08FF,U+200C-200E,U+FB50-FDFF,U+FE70-FEFF}
+@font-face{font-family:"Manrope";src:url("fonts/Manrope-latin.woff2") format("woff2");font-weight:400 500;font-display:swap}
+@font-face{font-family:"Syne";src:url("fonts/Syne-latin.woff2") format("woff2");font-weight:700;font-display:swap}
+@font-face{font-family:"DM Mono";src:url("fonts/DMMono-latin.woff2") format("woff2");font-weight:400;font-display:swap}
 /* Layout: a strategist's desk. Right rail = navigation, main = the open file. Evidence chips are the signature: every claim wears its source. */
 :root{
   --bg:#eef1ee; --surface:#ffffff; --sunk:#f6f8f6; --ink:#16221e; --muted:#5b6a64; --line:#d6ded9;
   --accent:#0d6656; --accent-soft:#dcefea; --ochre:#a8701a;
   --ok:#2c7a47; --ok-soft:#e1f1e6; --warn:#9a6512; --warn-soft:#f8ecd6; --bad:#ad3d33; --bad-soft:#f7e1de; --info:#35589a; --info-soft:#e2e9f6;
-  --f-body:"Vazirmatn",Tahoma,"Segoe UI",sans-serif; --f-mono:"JetBrains Mono",ui-monospace,Consolas,monospace;
+  --f-body:"Rubik FA","Manrope",Tahoma,"Segoe UI",sans-serif; --f-display:"Alan Sans FA","Syne","Rubik FA",sans-serif; --f-mono:"DM Mono",ui-monospace,Consolas,monospace;
   --r:10px;
 }
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
@@ -18,7 +25,7 @@
 html,body{background:var(--bg);color:var(--ink)}
 body{font-family:var(--f-body);font-size:15px;line-height:1.75;direction:rtl}
 button,input,textarea,select{font:inherit;color:inherit}
-h1,h2,h3,h4{line-height:1.4;text-wrap:balance;margin:0}
+h1,h2,h3,h4{font-family:var(--f-display);line-height:1.4;text-wrap:balance;margin:0}
 h1{font-size:1.55rem;font-weight:800}
 h2{font-size:1.2rem;font-weight:800}
 h3{font-size:1.02rem;font-weight:700}
@@ -32,7 +39,7 @@ p{margin:0}
 .top{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--surface);border-bottom:1px solid var(--line)}
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--surface)}
 .top-in{display:flex;align-items:center;gap:14px;padding-block:10px;flex-wrap:wrap}
-.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:1.2rem}
+.brand{display:flex;align-items:center;gap:10px;font-family:var(--f-display);font-weight:800;font-size:1.2rem}
 .brand svg{flex:none}
 .brand small{font-weight:500;font-size:.78rem;color:var(--muted)}
 .top .spacer{flex:1}
