@@ -369,3 +369,4 @@ h1{font-size:1.9rem;letter-spacing:-.01em}
 .pz-li-ok{padding:6px 2px}
 .pz-gain{color:var(--muted)}
 .pz-li:hover .pz-gain{color:var(--accent)}
+.static-note{position:fixed;inset-inline-start:16px;bottom:14px;z-index:40;font-size:.74rem;color:var(--muted);background:var(--surface);border:1px solid var(--line);border-radius:99px;padding:4px 12px;backdrop-filter:blur(10px);max-width:calc(100vw - 32px)}

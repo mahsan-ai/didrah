@@ -172,7 +172,7 @@ function metrics(e, a, resolution) {
   return out;
 }
 // readable names for common indicator columns; anything else keeps its own name
-const IND_FA = [[/repeat/i, 'نرخ خرید مجدد'], [/distribution/i, 'توزیع عددی'], [/discount|promo/i, 'عمق تخفیف'], [/price_?index/i, 'شاخص قیمت نسبت به دسته'], [/shelf_?share/i, 'سهم قفسه'], [/share/i, 'سهم'], [/rating|score/i, 'امتیاز']];
+const IND_FA = [[/repeat/i, 'نرخ خرید مجدد'], [/distribution/i, 'پوشش توزیع عددی'], [/discount|promo/i, 'میانگین درصد تخفیف'], [/price_?index/i, 'شاخص قیمت نسبت به دسته'], [/shelf_?share/i, 'سهم قفسه'], [/share/i, 'سهم'], [/rating|score/i, 'امتیاز']];
 const indName = (k) => (IND_FA.find(([r]) => r.test(k)) || [null, k])[1];
 const CHOICE_FA = { recompute: 'از تعداد × قیمت بازسازی شد', exclude: 'کنار گذاشته شد', as_is: 'همان رقم گزارش‌شده نگه داشته شد', none: '' };
 

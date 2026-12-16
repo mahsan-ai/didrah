@@ -16,7 +16,8 @@
     "test:ui": "node --no-warnings --env-file-if-exists=.env tests/ui-smoke.js",
     "demo": "node --no-warnings --env-file-if-exists=.env scripts/seed.js --reset --scripted && node --no-warnings --env-file-if-exists=.env server/index.js --scripted",
     "demo:live": "node --no-warnings --env-file-if-exists=.env scripts/seed.js --reset && node --no-warnings --env-file-if-exists=.env server/index.js",
-    "data": "node --no-warnings scripts/generate-invoices.js && node --no-warnings scripts/generate-pulse.js && node --no-warnings scripts/generate-content.js && node --no-warnings scripts/generate-marketing.js && python3 scripts/make_sample_xlsx.py"
+    "data": "node --no-warnings scripts/generate-invoices.js && node --no-warnings scripts/generate-pulse.js && node --no-warnings scripts/generate-content.js && node --no-warnings scripts/generate-marketing.js && python3 scripts/make_sample_xlsx.py",
+    "build:static": "node --no-warnings scripts/build-static.js --scripted"
   },
   "license": "UNLICENSED",
   "dependencies": {

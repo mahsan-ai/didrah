@@ -139,7 +139,7 @@ async function analyze(db, project, actor) {
   db.replaceFindings(pid, runId, findings);
   const basis = { completeness: g.suf.completeness, overall: g.suf.overall, missing: g.suf.improve.map((i) => i.label) };
   db.setNote(pid, 'analysis', { assumptions: o.assumptions || [], open_questions: o.open_questions || [], unavailable: o.unavailable_data || [], basis, t: R.nowISO() });
-  record(db, pid, 'analyze', 'تحلیل‌گر', res.mode, 'ok', `${basis.missing.length ? `تحلیل با ${R.fa(basis.completeness)}٪ داده؛ ${R.fa(basis.missing.length)} مورد می‌تواند دقیق‌ترش کند. ` : ''}${R.fa(findings.length)} یافته پذیرفته شد (${R.fa(findings.filter((f) => f.cat === 'fact').length)} واقعیت، ${R.fa(findings.filter((f) => f.cat === 'hypothesis').length)} فرضیه، ${R.fa(findings.filter((f) => f.cat === 'insight').length)} بینش)؛ ${R.fa(rejected.length)} مورد در راستی‌آزمایی رد شد`, { rejected, usage: res.usage, model: res.model });
+  record(db, pid, 'analyze', 'تحلیل‌گر', res.mode, 'ok', `${basis.missing.length ? `تحلیل بر پایه ${R.fa(basis.completeness)}٪ داده؛ تکمیل ${R.fa(basis.missing.length)} تکه دیگر دقتش را بالا می‌برد. ` : ''}${R.fa(findings.length)} یافته پذیرفته شد (${R.fa(findings.filter((f) => f.cat === 'fact').length)} واقعیت، ${R.fa(findings.filter((f) => f.cat === 'hypothesis').length)} فرضیه، ${R.fa(findings.filter((f) => f.cat === 'insight').length)} بینش)؛ ${R.fa(rejected.length)} مورد در راستی‌آزمایی رد شد`, { rejected, usage: res.usage, model: res.model });
   db.insertAudit({ id: R.uid('a_'), project_id: pid, t: R.nowISO(), who: actor || 'هماهنگ‌کننده', what: `تحلیل اجرا شد (${res.mode})` });
   return { ok: true, findings, rejected };
 }

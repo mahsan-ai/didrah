@@ -110,7 +110,7 @@ at('AT-02', 'داده ناقص', 'پرسش‌های مرتبط؛ تحلیل مح
   assert.ok(r.result.ok, r.result.reason); b = r.bundle;
   assert.ok(b.findings.length >= 4); assert.equal(b.options.length, 3);
   const an = b.runs.filter((x) => x.task === 'analyze').slice(-1)[0];
-  assert.ok(an.summary.includes('تحلیل با')); obs('تحلیل ادامه یافت: ' + an.summary);
+  assert.ok(an.summary.includes('تحلیل بر پایه')); obs('تحلیل ادامه یافت: ' + an.summary);
   const basis = b.notes.analysis.basis; assert.ok(basis.completeness < 100); assert.ok(basis.missing.includes('مخاطب هدف تعریف‌شده'));
   assert.ok(b.findings.every((f) => f.limit)); obs(`هر یافته محدودیت خودش را دارد؛ کمبود ثبت‌شده: ${basis.missing.join('، ')}`);
   assert.equal(b.metrics.filter((m) => m.id.startsWith('E-04.')).length, 0);

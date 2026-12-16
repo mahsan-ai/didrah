@@ -255,7 +255,7 @@ function runPromo(ctx, params, question, router, mode) {
       : `بیشترین اثر خالص پس از تعدیل با گروه کنترل از «${best.name}» (${MECH_FA[best.mech]}) بود.${byNet[byNet.length - 1].ctrl && byNet[byNet.length - 1].ctrl.netAdj < 0 ? ` «${byNet[byNet.length - 1].name}» پس از تعدیل اثر منفی داشت (${snum(byNet[byNet.length - 1].ctrl.netAdj)} ${ctx.qtyUnit}).` : ''}${pulled.length ? ` «${pulled[0].name}» با وجود رشد ${spct(pulled[0].uplift)} در دوره، ${upct(pulled[0].pull)} از فروش را فقط جلو انداخت.` : ''}`;
     return finish(run, ctx, { claim, evidence: ev,
       action: pulled.length ? `سازوکار ${MECH_FA[pulled[0].mech]} برای ${skuFa(pulled[0].sku)} تکرار نشود مگر با هدف پاک‌سازی موجودی؛ سازوکار ${MECH_FA[best.mech]} برای دور بعد آزمایش شود.` : `سازوکار ${MECH_FA[best.mech]} در دور بعد با گروه کنترل آزمایش شود.`,
-      risk: 'تخفیف عمیق روی محصول اصلی، مشتری را به انتظار تخفیف عادت می‌دهد و ادراک کیفیت را پایین می‌آورد.', data_gap });
+      risk: 'تخفیف سنگین روی محصول اصلی، مشتری را به انتظار تخفیف عادت می‌دهد و ارزش ادراک‌شده برند را پایین می‌آورد.', data_gap });
   }
   const withRet = E.filter((e) => e.ret !== null).sort((a, b) => b.ret - a.ret); const top = withRet[0], low = withRet[withRet.length - 1];
   return finish(run, ctx, {

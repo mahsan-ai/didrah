@@ -9,7 +9,7 @@ const num = (n) => fa(Math.round(n).toLocaleString('en-US')).replace(/,/g, '٬')
 const faTime = (iso) => { try { return new Date(iso).toLocaleString('fa-IR-u-ca-gregory', { dateStyle: 'medium', timeStyle: 'short' }); } catch (e) { return iso; } };
 
 const APPROVAL = { draft: ['پیش‌نویس', 's-mute'], in_review: ['در بازبینی', 's-info'], approved: ['تأییدشده', 's-ok'], rejected: ['ردشده', 's-bad'], needs_review: ['نیازمند بازبینی', 's-warn'], superseded: ['جایگزین‌شده', 's-mute'] };
-const SUFF = { sufficient: ['کامل', 's-ok'], partial: ['نسبی', 's-warn'], insufficient: ['پایه؛ تحلیل با داده موجود', 's-warn'], conflicting: ['کامل با تعارض باز', 's-warn'] };
+const SUFF = { sufficient: ['کامل', 's-ok'], partial: ['نسبی', 's-warn'], insufficient: ['داده پایه', 's-warn'], conflicting: ['کامل با تعارض باز', 's-warn'] };
 const CAT = { fact: 'واقعیت', hypothesis: 'فرضیه', insight: 'بینش' };
 const KIND = { marketing: 'هزینه و بودجه بازاریابی', content: 'عملکرد محتوا', panel: 'جدول فروش دوره‌ای', change_request: 'درخواست تغییر', responses: 'پاسخ نظرسنجی', invoices: 'فاکتور فروش', campaigns: 'کمپین و پروموشن', brief: 'بریف', catalog: 'کاتالوگ', messaging: 'پیام برند', feedback: 'بازخورد مشتری', competitors: 'رقبا', plan: 'برنامه/گزارش', note: 'یادداشت', table: 'جدول عملکرد', other: 'سایر', unclassified: 'طبقه‌بندی‌نشده' };
 const MODE = { anthropic: 'مدل زنده (Claude)', openai: 'مدل زنده (سازگار با OpenAI)', scripted: 'خروجی ضبط‌شده مدل', none: 'بدون مدل' };
@@ -209,7 +209,7 @@ function agentLine(b, st, R) {
   if (d) return { t: `تصمیم ثبت شد: «${d.title}». از این‌جا به بعد، هر تغییر ورودی را دنبال می‌کنم.` };
   if (b.options.length) return { t: 'سه مسیر آماده است، هرکدام با پشتوانه و ریسک. انتخاب با شماست؛ من تصمیم نمی‌گیرم.' };
   if (b.findings.length) return { t: 'تحلیل آماده است. حالا گزینه‌ها را می‌سازم.' };
-  if (b.evidence.length && b.sufficiency.completeness < 100) return { t: `پازل داده ${fa(b.sufficiency.completeness)}٪ کامل است. با همین هم تحلیل می‌کنم؛ هر تکه‌ای که اضافه کنید، دقیق‌ترش می‌کند.` };
+  if (b.evidence.length && b.sufficiency.completeness < 100) return { t: `تصویر داده‌ها ${fa(b.sufficiency.completeness)}٪ کامل است. تحلیل را با همین شروع می‌کنم؛ هر تکه تازه، نتیجه را دقیق‌تر می‌کند.` };
   if (flagged) return { t: `${fa(flagged)} سند به من دستور داده بود. اجرا نکردم؛ پرچمش زدم و فقط به‌عنوان داده می‌خوانمش.` };
   return { t: 'من R-01 هستم. همه فایل‌ها را می‌خوانم، هر عدد را با کد حساب می‌کنم و هر جا داده غلط باشد می‌ایستم.' };
 }
@@ -244,14 +244,14 @@ function puzzleBlock(b) {
   const suf = b.sufficiency, ids = PZ_ORDER.filter((id) => suf.items.some((i) => i.id === id));
   const gain = (id) => (suf.improve.find((x) => x.id === id) || {}).gain;
   const legend = suf.items.slice().sort((a, z) => ids.indexOf(a.id) - ids.indexOf(z.id)).map((it, n) => [it, n]).sort((a, z) => (a[0].st === 'ok') - (z[0].st === 'ok')).map(([it, n]) => `<li class="pz-li pz-li-${it.st}" id="pzi-${it.id}"${it.detail ? ` title="${esc(it.detail)}"` : ''}><span class="pz-dot">${fa(n + 1)}</span><div><b>${esc(it.label)}</b>${it.st !== 'ok' && gain(it.id) ? `<span class="small pz-gain"> ← ${esc(gain(it.id))}</span>` : ''}${it.id === 'audience' && it.st !== 'ok' ? `<form class="row pz-aud" id="audform"><input class="inp" id="aud-v" placeholder="مثلاً زنان ۲۵ تا ۴۰ ساله شهری که آنلاین خرید می‌کنند" style="flex:1;min-width:180px"><button class="btn sm primary" type="submit">افزودن مخاطب</button></form>` : ''}</div></li>`).join('');
-  const msg = suf.completeness >= 100 ? 'همه تکه‌ها سر جایشان است.' : `با همین ${fa(suf.items.filter((i) => i.st !== 'miss').length)} تکه هم تحلیل می‌کنم. هر تکه‌ای که اضافه کنید، تحلیل دقیق‌تر می‌شود و برچسب «بر پایه داده نسبی» کم‌رنگ‌تر.`;
+  const msg = suf.completeness >= 100 ? 'همه تکه‌ها سر جایشان است.' : `تحلیل با همین ${fa(suf.items.filter((i) => i.st !== 'miss').length)} تکه انجام می‌شود. هر تکه‌ای که اضافه شود، دقت و اطمینان یافته‌ها را بالاتر می‌برد.`;
   return `<div class="pz-wrap"><div class="pz-fig">${puzzleSVG(suf)}<div class="pz-meter"><b>${fa(suf.completeness)}٪</b><span>کامل‌بودن داده</span><i style="--p:${suf.completeness}%"></i></div></div>
    <div class="stack" style="gap:8px"><p>${pill(SUFF, suf.overall)} ${msg}</p><ol class="pz-list">${legend}</ol><div class="row">${suf.improve.some((x) => x.id !== 'audience') ? '<button class="btn sm" data-a="tab" data-t="evidence">افزودن فایل</button>' : ''}${suf.improve.some((x) => x.id === 'brand_health') ? '<button class="btn sm" data-a="tab" data-t="pulse">ساخت پرسش‌نامه نبض مشتری</button>' : ''}</div></div></div>`;
 }
 // the data basis an analysis or output was built on; shown as a quiet label, never as a block
 function basisNote(n, wide) {
   const B = n && n.basis; if (!B || !B.missing || !B.missing.length) return '';
-  return `<div class="note small basis${wide ? '' : ' slim'}" title="${esc(B.missing.join('، '))}">بر پایه ${fa(B.completeness)}٪ داده. یافته‌ها همین حالا قابل استفاده‌اند و محدودیت هرکدام کنارش نوشته شده؛ با ${fa(B.missing.length)} تکه دیگر دقیق‌تر می‌شوند.</div>`;
+  return `<div class="note small basis${wide ? '' : ' slim'}" title="${esc(B.missing.join('، '))}">تحلیل بر پایه ${fa(B.completeness)}٪ داده انجام شد. یافته‌ها همین حالا قابل استفاده‌اند و محدودیت هرکدام کنارش آمده؛ با تکمیل ${fa(B.missing.length)} تکه دیگر دقیق‌تر می‌شوند.</div>`;
 }
 function tPipeline(b) {
   const st = stageOf(b), suf = b.sufficiency, d = b.decision, R = ui.running || {};
@@ -305,7 +305,7 @@ function tOverview(b) {
   if (!b.evidence.length) next = `<div class="note">گام بعد: اسناد را با منبع و تاریخ بارگذاری کنید. <button class="btn sm primary" data-a="tab" data-t="evidence">کتابخانه شواهد</button></div>`;
   else if (!suf.canAnalyze) next = `<div class="note">سندهای این پروژه هنوز متن خواندنی ندارند. یک فایل متنی یا جدول اضافه کنید تا تحلیل شروع شود. <button class="btn sm primary" data-a="tab" data-t="evidence">کتابخانه شواهد</button></div>`;
   else if ((b.dataIssues || []).some((d) => !d.resolution)) next = `<div class="note bad"><b>پیش از تحلیل، یک تصمیم داده لازم است.</b> ${fa(b.dataIssues.filter((d) => !d.resolution).map((d) => d.check.bad).reduce((a, x) => a + x, 0))} ردیف جدول فروش با «تعداد × قیمت» نمی‌خواند. سیستم آن‌ها را خودش اصلاح نمی‌کند. <button class="btn sm primary" data-a="tab" data-t="evidence">بررسی و تصمیم</button></div>`;
-    else if (!b.findings.length) next = `<div class="note">${suf.completeness < 100 ? `داده ${fa(suf.completeness)}٪ کامل است و برای شروع کافی است؛ هر داده‌ای اضافه کنید، تحلیل دقیق‌تر می‌شود` : 'شواهد کامل است'}${suf.openConflicts ? ' (با تعارض باز که در گزارش ذکر می‌شود)' : ''}. ${runBtn('all', 'اجرای تحلیل، گزینه‌ها و نقد', true)}</div>`;
+    else if (!b.findings.length) next = `<div class="note">${suf.completeness < 100 ? `داده‌ها ${fa(suf.completeness)}٪ کامل‌اند و برای شروع کافی‌اند؛ هر داده تازه، تحلیل را دقیق‌تر می‌کند` : 'شواهد کامل است'}${suf.openConflicts ? ' (با تعارض باز که در گزارش ذکر می‌شود)' : ''}. ${runBtn('all', 'اجرای تحلیل، گزینه‌ها و نقد', true)}</div>`;
   else if (!d) next = `<div class="note">${suf.openConflicts ? 'یک تعارض باز در شواهد هست و پیش از تأیید باید حل شود. ' : ''}گام بعد: مقایسه گزینه‌ها و ثبت تصمیم. <button class="btn sm primary" data-a="tab" data-t="options">مقایسه گزینه‌ها</button></div>`;
   else if (nr) next = `<div class="note bad">${fa(nr)} خروجی پس از تغییر ورودی نیازمند بازبینی است. هیچ‌کدام خودکار بازنویسی نشده‌اند. <button class="btn sm" data-a="tab" data-t="report">رفتن به گزارش</button></div>`;
   else next = `<div class="note ok">تصمیم ثبت شده: «${esc(o ? o.title : d.title)}». ${suf.openConflicts ? 'تعارض باز مانع تأیید است. ' : ''}<button class="btn sm" data-a="tab" data-t="report">مشاهده گزارش</button></div>`;

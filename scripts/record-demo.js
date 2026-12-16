@@ -94,7 +94,7 @@ const W = 1600, H = 900;
   await click('[data-a="autorun"]'); await p.waitForSelector('text=تا تصمیم انسانی اجرا شد', { timeout: 30 * 60 * 1000 }); await overlay(); await hideToast();
   await scrollTo('#stage-3'); await caption('گام ۴ • تحلیل وضعیت', 'یافته‌ها: واقعیت، فرضیه و بینش؛ هر عدد محاسبه‌شده و هر ادعا با سند'); await wait(12000);
   await click('.tab[data-t="analysis"]'); await p.waitForSelector('.finding'); await overlay();
-  await caption('تحلیل • ارجاع', 'رشد ریالی ۲۶٪ ولی تعداد فقط ۴٪: رشد از قیمت آمده، نه از برند'); await wait(9000);
+  await caption('تحلیل • ارجاع', 'رشد ارزشی ۲۶٪ ولی رشد حجمی فقط ۴٪: رشد از قیمت آمده، نه از برند'); await wait(9000);
   await click(p.locator('.finding .chip').first()); await p.waitForTimeout(800); await caption('تحلیل • ارجاع', 'هر یافته به سند و جمله‌ای از آن وصل است'); await wait(7000); await p.keyboard.press('Escape');
   const lim = p.locator('.btn:has-text("هر دو را محدودیت")');
   if (await lim.count()) { await caption('تعارض', 'دو برآورد اندازه بازار؛ سیستم بی‌صدا یکی را انتخاب نمی‌کند'); await wait(5000); await click(lim); await p.waitForSelector('text=حل‌شده توسط'); await overlay(); await hideToast(); await wait(2000); }

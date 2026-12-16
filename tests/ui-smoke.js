@@ -72,7 +72,7 @@ const OUT = path.join(__dirname, '..', 'docs', 'screenshots');
   await p.locator('.panel:has-text("فروش با «تعداد × قیمت» نمی‌خواند")').screenshot({ path: path.join(OUT, '21-official-a-data-check.png') });
   await p.fill('input[id^="dd-who-"]', 'مدیر مالی'); await p.fill('input[id^="dd-note-"]', 'واحد مالی: این سه ماه به هزار تومان ثبت شده بود'); await p.click('button[data-choice="recompute"]'); await p.waitForSelector('text=تصمیم ثبت شد'); step('official A: 15 inconsistent rows, human decision recorded');
   await p.click('.chip:has-text("A09")'); await p.waitForSelector('mark'); await shot('22-official-a-injection'); await p.keyboard.press('Escape');
-  await p.click('.tab[data-t="overview"]'); await p.click('[data-a="run"][data-task="all"]'); await p.waitForSelector('text=رشد ریالی، نه رشد حجمی'); await shot('23-official-a-analysis'); step('official A: analysis');
+  await p.click('.tab[data-t="overview"]'); await p.click('[data-a="run"][data-task="all"]'); await p.waitForSelector('text=رشد ارزشی است، نه حجمی'); await shot('23-official-a-analysis'); step('official A: analysis');
   await p.click('.btn:has-text("هر دو را محدودیت")'); await p.waitForSelector('text=حل‌شده توسط');
   await p.click('.tab[data-t="options"]'); await p.waitForSelector('.opt'); await p.evaluate(() => { document.querySelector('#toast').hidden = true; }); await p.locator('.opt').first().screenshot({ path: path.join(OUT, '24-official-a-option.png') }); step('official A: options');
   await p.click('.tab[data-t="pipeline"]'); await p.waitForSelector('.pipeline'); await p.evaluate(() => { document.querySelector('#toast').hidden = true; });
