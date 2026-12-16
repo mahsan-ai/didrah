@@ -75,7 +75,13 @@ const W = 1600, H = 900;
   const clickAll = async (sel) => { for (let n = await p.locator(sel).count(); n > 0; n--) { await click(p.locator(sel).first()); await p.waitForFunction(([q, k]) => document.querySelectorAll(q).length < k, [sel, n]); } };
 
   // ---- 1. sign-in
-  await p.goto(base + '?nointro'); await p.waitForSelector('#loginform'); await overlay();
+  // SHORT: open with the app's own R-01 particle intro (five beats, ~25 s), then skip to sign-in
+  if (SHORT) {
+    await p.goto(base); await p.waitForSelector('#intro .in-stage h1'); chapters.push(`| ${stamp()} | معرفی R-01 | (انیمیشن ذره‌ای، پنج بخش) |`);
+    await p.waitForSelector('#intro [data-in="go"]', { timeout: 60000 }); await wait(5000);
+    await p.locator('#intro [data-in="skip"]').click(); await p.waitForTimeout(700); await overlay();
+  } else { await p.goto(base + '?nointro'); }
+  await p.waitForSelector('#loginform'); await overlay();
   if (SHORT) await card('معرفی', `<h1>دیدراه</h1><div class="en">Didrah • a strategic decision desk for brands</div>
     <p>برندها با فایل‌های پراکنده و ناسازگار تصمیم راهبردی می‌گیرند؛ ابزارهای هوش مصنوعی هم با اطمینان عدد می‌سازند.</p>
     <div class="rule"><b>۱</b>هر عدد را کد حساب می‌کند، نه مدل</div><div class="rule"><b>۲</b>هر ادعا به جمله‌ای از یک سند وصل است</div><div class="rule"><b>۳</b>تصمیم و تأیید فقط با نام یک انسان، در نقش خودش</div>`, 14000);
