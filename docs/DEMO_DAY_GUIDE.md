@@ -4,25 +4,27 @@ This is your playbook for the final presentation: what to say, in what order, wh
 
 ---
 
-## 0. Demo day format (from the instructor) and the 17-minute plan
+## 0. Demo day format (updated): 6 minutes, cut exactly at 6:00
 
-Rules: **17 minutes**, questions after; past 20 minutes costs points, so stop on time even if a part is unshown. The execution part is a **video** you play and narrate over, with model waiting time cut. Don't generate anything live; keep the app running locally only as a backup. Lead with the pipeline, not a dashboard. Present with confidence; don't list weaknesses unprompted (answer honestly if asked, see [JUDGE_QA.md](JUDGE_QA.md)).
+Rules now: **6 minutes**, the presentation is cut at exactly 6:00, then **at most 3 minutes** of questions. Teams presenting in person also send a **video of at most 6 minutes** to the Telegram account the instructor named; the order of presentations is set from these videos.
 
-| Time | Part | What to do |
-| --- | --- | --- |
-| 0:00–1:30 | Problem and the one idea | Section 1 below, one sentence each. No slides of features |
-| 1:30–2:30 | How it works, one picture | The pipeline: files in → rule checks and bounded agents → human decision → revision. Say the three rules |
-| 2:30–10:30 | **Video** (`docs/video/didrah-demo.mp4`, 7:52) | Narrate over it with `docs/video/NARRATION.md` (one line per caption); `chapters.md` has each caption's time. The ~8 seconds left per point allow one short pause |
-| 10:30–12:00 | Data and proof | Official package unchanged (hashes checked); sample cases for invoices, survey, content and ads; 47 automated tests including a fake-output test and an unseen-case test |
-| 12:00–13:30 | Model layer | Provider-independent: Claude, any OpenAI-compatible service, or recorded output; every reply verified the same way |
-| 13:30–15:00 | What comes next | Real company data, direct data connections, brand memory |
-| 15:00–16:00 | Close | The one sentence from section 1, then «سؤال‌ها را با کمال میل جواب می‌دهم.» |
+**The video to send:** `docs/video/didrah-6min.mp4` (about 5:20). It is complete on its own: an intro card (name, problem, three rules), the real pipeline on official case A with captions, the problem case, and a closing card (models, tests, next step). If you record your own voice over it, read `docs/video/NARRATION-6min.md`, one line per caption.
 
-This leaves one minute of slack before 17:00 for a slow start or a pause.
+**On the day (6 minutes):**
 
-Backup if the video won't play: the app itself (`npm run demo`, then the «آوای دشت» card), or the screenshots `docs/screenshots/19-pipeline.png` onward.
+| Time | What to do |
+| --- | --- |
+| 0:00–0:20 | One sentence: «برندها با فایل‌های پراکنده تصمیم می‌گیرند و هوش مصنوعی با اطمینان عدد می‌سازد. دیدراه مسیر منظم از فایل‌های خود شرکت تا تصمیم ثبت‌شده است.» Then start the video |
+| 0:20–5:40 | Play `didrah-6min.mp4` and narrate with `NARRATION-6min.md`. Do not pause; the narration is written to fit |
+| 5:40–6:00 | Close: «عدد را کد حساب می‌کند، ادعا به سند وصل است، تصمیم با انسان است. ممنون.» |
 
-Before the day: fill the iCourse form (who presents, who joins online); the order is final on Wednesday; stay until the end of the session.
+If you start late, skip lines in the narration, never pause the video: at 6:00 you are cut off. The closing card already shows the model answer, so the most likely first question is answered on screen.
+
+Questions (3 minutes): answer in one or two sentences each; the short answers are at the top of [JUDGE_QA.md](JUDGE_QA.md).
+
+Backup if the video won't play: the app itself (`npm run demo`, then the «آوای دشت» card). The longer 7:52 video (`didrah-demo.mp4`) stays for anyone who wants the full walkthrough.
+
+Present with confidence; don't list weaknesses unprompted. Before the day: fill the iCourse form (who presents, who joins online); the order is final on Wednesday; stay until the end of the session.
 
 ## 1. The one idea to land
 

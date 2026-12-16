@@ -13,6 +13,8 @@ const { createServer } = require('../server');
 const { seed } = require('../scripts/seed');
 const OUT = path.join(__dirname, '..', 'docs', 'video');
 const PACE = Number(process.env.PACE || 1); // 0.5 = twice as fast (for checks)
+// SHORT=1: the 6-minute submission cut (intro and closing cards, same steps) -> docs/video/didrah-6min.mp4
+const SHORT = process.env.SHORT === '1'; const NAME = SHORT ? 'didrah-6min' : 'didrah-demo';
 const W = 1600, H = 900;
 
 (async () => {
@@ -39,7 +41,7 @@ const W = 1600, H = 900;
     document.addEventListener('mousedown', () => { c.style.width = c.style.height = '34px'; }, true);
     document.addEventListener('mouseup', () => { c.style.width = c.style.height = '22px'; }, true);
     const cap = document.createElement('div'); cap.id = 'rec-cap';
-    cap.style.cssText = 'position:fixed;z-index:99998;inset-inline:0;bottom:0;padding:14px 28px;background:rgba(17,34,30,.92);color:#fff;font:600 22px Vazirmatn,Tahoma,sans-serif;direction:rtl;display:flex;gap:16px;align-items:center;pointer-events:none';
+    cap.style.cssText = 'position:fixed;z-index:99998;inset-inline:0;bottom:0;padding:14px 28px;background:rgba(17,34,30,.92);color:#fff;font:500 22px \'Rubik FA\',Tahoma,sans-serif;direction:rtl;display:flex;gap:16px;align-items:center;pointer-events:none';
     cap.innerHTML = '<span id="rec-n" style="background:#ff5c35;border-radius:99px;padding:2px 14px;font-size:18px"></span><span id="rec-t"></span>';
     document.body.appendChild(cap);
   });
@@ -50,9 +52,22 @@ const W = 1600, H = 900;
   const type = async (sel, text) => { const loc = p.locator(sel).first(); await moveTo(loc); await loc.click(); await loc.type(text, { delay: 45 }); };
   const scrollTo = async (sel, block = 'start') => { await p.locator(sel).first().evaluate((el, block) => el.scrollIntoView({ behavior: 'smooth', block }), block); await wait(900); };
   const hideToast = () => p.evaluate(() => { const t = document.querySelector('#toast'); if (t) t.hidden = true; });
+  // full-screen title card (intro/closing of the short cut), in the app's own fonts
+  const card = async (n, html, ms) => {
+    await overlay(); chapters.push(`| ${stamp()} | ${n} | (کارت) |`);
+    await p.evaluate((h) => {
+      const st = document.createElement('style'); st.id = 'rec-card-style';
+      st.textContent = '@keyframes rcIn{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}#rec-card{position:fixed;inset:0;z-index:100000;background:radial-gradient(1200px 600px at 80% 10%,#16413a 0%,#0b1412 60%);color:#e8f1ee;display:flex;flex-direction:column;justify-content:center;padding:0 140px;direction:rtl;font-family:"Rubik FA",sans-serif}#rec-card>*{opacity:0;animation:rcIn .7s cubic-bezier(.2,.7,.2,1) forwards}#rec-card>*:nth-child(2){animation-delay:.35s}#rec-card>*:nth-child(3){animation-delay:.7s}#rec-card>*:nth-child(4){animation-delay:1.05s}#rec-card>*:nth-child(5){animation-delay:1.4s}#rec-card>*:nth-child(6){animation-delay:1.75s}#rec-card h1{font:800 96px "Alan Sans FA",sans-serif;margin:0;color:#fff}#rec-card .en{font:700 30px Syne,sans-serif;direction:ltr;text-align:right;color:#4cb8a1;letter-spacing:.02em;margin:6px 0 34px}#rec-card p{font-size:30px;line-height:1.7;margin:0 0 14px;max-width:1150px}#rec-card .rule{display:flex;gap:18px;align-items:baseline;font-size:28px;margin:10px 0}#rec-card .rule b{font:700 22px "DM Mono",monospace;color:#0b1412;background:#4cb8a1;border-radius:99px;padding:2px 14px}#rec-card .big{font:800 64px "Alan Sans FA",sans-serif;color:#4cb8a1}#rec-card small{font-size:22px;color:#9fb3ad}';
+      document.head.appendChild(st); const c = document.createElement('div'); c.id = 'rec-card'; c.innerHTML = h; document.body.appendChild(c);
+    }, html);
+    await wait(ms); await p.evaluate(() => { document.getElementById('rec-card')?.remove(); document.getElementById('rec-card-style')?.remove(); });
+  };
 
   // ---- 1. first screen
   await p.goto(base); await p.waitForSelector('#newp'); await overlay();
+  if (SHORT) await card('معرفی', `<h1>دیدراه</h1><div class="en">Didrah · a strategic decision desk for brands</div>
+    <p>برندها با فایل‌های پراکنده و ناسازگار تصمیم راهبردی می‌گیرند؛ ابزارهای هوش مصنوعی هم با اطمینان عدد می‌سازند.</p>
+    <div class="rule"><b>۱</b>هر عدد را کد حساب می‌کند، نه مدل</div><div class="rule"><b>۲</b>هر ادعا به جمله‌ای از یک سند وصل است</div><div class="rule"><b>۳</b>تصمیم و تأیید فقط با نام یک انسان</div>`, 16000);
   await caption('شروع', 'دیدراه: از فایل‌های خود شرکت تا تصمیم راهبردی ثبت‌شده'); await p.mouse.move(W / 2, 300, { steps: 10 }); await wait(6000);
   await moveTo(p.locator('#newp')); await caption('اجرای تازه', 'هر کاربر با سازمان، مسئله و فایل‌های خودش یک اجرا شروع می‌کند'); await wait(7000);
   await moveTo(p.locator('.pcard[data-a="tour"]').first()); await caption('پرونده رسمی A', 'آوای دشت: پرونده رسمی دوره، چهارده سند و یک جدول فروش'); await wait(4000);
@@ -120,11 +135,15 @@ const W = 1600, H = 900;
   await click('.tab[data-t="marketing"]'); await p.waitForSelector('text=پول کجا رفت؟'); await overlay();
   await caption('فراتر از بریف · تبلیغات', 'هزینه در برابر برنامه؛ نتیجه‌ای که پلتفرم گزارش می‌کند «ادعا» است، نه فروش'); await wait(9000);
   await caption('پایان', 'عدد را کد حساب می‌کند، ادعا به سند وصل است، تصمیم با انسان است'); await wait(5000);
+  if (SHORT) await card('جمع‌بندی', `<div class="big">از فایل‌های خود شرکت تا تصمیم ثبت‌شده</div>
+    <p style="margin-top:28px">مدل‌ها: Claude یا DeepSeek V4 Pro یا هر سرویس سازگار با OpenAI؛ خروجی همه از یک راستی‌آزمایی رد می‌شود. <small>(این ویدیو با خروجی ضبط‌شده مدل؛ همین مسیر با DeepSeek زنده هم اجرا شد)</small></p>
+    <p>دو پرونده رسمی دوره بدون تغییر · شش پرونده · ۴۷ آزمون خودکار، از جمله خروجی جعلی و پرونده ناآشنا</p>
+    <p>قدم بعد: داده واقعی یک برند، اتصال مستقیم به فروش و شبکه‌های اجتماعی، حافظه برند</p>`, 18000);
 
   const video = p.video(); await ctx.close(); await b.close(); s.close(); s.db.close();
   ['', '-wal', '-shm'].forEach((x) => { try { fs.unlinkSync(dbf + x); } catch (e) { /* none */ } });
-  const webm = path.join(OUT, 'didrah-demo.webm'); fs.copyFileSync(await video.path(), webm); fs.rmSync(raw, { recursive: true, force: true });
-  fs.writeFileSync(path.join(OUT, 'chapters.md'), `# فصل‌های ویدیوی دمو\n\nحالت مدل: ${process.env.DIDRAH_LLM}\n\n| زمان | گام | زیرنویس |\n| --- | --- | --- |\n${chapters.join('\n')}\n`);
-  try { execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', webm, '-c:v', 'libx264', '-preset', 'medium', '-crf', '23', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', path.join(OUT, 'didrah-demo.mp4')]); } catch (e) { console.log('ffmpeg not available; webm only'); }
+  const webm = path.join(OUT, NAME + '.webm'); fs.copyFileSync(await video.path(), webm); fs.rmSync(raw, { recursive: true, force: true });
+  fs.writeFileSync(path.join(OUT, SHORT ? 'chapters-6min.md' : 'chapters.md'), `# فصل‌های ویدیوی دمو\n\nحالت مدل: ${process.env.DIDRAH_LLM}\n\n| زمان | گام | زیرنویس |\n| --- | --- | --- |\n${chapters.join('\n')}\n`);
+  try { execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', webm, '-c:v', 'libx264', '-preset', 'medium', '-crf', '23', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', path.join(OUT, NAME + '.mp4')]); } catch (e) { console.log('ffmpeg not available; webm only'); }
   console.log(`recorded ${stamp()} · ${chapters.length} captions · errors: ${errors.length ? errors.join('; ') : 'none'}`);
 })().catch((e) => { console.error(e); process.exit(1); });
