@@ -44,6 +44,6 @@ if (require.main === module) {
   const port = Number(process.env.PORT || 8787);
   const dbFile = process.env.DIDRAH_DB || path.join(__dirname, '..', 'data', 'didrah.sqlite');
   const s = createServer(dbFile);
-  s.listen(port, () => console.log(`دیدراه روی http://localhost:${port} · پایگاه داده: ${dbFile} · مدل: ${require('./agents/llm').MODE}`));
+  s.listen(port, () => console.log(`دیدراه روی http://localhost:${port} • پایگاه داده: ${dbFile} • مدل: ${require('./agents/llm').MODE}`));
 }
 module.exports = { createServer };

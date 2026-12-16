@@ -224,7 +224,7 @@ async function handle(db, method, url, body) {
         db.saveProfile(IMP.signature(table.headers), pv.proposal.kind, { mapping: pv.proposal.mapping, opts: { decimal: pv.proposal.opts.decimal, dateOrder: pv.proposal.opts.dateOrder, currency: pv.proposal.opts.currency, qtyUnit: pv.proposal.opts.qtyUnit } });
       }
       const ing = ingest(ingName, buf);
-      if (importInfo) { ing.data.import = importInfo; ing.note = `تبدیل از ${importInfo.format.toUpperCase()}: ${R.fa(importInfo.rows)} سطر${importInfo.skipped ? '، ' + R.fa(importInfo.skipped) + ' سطر کنار گذاشته شد' : ''}${importInfo.returns ? '، ' + R.fa(importInfo.returns) + ' سطر برگشتی' : ''} · ` + (ing.note || ''); }
+      if (importInfo) { ing.data.import = importInfo; ing.note = `تبدیل از ${importInfo.format.toUpperCase()}: ${R.fa(importInfo.rows)} سطر${importInfo.skipped ? '، ' + R.fa(importInfo.skipped) + ' سطر کنار گذاشته شد' : ''}${importInfo.returns ? '، ' + R.fa(importInfo.returns) + ' سطر برگشتی' : ''} • ` + (ing.note || ''); }
       const sha256 = crypto.createHash('sha256').update(original).digest('hex');
       const sameName = db.evidence(pid).filter((x) => x.name === name).length;
       const prior = db.evidence(pid); const n = prior.length + 1;
@@ -240,9 +240,9 @@ async function handle(db, method, url, body) {
       if (ing.op) {
         if (ing.op.kind === 'invoices') db.insertInvoiceLines(pid, e.id, ing.op.rows); else db.insertCampaigns(pid, e.id, ing.op.rows);
         const sm = ing.op.summary;
-        C.record(db, pid, 'ingest', 'بررسی داده عملیاتی', 'rule', (sm.issues || []).length ? 'failed' : 'ok', `${e.label}: ${ing.op.kind === 'invoices' ? `${R.fa(sm.lines)} سطر، ${R.fa(sm.customers)} مشتری، ${R.fa(sm.months)} ماه؛ واحد پول ${sm.currency || 'اعلام‌نشده'}${(sm.gaps || []).length ? '؛ شکاف داده: ' + sm.gaps.map((g) => g.distributor + ' ' + R.fa(g.month)).join('، ') : ''}` : `${R.fa(sm.count)} کمپین؛ بودجه به ${sm.currency || 'واحد اعلام‌نشده'}${sm.factor && sm.factor !== 100 ? ` (به واحد پایه ${sm.base} تبدیل شد)` : ''}`}${(sm.issues || []).length ? ' · ' + sm.issues.join('؛ ') : ''}`, { summary: sm });
+        C.record(db, pid, 'ingest', 'بررسی داده عملیاتی', 'rule', (sm.issues || []).length ? 'failed' : 'ok', `${e.label}: ${ing.op.kind === 'invoices' ? `${R.fa(sm.lines)} سطر، ${R.fa(sm.customers)} مشتری، ${R.fa(sm.months)} ماه؛ واحد پول ${sm.currency || 'اعلام‌نشده'}${(sm.gaps || []).length ? '؛ شکاف داده: ' + sm.gaps.map((g) => g.distributor + ' ' + R.fa(g.month)).join('، ') : ''}` : `${R.fa(sm.count)} کمپین؛ بودجه به ${sm.currency || 'واحد اعلام‌نشده'}${sm.factor && sm.factor !== 100 ? ` (به واحد پایه ${sm.base} تبدیل شد)` : ''}`}${(sm.issues || []).length ? ' • ' + sm.issues.join('؛ ') : ''}`, { summary: sm });
       }
-      C.record(db, pid, 'ingest', 'دریافت‌کننده', 'rule', e.status === 'needs_text' ? 'failed' : 'ok', `${e.label} ثبت شد (${body.source}، ${body.date})${(e.data.flags || []).length ? ' · پرچم: دستورالعمل داخل فایل' : ''}${ing.note ? ' · ' + ing.note : ''}`);
+      C.record(db, pid, 'ingest', 'دریافت‌کننده', 'rule', e.status === 'needs_text' ? 'failed' : 'ok', `${e.label} ثبت شد (${body.source}، ${body.date})${(e.data.flags || []).length ? ' • پرچم: دستورالعمل داخل فایل' : ''}${ing.note ? ' • ' + ing.note : ''}`);
       db.insertAudit({ id: R.uid('a_'), project_id: pid, t: R.nowISO(), who: actor, what: `سند ${e.label} «${name}» ثبت شد` });
       if (body.extract !== false) await C.extract(db, project, db.evidenceOne(pid, e.id));
       if (ing.op && body.battery !== false) {
@@ -318,7 +318,7 @@ async function handle(db, method, url, body) {
     if (!['recompute', 'exclude', 'as_is'].includes(body.choice)) throw new HttpError(400, 'انتخاب نامعتبر');
     const who = need(body.who, 'نام تصمیم‌گیر الزامی است'); const PANEL = require('./panel');
     db.setResolution(pid, `panel:${e.id}`, { choice: body.choice, by: who, note: String(body.note || ''), t: R.nowISO() });
-    db.insertAudit({ id: R.uid('a_'), project_id: pid, t: R.nowISO(), who, what: `${e.label}: ${R.fa(e.data.panel.check.bad)} ردیف ناسازگار ← ${PANEL.CHOICE_FA[body.choice]}${body.note ? ' · ' + body.note : ''}` });
+    db.insertAudit({ id: R.uid('a_'), project_id: pid, t: R.nowISO(), who, what: `${e.label}: ${R.fa(e.data.panel.check.bad)} ردیف ناسازگار ← ${PANEL.CHOICE_FA[body.choice]}${body.note ? ' • ' + body.note : ''}` });
     return bundle(db, pid);
   }
   if (sub === 'change-requests' && seg[5] === 'apply' && method === 'POST') {
@@ -329,7 +329,7 @@ async function handle(db, method, url, body) {
     if (!field || !R.FIELD_FA[field] || !to) throw new HttpError(400, 'فیلد یا مقدار تازه مشخص نیست');
     const cur = db.briefs(pid).slice(-1)[0].data[field] || '';
     const matches = !cr.from || String(cur).includes(cr.from);
-    const r = changeBrief(db, pid, { [field]: to }, `${cr.id} (${cr.source || e.source}، ${cr.date || e.date}): ${cr.text}${matches ? '' : ' · مقدار فعلی با «' + cr.from + '» نمی‌خواند؛ به‌عنوان تغییر فرض مخاطب ثبت شد'}`, who);
+    const r = changeBrief(db, pid, { [field]: to }, `${cr.id} (${cr.source || e.source}، ${cr.date || e.date}): ${cr.text}${matches ? '' : ' • مقدار فعلی با «' + cr.from + '» نمی‌خواند؛ به‌عنوان تغییر فرض مخاطب ثبت شد'}`, who);
     db.setNote(pid, 'cr_applied', { ...(db.note(pid, 'cr_applied') || {}), [cr.id]: { by: who, t: R.nowISO(), briefVersion: r.brief.version, matched: matches } });
     return { ...r, bundle: bundle(db, pid) };
   }
@@ -356,7 +356,7 @@ async function handle(db, method, url, body) {
     const g = C.gaps(db, project); const actorObj = { type: body.actor_type === 'agent' ? 'agent' : 'human', name: body.who || '' };
     const chk = R.checkTransition(o, body.to, actorObj, g.suf.openConflicts); if (!chk.ok) throw new HttpError(403, chk.reason);
     const from = o.status; o.status = body.to; db.updateOutput(o);
-    db.insertAudit({ id: R.uid('a_'), project_id: pid, t: R.nowISO(), who: actorObj.name || actorObj.type, what: `وضعیت «${o.title}» نسخه ${R.fa(o.version)}: ${R.APPROVAL[from]} ← ${R.APPROVAL[body.to]}${body.note ? ' · ' + body.note : ''}` });
+    db.insertAudit({ id: R.uid('a_'), project_id: pid, t: R.nowISO(), who: actorObj.name || actorObj.type, what: `وضعیت «${o.title}» نسخه ${R.fa(o.version)}: ${R.APPROVAL[from]} ← ${R.APPROVAL[body.to]}${body.note ? ' • ' + body.note : ''}` });
     return bundle(db, pid);
   }
   if (sub === 'comments' && method === 'POST') { const c = { id: R.uid('cm_'), project_id: pid, t: R.nowISO(), author: need(body.author, 'نام الزامی است'), text: need(body.text, 'متن نظر الزامی است'), output_id: body.output_id || null }; db.insertComment(c); return bundle(db, pid); }

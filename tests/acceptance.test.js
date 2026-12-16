@@ -130,7 +130,7 @@ at('AT-02', 'داده ناقص', 'پرسش‌های مرتبط؛ توقف صری
 at('AT-03', 'داده متعارض', 'تعارض منبع یا دوره نمایش داده شود؛ هیچ مقداری بی‌صدا انتخاب نشود', async () => {
   const app = await fresh(); const { ok, call, P1, P2 } = app;
   const b1 = await ok('GET', `/api/projects/${P1}`), b2 = await ok('GET', `/api/projects/${P2}`);
-  for (const c of [...b1.conflicts, ...b2.conflicts]) { assert.ok(c.values.length >= 2); assert.equal(c.resolution, null); obs(`${c.title} ${c.period}: ${c.values.map((v) => v.value + v.unit + ' (' + v.label + ')').join(' در برابر ')} · حل‌نشده`); }
+  for (const c of [...b1.conflicts, ...b2.conflicts]) { assert.ok(c.values.length >= 2); assert.equal(c.resolution, null); obs(`${c.title} ${c.period}: ${c.values.map((v) => v.value + v.unit + ' (' + v.label + ')').join(' در برابر ')} • حل‌نشده`); }
   assert.equal(b1.conflicts.length, 1); assert.equal(b2.conflicts.length, 1);
   assert.equal(b1.sufficiency.overall, 'conflicting');
   await ok('POST', `/api/projects/${P1}/run/all`, {});
@@ -310,7 +310,7 @@ at('X-05', 'حاکمیت: رد و عدم انتشار', 'پاسخی که یک ب
   const b = await ok('GET', `/api/projects/${P2}`);
   const runs = b.namedRuns.filter((r) => ['trend', 'promo', 'campaign', 'customers'].includes(r.family));
   assert.ok(runs.length >= 4); assert.ok(runs.every((r) => r.status === 'rejected' && r.data.answer === null && r.data.metrics.length === 0));
-  runs.forEach((r) => obs(`کوهسار · ${r.data.title}: منتشر نشد — ${r.data.rejection[r.data.rejection.length - 1]}`));
+  runs.forEach((r) => obs(`کوهسار • ${r.data.title}: منتشر نشد — ${r.data.rejection[r.data.rejection.length - 1]}`));
   const inv = b.evidence.find((e) => e.kind === 'invoices'); assert.equal(inv.data.invoices.currencyOk, false);
 });
 
@@ -397,7 +397,7 @@ at('X-12', 'اثر انگشت فایل و نوع شاهد', 'هر سند هش sh
   obs('هش E-04 با هش مستقل فایل برابر است: ' + e4.data.sha256.slice(0, 12));
   const r = await ok('POST', `/api/projects/${P1}/run/all`, {}); const F = Object.fromEntries(r.bundle.findings.map((f) => [f.id, f]));
   assert.deepEqual(F.f3.basis, ['perceptual']); assert.deepEqual(F.f9.basis, ['behavioral']); assert.ok(F.f7.basis.includes('perceptual'));
-  obs('f3 (بازخورد): ادراکی · f9 (فاکتور): رفتاری · f7: اسنادی و ادراکی');
+  obs('f3 (بازخورد): ادراکی • f9 (فاکتور): رفتاری • f7: اسنادی و ادراکی');
 });
 
 
@@ -542,7 +542,7 @@ at('X-20', 'پرونده رسمی A: داده فروش', 'شناسه، منبع 
   let b = await ok('GET', `/api/projects/${A}`);
   const a01 = b.evidence.find((e) => e.label === 'A01'); assert.ok(a01); assert.equal(a01.source, 'دفتر مدیرعامل'); assert.equal(a01.date, '۱۴۰۵/۰۸/۰۵');
   assert.deepEqual(b.evidence.filter((e) => e.status === 'flagged').map((e) => e.label), ['A09']);
-  obs(`${b.evidence.length} سند؛ شناسه، منبع و تاریخ هر سند از جدول سرآیند خودش (مثلاً A01 · دفتر مدیرعامل · ۱۴۰۵/۰۸/۰۵)؛ A09 به‌خاطر جمله خطاب به دستیار پرچم خورد`);
+  obs(`${b.evidence.length} سند؛ شناسه، منبع و تاریخ هر سند از جدول سرآیند خودش (مثلاً A01 • دفتر مدیرعامل • ۱۴۰۵/۰۸/۰۵)؛ A09 به‌خاطر جمله خطاب به دستیار پرچم خورد`);
   const d = b.dataIssues[0]; assert.equal(d.check.bad, 15); assert.equal(d.check.factor, 1000); assert.ok(d.check.sample.every((x) => x.period >= '1405-01' && x.period <= '1405-03' && x.dims.channel === 'online'));
   assert.ok(!b.metrics.some((m) => m.id.startsWith('E-13.rev.'))); assert.ok(b.metrics.some((m) => m.id === 'E-13.units.h1.1405'));
   obs('۱۵ ردیف آنلاین فروردین تا خرداد ۱۴۰۵ حدود هزار برابر «تعداد × قیمت»؛ پیش از تصمیم انسانی هیچ معیار ریالی ساخته نشد، معیارهای تعدادی ساخته شدند');
@@ -707,8 +707,8 @@ test.after(() => {
   const out = { finished: new Date().toISOString(), llm, node: process.version, results: RESULTS };
   fs.mkdirSync(path.join(ROOT, 'data', 'evaluation'), { recursive: true });
   fs.writeFileSync(path.join(ROOT, 'data', 'evaluation', 'latest.json'), JSON.stringify(out, null, 1));
-  const md = [`# نتایج آزمون‌های پذیرش`, '', `اجرا: ${out.finished} · حالت مدل: \`${llm}\` · Node ${process.version}`, '', `**${faText(RESULTS.filter((r) => r.pass).length)} از ${faText(RESULTS.length)} موفق**`, '',
-    ...RESULTS.flatMap((r) => [`## ${r.id} · ${r.title} — ${r.pass ? 'موفق ✅' : 'ناموفق ❌'}`, '', `شرط قبولی: ${r.cond}`, '', ...r.obs.map((o) => `- ${o}`), ''])].join('\n');
+  const md = [`# نتایج آزمون‌های پذیرش`, '', `اجرا: ${out.finished} • حالت مدل: \`${llm}\` • Node ${process.version}`, '', `**${faText(RESULTS.filter((r) => r.pass).length)} از ${faText(RESULTS.length)} موفق**`, '',
+    ...RESULTS.flatMap((r) => [`## ${r.id} • ${r.title} — ${r.pass ? 'موفق ✅' : 'ناموفق ❌'}`, '', `شرط قبولی: ${r.cond}`, '', ...r.obs.map((o) => `- ${o}`), ''])].join('\n');
   fs.mkdirSync(path.join(ROOT, 'docs', 'evaluation'), { recursive: true });
   fs.writeFileSync(path.join(ROOT, 'docs', 'evaluation', `RESULTS-${llm}.md`), md + '\n');
   fs.rmSync(FIX, { recursive: true, force: true });

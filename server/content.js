@@ -153,7 +153,7 @@ function answers(a) {
         const L = lead(gs), W = low(gs);
         out.push(card(`${p.platform}: کدام ${label} ارزش بیشتری ساخته؟`,
           L.length ? `در ${p.platform}، ${label} «${L.map((g) => g.value).join('»، «')}» به نسبت ${baseFa} ${p.valueFa} بیشتری گرفته است؛ ${W.length ? `«${W.map((g) => g.value).join('»، «')}» کمتر از بقیه.` : 'باقی گروه‌ها تفاوت روشنی ندارند.'}` : `در ${p.platform}، هیچ ${label}ی به‌طور روشن از بقیه ${p.valueFa} بیشتری نگرفته است.`,
-          gs.map((g) => ({ label: `${g.value} (${fa(g.n)} پست)`, value: `${pc(g.rate, 2)} نرخ ${p.valueFa} · میانه ${baseFa === 'دسترسی' ? 'بازدید' : baseFa} ${num(g.medianViews)}${g.followsPer1k !== null ? ` · ${fa((Math.round(g.followsPer1k * 10) / 10).toString())} فالوور در هر هزار ${baseFa}` : ''}${g.verdict === 'small' ? ' · نمونه کم' : ''}`, ref: '' })),
+          gs.map((g) => ({ label: `${g.value} (${fa(g.n)} پست)`, value: `${pc(g.rate, 2)} نرخ ${p.valueFa} • میانه ${baseFa === 'دسترسی' ? 'بازدید' : baseFa} ${num(g.medianViews)}${g.followsPer1k !== null ? ` • ${fa((Math.round(g.followsPer1k * 10) / 10).toString())} فالوور در هر هزار ${baseFa}` : ''}${g.verdict === 'small' ? ' • نمونه کم' : ''}`, ref: '' })),
           L.length && !few ? 'medium' : 'low',
           reasons([`نرخ = ${rateFa}، میانگین روی پست‌ها؛ برتری فقط وقتی که بازه ۹۵٪ اختلاف با بقیه صفر را در بر نگیرد`, `گروه‌های کمتر از ${fa(MIN_N)} پست رتبه نمی‌گیرند`]),
           L.length ? `سهم «${L[0].value}» را در برنامه دو هفته آینده بیشتر کنید و همین مقایسه را بعد از آن دوباره اجرا کنید.` : `پیش از تغییر برنامه، با هر ${label} دست‌کم ${fa(MIN_N)} پست منتشر کنید تا مقایسه ممکن شود.`,

@@ -124,7 +124,7 @@ function sources(run, ctx, a, b, extra) {
   if (!ctx.lines) return run.st('sources', false, 'هیچ داده فاکتوری برای این پروژه ثبت نشده است');
   const cov = run.exec('coverage', { d1: a, d2: b }).rows[0];
   const gaps = gapsIn(ctx, a, b);
-  return run.st('sources', cov.lines > 0, `${fa(cov.lines)} سطر فاکتور، ${fa(cov.customers)} مشتری، ${fa(cov.months)} ماه در بازه ${windowText(a, b)}${extra ? ' · ' + extra : ''}${gaps.length ? ' · شکاف داده: ' + gaps.map(gapText).join('، ') : ''}`, { lines: cov.lines, months: cov.months });
+  return run.st('sources', cov.lines > 0, `${fa(cov.lines)} سطر فاکتور، ${fa(cov.customers)} مشتری، ${fa(cov.months)} ماه در بازه ${windowText(a, b)}${extra ? ' • ' + extra : ''}${gaps.length ? ' • شکاف داده: ' + gaps.map(gapText).join('، ') : ''}`, { lines: cov.lines, months: cov.months });
 }
 const halves = (ctx) => { const b2 = ctx.d1, b1 = b2 - 181, a2 = b1 - 1, a1 = a2 - 181; return { a1, a2, b1, b2 }; };
 
@@ -149,7 +149,7 @@ function runTrend(ctx, params, question, router) {
   if (!segs.length || months < 12) { run.st('quantify', false, 'اثر قابل محاسبه نیست؛ عددی ساخته نشد'); return finish(run, ctx); }
   segs.sort((x, y) => x.change - y.change); const worst = segs[0];
   const lostRev = worst.curr_qty > 0 ? (worst.prev_qty - worst.curr_qty) * (worst.curr_rev / worst.curr_qty) / 6 : 0;
-  run.st('quantify', true, `بدترین بخش: ${skuFa(worst.sku)} · ${worst.channel} · ${worst.region} (${spct(worst.change)})`);
+  run.st('quantify', true, `بدترین بخش: ${skuFa(worst.sku)} • ${worst.channel} • ${worst.region} (${spct(worst.change)})`);
   const gaps = gapsIn(ctx, w.a1, w.b2); if (gaps.length) run.conf.push(`شکاف داده در بازه: ${gaps.map(gapText).join('، ')}`);
   if (worst.n < 60) run.conf.push(`نمونه کوچک در بخش بدترین (${fa(worst.n)} سطر)`);
   const L = ctx.label, ch = CH_SLUG[worst.channel] || worst.channel;
@@ -157,12 +157,12 @@ function runTrend(ctx, params, question, router) {
   run.metrics.push({ id: `${L}.run.trend.worst.change`, label: `تغییر بدترین بخش (${skuFa(worst.sku)}، ${worst.channel}، ${worst.region})`, value: worst.change, text: spct(worst.change), formula: TF + '؛ فقط بخش‌های با دست‌کم ۵٪ حجم' });
   bySku.forEach((s) => run.metrics.push({ id: `${L}.run.trend.sku.${s.k}.change`, label: `تغییر فروش ${skuFa(s.k)}`, value: s.change, text: spct(s.change), formula: TF }));
   byCh.forEach((c) => run.metrics.push({ id: `${L}.run.trend.channel.${CH_SLUG[c.k] || c.k}.change`, label: `تغییر فروش کانال ${c.k}`, value: c.change, text: spct(c.change), formula: TF }));
-  run.series = { kind: 'bars', unit: ctx.qtyUnit, items: segs.slice(0, 6).map((x) => ({ label: `${skuFa(x.sku)} · ${x.channel} · ${x.region}`, prev: x.prev_qty, curr: x.curr_qty, change: x.change })) };
+  run.series = { kind: 'bars', unit: ctx.qtyUnit, items: segs.slice(0, 6).map((x) => ({ label: `${skuFa(x.sku)} • ${x.channel} • ${x.region}`, prev: x.prev_qty, curr: x.curr_qty, change: x.change })) };
   run.lostRevMonthly = lostRev; run.worst = worst;
   return finish(run, ctx, {
     claim: `بیشترین افت در ${skuFa(worst.sku)} در کانال ${worst.channel} ${worst.region} است: ${spct(worst.change)} در شش ماه اخیر نسبت به شش ماه قبل.`,
     evidence: [
-      { label: `${skuFa(worst.sku)} · ${worst.channel} · ${worst.region}`, value: `${num(worst.prev_qty)} ← ${num(worst.curr_qty)} ${ctx.qtyUnit}`, ref: L },
+      { label: `${skuFa(worst.sku)} • ${worst.channel} • ${worst.region}`, value: `${num(worst.prev_qty)} ← ${num(worst.curr_qty)} ${ctx.qtyUnit}`, ref: L },
       ...bySku.map((s) => ({ label: `کل ${skuFa(s.k)}`, value: spct(s.change), ref: L })),
       ...byCh.map((c) => ({ label: `کانال ${c.k}`, value: spct(c.change), ref: L })),
       { label: 'درآمد در معرض خطر (ماهانه، بخش بدترین)', value: money(lostRev), ref: L },
@@ -244,7 +244,7 @@ function runPromo(ctx, params, question, router, mode) {
   const sel = params.promo_id ? E[0] : null;
   run.series = { kind: 'weekly', unit: ctx.qtyUnit, items: (sel ? [sel] : E).map((e) => ({ id: e.id, name: e.name, baseline: e.bq, control: e.ctrl ? e.ctrl.channels : null, points: e.series })) };
   run.effects = E;
-  const ev = E.map((e) => ({ label: `${e.id} · ${e.name} (${MECH_FA[e.mech] || e.mech})`, value: `${family === 'campaign' ? 'درآمد افزایشی/بودجه ' + (e.ret === null ? '—' : ratio(e.ret)) + ' · ' : ''}رشد ${spct(e.uplift)}${e.ctrl ? ` (نسبت به کنترل ${spct(e.ctrl.vs)})` : ' (بدون کنترل)'} · پیش‌خرید ${upct(e.pull)} · خالص ${snum(e.net)} ${ctx.qtyUnit}${e.ctrl ? ` · خالص تعدیل‌شده ${snum(e.ctrl.netAdj)}` : ''}`, ref: `${L}، ${ctx.campLabel}` }));
+  const ev = E.map((e) => ({ label: `${e.id} • ${e.name} (${MECH_FA[e.mech] || e.mech})`, value: `${family === 'campaign' ? 'درآمد افزایشی/بودجه ' + (e.ret === null ? '—' : ratio(e.ret)) + ' • ' : ''}رشد ${spct(e.uplift)}${e.ctrl ? ` (نسبت به کنترل ${spct(e.ctrl.vs)})` : ' (بدون کنترل)'} • پیش‌خرید ${upct(e.pull)} • خالص ${snum(e.net)} ${ctx.qtyUnit}${e.ctrl ? ` • خالص تعدیل‌شده ${snum(e.ctrl.netAdj)}` : ''}`, ref: `${L}، ${ctx.campLabel}` }));
   const data_gap = [...overlapGaps, 'فاکتور فروش به فروشگاه است (sell-in) نه فروش به مصرف‌کننده؛ انبارکردن فروشگاه از پیش‌خرید مصرف‌کننده جدا نمی‌شود', 'حاشیه سود در داده نیست؛ بازده، درآمدی است نه سود', 'گروه کنترل همان کالا در کانال‌های بدون پروموشن است؛ اثر رقبا و تفاوت کانال‌ها کنترل نشده'];
   if (family === 'promo') {
     const adj = (e) => (e.ctrl ? e.ctrl.netAdj : e.net); // rank on the control-adjusted effect where a control exists
@@ -295,7 +295,7 @@ function runCustomers(ctx, params, question, router) {
   return finish(run, ctx, {
     claim: `${top.distributor} ${upct(top1)} درآمد دوازده ماه اخیر را می‌سازد؛ ${fa(churned.length)} مشتری که در شش ماه قبل خرید داشتند، در شش ماه اخیر خرید نکرده‌اند (${upct(churnRev / prevRev)} درآمد آن دوره).`,
     evidence: [
-      ...d.rows.map((x) => ({ label: x.distributor, value: `${upct(x.rev / tot)} درآمد · ${fa(x.customers)} مشتری`, ref: L })),
+      ...d.rows.map((x) => ({ label: x.distributor, value: `${upct(x.rev / tot)} درآمد • ${fa(x.customers)} مشتری`, ref: L })),
       { label: 'شاخص تمرکز HHI', value: fa(Math.round(hhi)), ref: L },
       { label: 'ریزش به تفکیک کانال', value: Object.entries(byCh).map(([k, v]) => `${k}: ${fa(v)}`).join('، ') || '—', ref: L },
     ],

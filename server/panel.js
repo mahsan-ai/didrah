@@ -142,7 +142,7 @@ function metrics(e, a, resolution) {
   if (has([last, last - 12])) windows.push({ id: `yoy.${a.keyOf[last]}`, now: [last], prev: [last - 12], label: `${monthName(last, cal)} نسبت به ${monthName(last - 12, cal)}` });
   for (const w of windows) for (const f of measures) {
     const now = sum(f, inP(w.now)), prev = sum(f, inP(w.prev)); if (!prev) continue;
-    add(`${f}.${w.id}`, `رشد ${MF[f]}، ${w.label}`, (now / prev - 1) * 100, pct(now / prev - 1), `جمع ${f === 'rev' ? a.columns.revenue : a.columns.units} در ${fa(w.now.length)} ماه ÷ همان ${fa(w.prev.length)} ماه سال قبل − ۱${f === 'rev' && choice !== 'none' ? ` · ردیف‌های ناسازگار: ${CHOICE_FA[choice]}` : ''}`);
+    add(`${f}.${w.id}`, `رشد ${MF[f]}، ${w.label}`, (now / prev - 1) * 100, pct(now / prev - 1), `جمع ${f === 'rev' ? a.columns.revenue : a.columns.units} در ${fa(w.now.length)} ماه ÷ همان ${fa(w.prev.length)} ماه سال قبل − ۱${f === 'rev' && choice !== 'none' ? ` • ردیف‌های ناسازگار: ${CHOICE_FA[choice]}` : ''}`);
     add(`${f}.${w.id}.now`, `${MF[f]} ${w.label.split(' نسبت')[0]}`, now, `${num(now)} ${unitTxt(f)}`, `جمع ${fa(w.now.length)} ماه`);
   }
   // by dimension (latest H1 window, else last 12)
@@ -165,7 +165,7 @@ function metrics(e, a, resolution) {
       const pts = [['first', first], ['ago12', last - 12], ['last', last]].map(([n, i]) => [n, i, at(i, f)]).filter(([, , v]) => v !== null);
       if (pts.length < 2) continue;
       const u = /pct|percent|درصد/i.test(k) ? '٪' : '';
-      pts.forEach(([n, i, v]) => add(`ind.${k}.${gid}.${n}`, `${indName(k)}${gid === 'all' ? '' : ' · ' + gl}، ${monthName(i, cal)}`, v, num1(v) + u, `میانگین ستون ${k} در ${monthName(i, cal)}${gid === 'all' ? '' : ' برای ' + gl}، وزن‌دهی با تعداد فروش`));
+      pts.forEach(([n, i, v]) => add(`ind.${k}.${gid}.${n}`, `${indName(k)}${gid === 'all' ? '' : ' • ' + gl}، ${monthName(i, cal)}`, v, num1(v) + u, `میانگین ستون ${k} در ${monthName(i, cal)}${gid === 'all' ? '' : ' برای ' + gl}، وزن‌دهی با تعداد فروش`));
     }
   }
   if (a.check) add('check.bad', 'ردیف‌هایی که فروش با «تعداد × قیمت» نمی‌خواند', a.check.bad.length, `${fa(a.check.bad.length)} از ${fa(a.check.rows)} ردیف`, `|فروش گزارش‌شده ÷ (تعداد × قیمت پس از تخفیف) − ۱| > ${fa(TOL * 100)}٪`);

@@ -133,9 +133,9 @@ function answers(a, ctx = {}) {
   const B = a.budget;
   if (B) {
     const ev = []; if (B.budget) ev.push({ label: `بودجه (${B.budget.label})`, value: `${num(B.budget.value)}${B.budget.unit}`, ref: B.budget.label });
-    B.proposals.forEach((p) => ev.push({ label: `پیشنهاد (${p.label})`, value: `${num(p.value)}${p.unit}${p.share !== null ? ` · ${pc(p.share)} بودجه` : p.unitMismatch ? ' · واحد با بودجه یکی نیست' : ''}`, ref: p.label }));
+    B.proposals.forEach((p) => ev.push({ label: `پیشنهاد (${p.label})`, value: `${num(p.value)}${p.unit}${p.share !== null ? ` • ${pc(p.share)} بودجه` : p.unitMismatch ? ' • واحد با بودجه یکی نیست' : ''}`, ref: p.label }));
     B.shares.forEach((s) => ev.push({ label: `${s.title} (${s.label})`, value: `${num(s.value)}${s.unit}`, ref: s.label }));
-    B.forecasts.forEach((f) => ev.push({ label: `پیش‌بینی (${f.label})`, value: `${num(f.value)}${f.unit} · بدون مبنای محاسبه`, ref: f.label }));
+    B.forecasts.forEach((f) => ev.push({ label: `پیش‌بینی (${f.label})`, value: `${num(f.value)}${f.unit} • بدون مبنای محاسبه`, ref: f.label }));
     const big = B.proposals.find((p) => p.share !== null && p.share > 0.5);
     out.push(card('بودجه و پیشنهادها در برابر بریف',
       `${B.budget ? `بودجه اعلام‌شده ${num(B.budget.value)}${B.budget.unit} است. ` : 'بودجه کلی در اسناد نیامده است. '}${B.proposals.map((p) => p.share !== null ? `پیشنهاد ${p.label} به‌تنهایی ${pc(p.share)} آن را می‌گیرد.` : `هزینه پیشنهاد ${p.label} با بودجه هم‌واحد نیست و مقایسه نمی‌شود.`).join(' ')} ${B.forecasts.length ? `پیش‌بینی ${B.forecasts.map((f) => `«${num(f.value)}${f.unit}» در ${f.label}`).join('، ')} هیچ محاسبه یا گروه مقایسه‌ای ندارد.` : ''}`,
@@ -149,13 +149,13 @@ function answers(a, ctx = {}) {
       const P = a.plan;
       out.push(card('پول کجا رفت؟',
         `از ${fa(a.from)} تا ${fa(a.to)}، ${num(a.total)}${U} هزینه تبلیغات ثبت شده؛ ${a.channels.map((c) => `${c.value} ${pc(c.spend / a.total)}`).join('، ')}.${P ? ` در کانال‌هایی که داده دارند، ${num(P.actual)}${U} در برابر ${num(P.planned)}${U} برنامه خرج شده (${sg(P.actual / P.planned - 1)})${P.lines.filter((l) => l.diff !== null && Math.abs(l.diff) > 0.15).length ? `؛ ${P.lines.filter((l) => l.diff !== null && Math.abs(l.diff) > 0.15).map((l) => `${l.channel} ${sg(l.diff)}`).join('، ')} نسبت به برنامه خودش` : ''}.${P.lines.filter((l) => l.actual === null).length ? ` برای ${P.lines.filter((l) => l.actual === null).map((l) => '«' + l.channel + '»').join('، ')} برنامه هست ولی داده هزینه نیست.` : ''}` : ''}`,
-        [...a.channels.map((c) => ({ label: c.value, value: `${num(c.spend)}${U}`, ref: '' })), ...(P ? P.lines.map((l) => ({ label: `برنامه «${l.channel}»`, value: `${num(l.planned)}${U}${l.actual === null ? ' · بدون داده هزینه' : ` · واقعی ${num(l.actual)}${U} (${sg(l.diff)})`}`, ref: '' })) : [])],
+        [...a.channels.map((c) => ({ label: c.value, value: `${num(c.spend)}${U}`, ref: '' })), ...(P ? P.lines.map((l) => ({ label: `برنامه «${l.channel}»`, value: `${num(l.planned)}${U}${l.actual === null ? ' • بدون داده هزینه' : ` • واقعی ${num(l.actual)}${U} (${sg(l.diff)})`}`, ref: '' })) : [])],
         'high', ['جمع مستقیم ستون هزینه خروجی‌ها؛ همه با یک واحد پول', ...(P ? ['مقایسه با برنامه فقط در ماه‌هایی که برنامه دارد'] : ['برنامه بودجه بارگذاری نشده'])],
         P && P.lines.some((l) => l.diff !== null && Math.abs(l.diff) > 0.15) ? 'کانال‌هایی که بیش از پانزده درصد با برنامه فاصله دارند را در جلسه بودجه بعدی بررسی کنید.' : 'برنامه بودجه ماه بعد را با همین تفکیک ثبت کنید تا مقایسه ممکن شود.',
         'هزینه ثبت‌شده در پلتفرم ممکن است با صورت‌حساب نهایی کمی فرق کند.', P ? P.lines.filter((l) => l.actual === null).map((l) => `هزینه واقعی «${l.channel}»`) : ['برنامه بودجه']));
       out.push(card('هر کانال به گزارش خودش چه آورده؟',
         `به گزارش خود پلتفرم‌ها: ${a.channels.filter((c) => c.cpr !== null).map((c) => `${c.value} هر نتیجه ${dec(c.cpr)}${U}${c.roas !== null ? `، ارزش ادعایی ${dec(c.roas)} برابر هزینه` : ''}`).join('؛ ')}. این اعداد را پلتفرم شمرده، نه فروش؛ پلتفرم خریداری را هم که بدون تبلیغ هم می‌خرید به حساب خودش می‌گذارد.`,
-        a.campaigns.map((c) => ({ label: `${c.value} (${c.channel})`, value: `${num(c.spend)}${U}${c.cpc !== null ? ` · هر کلیک ${dec(c.cpc)}${U}` : ''}${c.cpr !== null ? ` · هر نتیجه ${dec(c.cpr)}${U}` : ''}${c.roas !== null ? ` · ارزش ادعایی ${dec(c.roas)}×` : ''}`, ref: '' })),
+        a.campaigns.map((c) => ({ label: `${c.value} (${c.channel})`, value: `${num(c.spend)}${U}${c.cpc !== null ? ` • هر کلیک ${dec(c.cpc)}${U}` : ''}${c.cpr !== null ? ` • هر نتیجه ${dec(c.cpr)}${U}` : ''}${c.roas !== null ? ` • ارزش ادعایی ${dec(c.roas)}×` : ''}`, ref: '' })),
         'low', ['نتیجه و ارزش تبدیل، ادعای پلتفرم است: هر پلتفرم خریدی را که پس از دیدن یا کلیک تبلیغ رخ داده به خودش نسبت می‌دهد', 'جمع نتیجه‌های دو پلتفرم ممکن است یک خرید را دو بار بشمارد'],
         'برای فهمیدن سهم واقعی هر کانال، یک آزمون نگه‌داشتن طراحی کنید: توقف آن کانال در نیمی از مناطق هم‌اندازه، و مقایسه فروش واقعی.', 'تصمیم بودجه بر پایه این اعداد، به کانالی که خریداران آماده را می‌گیرد (مثل جست‌وجوی نام برند) پاداش بیش از اندازه می‌دهد.', ['فروش واقعی به تفکیک منطقه', 'آزمون نگه‌داشتن']));
       // incrementality
