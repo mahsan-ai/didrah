@@ -22,6 +22,8 @@
   }
   async function api(method, url, body) {
     const seg = url.split('?')[0].split('/').filter(Boolean); // api, projects, pid, sub, ...
+    if (method === 'GET' && url === '/api/me') return res({ username: 'guest', name: 'بازدیدکننده', role: 'strategist', roleFa: 'نسخه نمایشی', orgs: '*', noAuth: true });
+    if (method === 'GET' && url === '/api/accounts') return res([]);
     if (method === 'GET' && url === '/api/system') return res(await get('system.json'));
     if (method === 'GET' && url === '/api/system/evaluation') return res(await get('evaluation.json'));
     if (method === 'GET' && url === '/api/projects') return res(await get('projects.json'));

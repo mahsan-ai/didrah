@@ -11,7 +11,7 @@ const OUT = path.join(__dirname, '..', 'docs', 'screenshots');
 
 (async () => {
   const dbf = path.join(os.tmpdir(), `didrah-ui-${process.pid}.sqlite`);
-  const s = createServer(dbf); await seed(s.db, () => {});
+  const s = createServer(dbf, { auth: false }); await seed(s.db, () => {});
   await new Promise((r) => s.listen(0, '127.0.0.1', r)); const base = `http://127.0.0.1:${s.address().port}`;
   fs.mkdirSync(OUT, { recursive: true });
   const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 1360, height: 900 }, deviceScaleFactor: 2 });

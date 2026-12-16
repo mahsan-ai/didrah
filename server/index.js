@@ -5,14 +5,17 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { open } = require('./db');
 const { handle, HttpError } = require('./routes');
+const auth = require('./auth');
 
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2', '.jpg': 'image/jpeg' };
 const WEB = path.join(__dirname, '..', 'web');
 
-function createServer(dbFile) {
+function createServer(dbFile, opts = {}) {
+  // Sign-in is on unless turned off for the API test suite (DIDRAH_AUTH=off or opts.auth false).
+  const AUTH = opts.auth !== undefined ? !!opts.auth : process.env.DIDRAH_AUTH !== 'off';
   const db = open(dbFile);
   const server = http.createServer(async (req, res) => {
-    const send = (status, body, type = 'application/json; charset=utf-8') => { res.writeHead(status, { 'Content-Type': type, 'Cache-Control': 'no-store' }); res.end(type.startsWith('application/json') ? JSON.stringify(body) : body); };
+    const send = (status, body, type = 'application/json; charset=utf-8', extra = {}) => { res.writeHead(status, { 'Content-Type': type, 'Cache-Control': 'no-store', ...extra }); res.end(type.startsWith('application/json') ? JSON.stringify(body) : body); };
     try {
       if (req.url.startsWith('/api/')) {
         let body = {};
@@ -21,7 +24,24 @@ function createServer(dbFile) {
           for await (const c of req) { size += c.length; if (size > 30e6) throw new HttpError(413, 'فایل بزرگ‌تر از حد مجاز است'); chunks.push(c); }
           const raw = Buffer.concat(chunks).toString('utf8'); body = raw ? JSON.parse(raw) : {};
         }
-        const out = await handle(db, req.method, req.url, body);
+        const seg = new URL(req.url, 'http://x').pathname.split('/').filter(Boolean);
+        if (seg[1] === 'login' && req.method === 'POST') {
+          const token = auth.login(body.username, body.password);
+          if (!token) return send(401, { error: 'نام کاربری یا رمز درست نیست' });
+          return send(200, { user: auth.publicUser(auth.userOf({ headers: { cookie: 'didrah_sid=' + token } })) }, undefined, { 'Set-Cookie': auth.cookieFor(token) });
+        }
+        if (seg[1] === 'logout' && req.method === 'POST') { auth.logout(req); return send(200, { ok: true }, undefined, { 'Set-Cookie': auth.clearCookie() }); }
+        if (seg[1] === 'accounts' && req.method === 'GET') return send(200, AUTH ? auth.TEST_ACCOUNTS : []);
+        let user = null;
+        if (AUTH) {
+          user = auth.userOf(req);
+          if (seg[1] === 'me') return user ? send(200, auth.publicUser(user)) : send(401, { error: 'برای ادامه وارد شوید' });
+          const denied = auth.check(user, req.method, seg, body, db);
+          if (denied) return send(denied.status, { error: denied.error });
+          if (req.method === 'POST' || req.method === 'PUT') body = auth.stamp(user, body);
+        } else if (seg[1] === 'me') return send(200, { username: 'local', name: 'کاربر', role: 'strategist', roleFa: 'بدون ورود', orgs: '*', noAuth: true });
+        let out = await handle(db, req.method, req.url, body);
+        if (user && seg[1] === 'projects' && seg.length === 2 && Array.isArray(out)) out = out.filter((p) => auth.sees(user, p));
         if (out && out.html && req.url.endsWith('report.html') && new URL(req.url, 'http://x').searchParams.get('download')) return send(200, out.html, 'text/html; charset=utf-8');
         return send(200, out);
       }

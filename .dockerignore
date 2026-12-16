@@ -1,0 +1,11 @@
+.env
+.env.*
+.git
+node_modules
+docs
+tests
+data/*.sqlite*
+data/evaluation
+*.png
+*.webm
+*.mp4

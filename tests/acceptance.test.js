@@ -49,7 +49,7 @@ function at(id, title, cond, fn) {
 }
 
 async function boot(dbFile) {
-  const s = createServer(dbFile);
+  const s = createServer(dbFile, { auth: false });
   await new Promise((r) => s.listen(0, '127.0.0.1', r));
   const base = `http://127.0.0.1:${s.address().port}`;
   const call = async (method, url, body) => {

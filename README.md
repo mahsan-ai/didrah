@@ -60,6 +60,39 @@ npm run demo
 
 Open http://localhost:8787. `npm run demo` resets the database to the two sample cases and starts the server. To keep your data between runs, use `npm start` instead.
 
+### One command with Docker
+
+```bash
+docker compose up --build
+```
+
+Open http://localhost:8787. With no key it runs in **fallback mode** (recorded model output; every rule and check still runs). To use the live model, put a key in `.env` (see `.env.example`) and run:
+
+```bash
+DIDRAH_MODE=live docker compose up --build
+```
+
+`.env` is read when the container starts and is never copied into the image (`.dockerignore`).
+
+### Test accounts and roles
+
+Sign-in is required. All test accounts use the password `didrah`; the sign-in page lists them.
+
+| User | Name | Role | Sees |
+|---|---|---|---|
+| `strategist` | نگار رحیمی | Strategist | every project |
+| `avaye` | کاوه صدری | Brand manager | آوای دشت only |
+| `nova` | سارا مقدم | Brand manager | قهوه نوا only |
+
+The server enforces the roles on every request, not just the page:
+
+- **Strategist** adds data, runs the agents, builds outputs and sends them for review. Cannot record the decision or approve/reject an output.
+- **Brand manager** lands on a one-screen desk (what waits for them, the data completeness, the three main findings), weighs the options, records the decision and approves or rejects outputs. Cannot add data or run agents.
+- A project outside your brand answers 404, so another brand's data, documents, report and even its existence stay hidden.
+- The name on every decision, approval and comment is the signed-in person; a typed or forged name is ignored.
+
+`DIDRAH_AUTH=off` turns sign-in off (used by the API test suite).
+
 ### Bringing your own data
 
 Create a project on the first screen («پروژه جدید»), then upload files on its «شواهد» tab. What works depends on whether a live model is connected:
@@ -91,9 +124,10 @@ Tested with a free OpenAI-compatible router on official case A: the whole pipeli
 npm test
 ```
 
-This runs **45 tests**:
+This runs **50 tests**:
 
 - 10 rule unit tests.
+- 3 account and role tests: sign-in required, brand isolation (404 for another brand's project, document and report), strategist vs manager permissions, names stamped from the session.
 - The brief's 8 acceptance tests (AT-01 … AT-08).
 - 26 operational, import, pulse, experiment, official-case, content and marketing tests (X-01 … X-27). These cover the defined question set, independent recomputation of pull-forward and of the control-group adjustment from the raw CSV, currency units and scale, data gaps and confidence, governance rejection, the answer shape, project scope, strategy findings citing operational answers, decision monitoring with new data, superseded versions, file fingerprints with evidence types, imports from three formats, the pulse instrument and its analysis (recomputed independently from the answers file), experiment design determinism and the registration lock, the experiment read-out (recomputed independently from the raw invoices, plus a placebo test that must not find an effect), the official cases (sales check recomputed independently, CR-A1 after the decision, case B analysed on partial data with its gaps declared, cross-case isolation), an unseen third case, content performance (two platforms, independent recomputation, an export with no views), and marketing (spend recomputed, plan lines without data, platform claims, the official budget check, a hold-back test).
 

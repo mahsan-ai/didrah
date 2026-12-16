@@ -1,0 +1,10 @@
+services:
+  didrah:
+    build: .
+    ports:
+      - "8787:8787"
+    environment:
+      DIDRAH_MODE: ${DIDRAH_MODE:-demo}
+    env_file:
+      - path: .env
+        required: false

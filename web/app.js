@@ -22,18 +22,20 @@ const basisChips = (bs) => (bs || []).map((b) => BASIS[b] ? `<span class="pill $
 const pill = (map, k) => map[k] ? `<span class="pill ${map[k][1]}">${map[k][0]}</span>` : '';
 
 const ui = { view: 'projects', pid: null, tab: 'overview', reviewer: '' };
-let SYS = null, PROJECTS = [], B = null, EVAL = null;
+let SYS = null, PROJECTS = [], B = null, EVAL = null, ME = null;
+const isMgr = () => !!ME && ME.role === 'manager';
 try { Object.assign(ui, JSON.parse(localStorage.getItem('didrah-ui') || '{}')); } catch (e) { /* storage unavailable */ }
 const saveUi = () => { try { localStorage.setItem('didrah-ui', JSON.stringify(ui)); } catch (e) { /* ignore */ } };
 
 async function api(method, url, body) {
   const r = await fetch(url, { method, headers: body ? { 'Content-Type': 'application/json' } : {}, body: body ? JSON.stringify(body) : undefined });
   const j = await r.json().catch(() => ({ error: 'پاسخ نامعتبر از سرور' }));
+  if (r.status === 401 && !/\/api\/(login|me)$/.test(url)) { ME = null; showLogin(); }
   if (!r.ok) throw new Error(j.error || ('خطا ' + r.status));
   return j;
 }
 function toast(t) { const e = $('#toast'); e.textContent = t; e.hidden = false; clearTimeout(toast.h); toast.h = setTimeout(() => { e.hidden = true; }, 3200); }
-function modal(html, wide) { const m = $('#modal'); m.innerHTML = `<div class="scrim" data-a="close"><div class="modal${wide ? ' modal--wide' : ''}" role="dialog" aria-modal="true">${html}<div class="row"><button class="btn" data-a="close">بستن</button></div></div></div>`; m.hidden = false; }
+function modal(html, wide) { const m = $('#modal'); m.innerHTML = `<div class="scrim" data-a="close"><div class="modal${wide ? ' modal--wide' : ''}" role="dialog" aria-modal="true">${html}<div class="row"><button class="btn" data-a="close">بستن</button></div></div></div>`; m.hidden = false; fillNames(m); }
 const closeModal = () => { $('#modal').hidden = true; };
 
 async function load() {
@@ -54,9 +56,10 @@ async function act(promise, okMsg) {
 function rail() {
   const v = ui.view;
   const b = (id, label, cnt) => `<button class="navbtn" data-a="nav" data-v="${id}" aria-current="${v === id}">${label}${cnt !== undefined ? `<span class="cnt">${cnt}</span>` : ''}</button>`;
-  let h = `<div class="lbl">میز کار</div>${b('projects', 'پروژه‌ها', fa(PROJECTS.length))}`;
+  let h = ME ? `<div class="who-card"><div><b>${esc(ME.name)}</b><span class="small muted">${esc(ME.roleFa)}${ME.orgs !== '*' ? ' • ' + esc(ME.orgs.join('، ')) : ''}</span></div>${ME.noAuth ? '' : '<button class="btn sm" data-a="logout">خروج</button>'}</div>` : '';
+  h += `<div class="lbl">میز کار</div>${b('projects', 'پروژه‌ها', fa(PROJECTS.length))}`;
   PROJECTS.forEach((p) => { h += `<button class="navbtn" data-a="open" data-p="${p.id}" aria-current="${v === 'project' && ui.pid === p.id}" style="padding-inline-start:22px"><span>${esc(p.org)}</span><span class="cnt">${esc(p.kind)}</span></button>`; });
-  h += `<div class="lbl">سیستم</div>${b('tracks', 'پنج مسیر راهبردی', '۵')}${b('tests', 'آزمون‌های پذیرش', '۸')}${b('design', 'طراحی و مرزها')}`;
+  if (!isMgr()) h += `<div class="lbl">سیستم</div>${b('tracks', 'پنج مسیر راهبردی', '۵')}${b('tests', 'آزمون‌های پذیرش', '۸')}${b('design', 'طراحی و مرزها')}`;
   h += `<div class="lbl">نمایش</div><button class="navbtn" data-a="present" aria-pressed="${!!ui.present}">حالت ارائه<span class="cnt">${ui.present ? 'روشن' : 'خاموش'}</span></button><button class="navbtn" data-a="intro">معرفی R-01<span class="cnt">intro</span></button><button class="navbtn" data-a="theme">پوسته<span class="cnt">${ui.theme === 'light' ? 'روشن' : 'تیره'}</span></button>`;
   document.documentElement.dataset.theme = ui.theme === 'light' ? 'light' : 'dark';
   $('#rail').innerHTML = h;
@@ -82,6 +85,7 @@ afterRender.io = 'IntersectionObserver' in window ? new IntersectionObserver((es
 // light that follows the pointer across cards
 document.addEventListener('pointermove', (e) => { const c = e.target.closest && e.target.closest('.panel,.kpi,.pl-b,.node,.agent'); if (!c) return; const r = c.getBoundingClientRect(); c.style.setProperty('--mx', (e.clientX - r.left) + 'px'); c.style.setProperty('--my', (e.clientY - r.top) + 'px'); }, { passive: true });
 function afterRender(root) {
+  fillNames(root);
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   root.querySelectorAll('[data-k]').forEach((el, i) => {
     const k = el.dataset.k; if (SEEN.has(k)) return; SEEN.add(k);
@@ -92,6 +96,53 @@ function afterRender(root) {
   });
   const ag = root.querySelector('.agent'); if (ag) { const t = ag.dataset.say, out = ag.querySelector('.say-t');
     if (t === SAID || calm) out.textContent = t; else { SAID = t; clearInterval(afterRender.h); let n = 0; afterRender.h = setInterval(() => { n += 2; out.textContent = t.slice(0, n); if (n >= t.length) clearInterval(afterRender.h); }, 28); } }
+}
+
+
+/* ---------- sign-in and roles ---------- */
+// The server decides who sees what; this only shows the sign-in page and
+// fills name fields with the signed-in person (the server stamps it anyway).
+async function boot() {
+  try { ME = await api('GET', '/api/me'); }
+  catch (e) { if (!ME) return showLogin(); }
+  document.documentElement.dataset.role = ME.role;
+  await load().catch((e) => { $('#main').innerHTML = `<div class="empty">اتصال به سرور برقرار نشد: ${esc(e.message)}</div>`; });
+  // a brand manager with one brand lands straight on its desk
+  if (isMgr() && ui.view === 'projects' && PROJECTS.length === 1) { ui.view = 'project'; ui.pid = PROJECTS[0].id; ui.tab = 'desk'; B = await api('GET', `/api/projects/${ui.pid}`); render(); }
+}
+async function showLogin() {
+  document.documentElement.dataset.role = 'out'; B = null;
+  const acc = await fetch('/api/accounts').then((r) => r.json()).catch(() => []);
+  $('#rail').innerHTML = '';
+  $('#main').innerHTML = `<div class="login"><form class="panel stack" id="loginform" autocomplete="on">
+    <div><span class="small muted">میز تصمیم راهبردی</span><h1>ورود به دیدراه</h1><p class="small muted">هر نقش فقط همان چیزی را می‌بیند و انجام می‌دهد که کارش است. این قاعده روی سرور اعمال می‌شود، نه فقط در صفحه.</p></div>
+    <label class="f">نام کاربری<input id="lg-u" name="username" autocomplete="username" dir="ltr" required></label>
+    <label class="f">رمز<input id="lg-p" name="password" type="password" autocomplete="current-password" dir="ltr" required></label>
+    <button class="btn primary" type="submit">ورود</button>
+    ${acc.length ? `<div class="stack"><span class="small muted">حساب‌های آزمایشی (رمز همه: <code dir="ltr">${esc(acc[0].password)}</code>)</span>${acc.map((a) => `<button type="button" class="acct" data-a="acct" data-u="${esc(a.username)}" data-p="${esc(a.password)}"><b>${esc(a.name)}</b><span>${esc(a.roleFa)} • ${esc(a.orgs)}</span><code dir="ltr">${esc(a.username)}</code></button>`).join('')}</div>` : ''}
+  </form></div>`;
+}
+function fillNames(root) {
+  if (!ME || ME.noAuth) return;
+  root.querySelectorAll('#rev-name,#dc-who,#cm-who,#bf-who,[id^="dd-who-"],[id^="cr-who-"],[id^="xr-who-"]').forEach((i) => { i.value = ME.name; i.readOnly = true; i.title = 'نام از حساب واردشده خوانده می‌شود'; });
+}
+// The brand manager's desk: what waits for them, in one screen.
+function tDesk(b) {
+  const d = b.decision, o = d && b.options.find((x) => x.id === d.option);
+  const wait = b.outputs.filter((x) => x.status === 'in_review'), nr = b.outputs.filter((x) => x.status === 'needs_review');
+  const suf = b.sufficiency; const top = b.findings.filter((f) => f.cat !== 'hypothesis').slice(0, 3);
+  let ask;
+  if (!b.options.length) ask = `<div class="note">استراتژیست هنوز تحلیل و گزینه‌ها را آماده نکرده است. وقتی آماده شد، همین‌جا می‌بینید.</div>`;
+  else if (!d) ask = `<div class="note ok"><b>${fa(b.options.length)} گزینه آماده تصمیم شماست.</b> هر گزینه به یافته‌ها و سندها وصل است. <button class="btn sm primary" data-a="tab" data-t="options">مقایسه و ثبت تصمیم</button></div>`;
+  else if (wait.length) ask = `<div class="note ok"><b>${fa(wait.length)} خروجی منتظر تأیید شماست.</b> <button class="btn sm primary" data-a="tab" data-t="report">بازبینی و تأیید</button></div>`;
+  else if (nr.length) ask = `<div class="note bad"><b>${fa(nr.length)} خروجی پس از تغییر بریف باید دوباره بازبینی شود.</b> استراتژیست نسخه تازه را برای شما می‌فرستد.</div>`;
+  else ask = `<div class="note ok">تصمیم «${esc(o ? o.title : d.title)}» ثبت شده و کاری منتظر شما نیست. <button class="btn sm" data-a="tab" data-t="report">گزارش</button></div>`;
+  return `${ask}<div class="grid g3">
+   <div class="panel stat"><span class="small muted">کامل‌بودن داده</span><span class="v">${fa(suf.completeness)}٪</span><span class="small muted">${SUFF[suf.overall][0]}${suf.openConflicts ? ' • ' + fa(suf.openConflicts) + ' تعارض باز' : ''}</span></div>
+   <div class="panel stat"><span class="small muted">تصمیم</span><span class="v" style="font-size:1.05rem">${o ? esc(o.title) : 'ثبت نشده'}</span><span class="small muted">${d ? 'توسط ' + esc(d.by) + ' • ' + faTime(d.t) : 'با شما'}</span></div>
+   <div class="panel stat"><span class="small muted">خروجی‌ها</span><span class="v">${fa(b.outputs.filter((x) => x.status === 'approved').length)} از ${fa(b.outputs.length)}</span><span class="small muted">تأییدشده</span></div></div>
+   ${top.length ? `<div class="panel stack"><div class="panel-h"><h2>سه یافته اصلی</h2><button class="btn sm" data-a="tab" data-t="analysis">همه یافته‌ها</button></div>${top.map((f) => `<div class="finding"><div class="row"><span class="cat cat-${f.cat}">${CAT[f.cat]}</span></div><p>${esc(f.text)}</p><div class="row small"><span class="muted">سند:</span> ${refChips(f.refs)}</div></div>`).join('')}</div>` : ''}
+   ${d ? monitorPanel(b) : ''}`;
 }
 
 /* ---------- top-level views ---------- */
@@ -184,10 +235,11 @@ function viewProject() {
   const comms = t.id === 'comms';
   const tabs = comms ? [['content', 'عملکرد محتوا'], ...(b.marketing ? [['marketing', 'بودجه و تبلیغات']] : []), ...((b.operational || {}).skus || []).length ? [['test', 'آزمون اقدام']] : [], ['brief', 'بریف'], ['evidence', 'شواهد'], ['history', 'تاریخچه']]
     : [['pipeline', 'مسیر اجرا'], ['overview', 'نمای مدیر'], ['brief', 'بریف'], ['evidence', 'شواهد'], ['ask', 'پرسش از داده'], ...(b.content ? [['content', 'عملکرد محتوا']] : []), ...(b.marketing ? [['marketing', 'بودجه و تبلیغات']] : []), ['analysis', 'تحلیل'], ['options', 'گزینه‌ها'], ['pulse', 'نبض مشتری'], ['test', 'آزمون اقدام'], ['report', 'گزارش و تصمیم'], ['history', 'تاریخچه']];
+  if (isMgr()) { const keep = comms ? ['content', 'marketing', 'evidence', 'history'] : ['report', 'options', 'analysis', 'evidence', 'history']; tabs.splice(0, tabs.length, ...(comms ? [] : [['desk', 'میز مدیر']]), ...tabs.filter(([k]) => keep.includes(k))); }
   if (!tabs.some(([k]) => k === ui.tab)) ui.tab = tabs[0][0];
-  const body = { pipeline: tPipeline, overview: tOverview, brief: tBrief, evidence: tEvidence, ask: tAsk, content: tContent, marketing: tMarketing, analysis: tAnalysis, options: tOptions, pulse: tPulse, test: tTest, report: tReport, history: tHistory }[ui.tab] || tOverview;
+  const body = { desk: tDesk, pipeline: tPipeline, overview: tOverview, brief: tBrief, evidence: tEvidence, ask: tAsk, content: tContent, marketing: tMarketing, analysis: tAnalysis, options: tOptions, pulse: tPulse, test: tTest, report: tReport, history: tHistory }[ui.tab] || tOverview;
   return `<div class="phead"><div class="row" style="justify-content:space-between"><div><h1>${esc(p.org)}</h1><p class="muted">${esc(p.problem)}</p></div><div class="row"><span class="pill s-acc">${t.name}</span>${comms ? '' : pill(SUFF, b.sufficiency.overall)}${b.evidence.some((e) => e.synthetic) ? '<span class="pill s-warn">داده مصنوعی</span>' : ''}</div></div>
-   ${comms ? `<div class="note small">${esc(t.partial || '')}</div>` : `<div class="steps">${steps}</div>`}
+   ${comms ? `<div class="note small">${esc(t.partial || '')}</div>` : isMgr() ? '' : `<div class="steps">${steps}</div>`}
    <div class="tabs" role="tablist">${tabs.map(([k, l]) => `<button class="tab" role="tab" data-a="tab" data-t="${k}" aria-selected="${ui.tab === k}">${l}${k === 'report' && nr ? '<span class="dot"></span>' : ''}${k === 'evidence' && b.evidence.some((e) => e.status === 'flagged') ? '<span class="dot" style="background:var(--ochre)"></span>' : ''}</button>`).join('')}</div></div>${body(b)}`;
 }
 
@@ -295,7 +347,7 @@ function tPipeline(b) {
    <ol class="pipeline">${STAGES.map((name, i) => `<li class="pl pl-${state(i)}" id="stage-${i}" data-k="stage-${b.project.id}-${i}" style="--i:${i}"><div class="pl-h"><span class="pl-n">${fa(i + 1)}</span><div class="pl-t"><span class="pl-eye">CHAPTER 0${i + 1} • ${STAGE_EN[i]}</span><h3>${name}</h3></div>${pill(SP, state(i))}</div><div class="pl-b stack">${body[i]}</div></li>`).join('')}</ol>`;
 }
 
-const runBtn = (task, label, primary) => `<button class="btn ${primary ? 'primary' : ''}" data-a="run" data-task="${task}">${label}</button>`;
+const runBtn = (task, label, primary) => isMgr() ? '' : `<button class="btn ${primary ? 'primary' : ''}" data-a="run" data-task="${task}">${label}</button>`;
 function tOverview(b) {
   const suf = b.sufficiency, d = b.decision, o = d && b.options.find((x) => x.id === d.option);
   const nr = b.outputs.filter((x) => x.status === 'needs_review').length;
@@ -414,7 +466,7 @@ function tOptions(b) {
    ${(() => { const A = b.pulse && b.pulse.analysis; const po = A && !A.exploratory && A.options.find((x) => x.id === o.id); return po ? `<div class="row small"><span class="muted">نبض مشتری:</span><span>قصد خرید <b>${f2(po.dims.intent.mean)}</b></span><span>باورپذیری <b>${f2(po.dims.believe.mean)}</b></span><span>تمایز <b>${f2(po.dims.unique.mean)}</b></span>${A.lead.intent === o.id ? '<span class="pill s-ok">جلوتر در قصد خرید</span>' : ''}<button class="btn sm" data-a="tab" data-t="pulse">جزئیات</button></div>` : ''; })()}
    ${(() => { const x = ((b.experiments || {}).list || []).filter((e) => e.option === o.id && e.readout && e.readout.status === 'complete').slice(-1)[0]; return x ? `<div class="row small"><span class="muted">آزمون «${esc(x.name)}»:</span><span class="pill ${XV[x.readout.verdict][1]}">${XV[x.readout.verdict][0]} ${sgn(x.readout.primary.lift)}</span><button class="btn sm" data-a="tab" data-t="test">جزئیات</button></div>` : ''; })()}
    <details><summary class="small">پیش‌نمایش جایگاه‌یابی</summary><div class="d-body small">${esc(o.out.pos)}</div></details>
-   <button class="btn ${d && d.option === o.id ? '' : 'primary'}" data-a="pick" data-o="${o.id}">${d && d.option === o.id ? 'تصمیم دوباره' : 'انتخاب این گزینه'}</button></div>`).join('');
+   ${isMgr() || ME.noAuth ? `<button class="btn ${d && d.option === o.id ? '' : 'primary'}" data-a="pick" data-o="${o.id}">${d && d.option === o.id ? 'تصمیم دوباره' : 'انتخاب این گزینه'}</button>` : '<div class="small muted">انتخاب گزینه و ثبت تصمیم با مدیر برند است.</div>'}</div>`).join('');
   return `${matrix}<div class="grid g3">${cards}</div>`;
 }
 function tReport(b) {
@@ -423,8 +475,8 @@ function tReport(b) {
   const outs = b.outputs; const oo = b.options.find((x) => x.id === (outs[0] || d).option) || b.options.find((x) => x.id === d.option);
   const nr = outs.filter((x) => x.status === 'needs_review'); const used = outs[0] ? outs[0].briefVersion : d.briefVersion;
   const statusRow = outs.map((x) => `<tr><td>${esc(x.title)}${x.basis && x.basis.missing && x.basis.missing.length ? `<div class="small muted">بر پایه ${fa(x.basis.completeness)}٪ داده</div>` : ''}</td><td class="num">v${x.version}</td><td>${pill(APPROVAL, x.status)}${x.status === 'needs_review' ? `<div class="small muted">بریف نسخه ${fa(x.flaggedBy)} آن را تحت تأثیر قرار داد</div>` : ''}</td><td><div class="row">
-    ${x.status === 'draft' || x.status === 'needs_review' ? `<button class="btn sm" data-a="st" data-id="${x.id}" data-to="in_review">ارسال برای بازبینی</button>` : ''}
-    ${x.status === 'in_review' ? `<button class="btn sm primary" data-a="st" data-id="${x.id}" data-to="approved">تأیید</button><button class="btn sm danger" data-a="st" data-id="${x.id}" data-to="rejected">رد</button>` : ''}
+    ${(x.status === 'draft' || x.status === 'needs_review') && !isMgr() ? `<button class="btn sm" data-a="st" data-id="${x.id}" data-to="in_review">ارسال برای بازبینی</button>` : ''}
+    ${x.status === 'in_review' ? (isMgr() || ME.noAuth ? `<button class="btn sm primary" data-a="st" data-id="${x.id}" data-to="approved">تأیید</button><button class="btn sm danger" data-a="st" data-id="${x.id}" data-to="rejected">رد</button>` : '<span class="small muted">منتظر تأیید مدیر برند</span>') : ''}
     ${x.status === 'rejected' ? `<button class="btn sm" data-a="st" data-id="${x.id}" data-to="draft">بازگشت به پیش‌نویس</button>` : ''}</div></td></tr>`).join('');
   return `${nr.length ? `<div class="note bad"><b>${fa(nr.length)} خروجی نیازمند بازبینی است</b> چون بریف از نسخه ${fa(used)} به ${fa(b.brief.version)} تغییر کرد. محتوای قبلی دست‌نخورده نگه داشته شده است. <button class="btn sm" data-a="regen">ساخت پیش‌نویس تازه از بریف نسخه ${fa(b.brief.version)}</button></div>` : ''}
   ${monitorPanel(b)}${changeRequestsPanel(b)}
@@ -729,6 +781,8 @@ document.addEventListener('click', async (ev) => {
   const t = ev.target.closest('[data-a]'); if (!t) return; const a = t.dataset.a;
   if (a === 'close') { if (t.classList.contains('scrim') && ev.target !== t) return; closeModal(); return; }
   try {
+    if (a === 'acct') { $('#lg-u').value = t.dataset.u; $('#lg-p').value = t.dataset.p; $('#lg-p').focus(); return; }
+    if (a === 'logout') { await api('POST', '/api/logout'); ME = null; ui.view = 'projects'; ui.pid = null; saveUi(); showLogin(); return; }
     if (a === 'present') { ui.present = !ui.present; render(); return; }
     if (a === 'nav') { ui.view = t.dataset.v; if (ui.view === 'tests') EVAL = await api('GET', '/api/system/evaluation').catch(() => null); render(); scrollTo(0, 0); }
     else if (a === 'gonew') { const el = document.getElementById('newp'); if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); const f = document.getElementById('np-org'); if (f) setTimeout(() => f.focus(), 400); } }
@@ -796,6 +850,11 @@ document.addEventListener('change', async (e) => {
 });
 document.addEventListener('submit', async (e) => {
   e.preventDefault(); const f = e.target;
+  if (f.id === 'loginform') {
+    try { const r = await api('POST', '/api/login', { username: $('#lg-u').value, password: $('#lg-p').value }); ME = r.user; ui.view = 'projects'; ui.pid = null; ui.tab = 'overview'; await boot(); toast(`خوش آمدید، ${ME.name}`); }
+    catch (err) { toast(err.message); }
+    return;
+  }
   try {
     if (f.id === 'newp') {
       const files = [...(($('#np-files') || {}).files || [])]; const src = $('#np-src').value, date = $('#np-date').value;
@@ -822,7 +881,7 @@ document.addEventListener('submit', async (e) => {
   } catch (err) { /* toast already shown */ }
 });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeModal(); });
-load().catch((e) => { $('#main').innerHTML = `<div class="empty">اتصال به سرور برقرار نشد: ${esc(e.message)}</div>`; });
+boot();
 
 /* ---------- intro: R-01 tells the story in five beats, drawn in light particles, then hands over the desk ---------- */
 const BEATS = [
