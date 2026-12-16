@@ -8,7 +8,7 @@ This is your playbook for the final presentation: what to say, in what order, wh
 
 Rules now: **6 minutes**, the presentation is cut at exactly 6:00, then **at most 3 minutes** of questions. Teams presenting in person also send a **video of at most 6 minutes** to the Telegram account the instructor named; the order of presentations is set from these videos.
 
-**The video to send:** `docs/video/didrah-6min.mp4` (about 5:20). It is complete on its own: an intro card (name, problem, three rules), the real pipeline on official case A with captions, the problem case, and a closing card (models, tests, next step). If you record your own voice over it, read `docs/video/NARRATION-6min.md`, one line per caption.
+**The video to send:** `docs/video/didrah-6min.mp4` (5:26). It is complete on its own: an intro card; sign-in; the strategist running official case A with the **live model** (only the model's waiting time is cut, and the screen says so); the incomplete-data case; the brand manager deciding and approving under her own name; a second brand's manager who cannot see case A; a closing card. Narration: `docs/video/NARRATION-6min.md`.
 
 **On the day (6 minutes):**
 
@@ -22,7 +22,7 @@ If you start late, skip lines in the narration, never pause the video: at 6:00 y
 
 Questions (3 minutes): answer in one or two sentences each; the short answers are at the top of [JUDGE_QA.md](JUDGE_QA.md).
 
-Backup if the video won't play: the app itself (`npm run demo`, then the «آوای دشت» card). The longer 7:52 video (`didrah-demo.mp4`) stays for anyone who wants the full walkthrough.
+Backup if the video won't play: the app itself (`npm run demo` or `docker compose up`; sign in as `strategist` / `didrah`, then the «آوای دشت» card; switch to `avaye` to decide and approve). The longer 7:52 video (`didrah-demo.mp4`) stays for anyone who wants the full walkthrough.
 
 Present with confidence; don't list weaknesses unprompted. Before the day: fill the iCourse form (who presents, who joins online); the order is final on Wednesday; stay until the end of the session.
 
