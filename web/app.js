@@ -126,6 +126,27 @@ function fillNames(root) {
   if (!ME || ME.noAuth) return;
   root.querySelectorAll('#rev-name,#dc-who,#cm-who,#bf-who,[id^="dd-who-"],[id^="cr-who-"],[id^="xr-who-"]').forEach((i) => { i.value = ME.name; i.readOnly = true; i.title = 'نام از حساب واردشده خوانده می‌شود'; });
 }
+
+/* ---------- dashboard header: the data as a puzzle, where the work stands, what is approved ---------- */
+function ring(p, label, sub) {
+  const r = 34, C = 2 * Math.PI * r;
+  return `<div class="ring"><svg viewBox="0 0 84 84" width="84" height="84" aria-hidden="true"><circle cx="42" cy="42" r="${r}" class="ring-bg"/><circle cx="42" cy="42" r="${r}" class="ring-fg" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${(C * (1 - p)).toFixed(1)}" transform="rotate(-90 42 42)"/></svg><b>${label}</b><span>${sub}</span></div>`;
+}
+function journey(b) {
+  const steps = [['داده', b.evidence.length > 0], ['تحلیل', b.findings.length > 0], ['گزینه‌ها', b.options.length > 0], ['تصمیم انسانی', !!b.decision], ['تأیید خروجی‌ها', b.outputs.length > 0 && b.outputs.every((o) => o.status === 'approved')]];
+  const cur = steps.findIndex((x) => !x[1]);
+  return `<ol class="journey" aria-label="مسیر کار">${steps.map(([l, done], i) => `<li class="${done ? 'done' : i === cur ? 'cur' : ''}"><i></i><span>${l}</span></li>`).join('')}</ol>`;
+}
+function dashHero(b, head) {
+  const suf = b.sufficiency, miss = suf.improve.slice(0, 3);
+  const appr = b.outputs.filter((x) => x.status === 'approved').length, tot = b.outputs.length;
+  const say = suf.completeness >= 100 ? 'همه تکه‌های داده سر جایشان است.' : `تحلیل با همین داده انجام شده و قابل استفاده است. ${fa(suf.improve.length)} تکه هنوز غایب یا ناقص است؛ آمدن هرکدام نتیجه را دقیق‌تر می‌کند:`;
+  return `<div class="panel dash-hero">
+    <div class="dh-pz">${puzzleSVG(suf)}<div class="pz-meter"><b>${fa(suf.completeness)}٪</b><span>کامل‌بودن داده</span><i style="--p:${suf.completeness}%"></i></div></div>
+    <div class="dh-mid">${head}<p class="small muted">${say}</p>${miss.length ? `<ul class="dh-miss">${miss.map((m) => `<li class="dh-${m.st}"><b>${esc(m.label)}</b><span>${esc(m.gain)}</span></li>`).join('')}</ul>` : ''}</div>
+    <div class="dh-side">${journey(b)}${ring(tot ? appr / tot : 0, tot ? `${fa(appr)} از ${fa(tot)}` : '—', 'خروجی تأییدشده')}</div>
+  </div>`;
+}
 // The brand manager's desk: what waits for them, in one screen.
 function tDesk(b) {
   const d = b.decision, o = d && b.options.find((x) => x.id === d.option);
@@ -137,11 +158,8 @@ function tDesk(b) {
   else if (wait.length) ask = `<div class="note ok"><b>${fa(wait.length)} خروجی منتظر تأیید شماست.</b> <button class="btn sm primary" data-a="tab" data-t="report">بازبینی و تأیید</button></div>`;
   else if (nr.length) ask = `<div class="note bad"><b>${fa(nr.length)} خروجی پس از تغییر بریف باید دوباره بازبینی شود.</b> استراتژیست نسخه تازه را برای شما می‌فرستد.</div>`;
   else ask = `<div class="note ok">تصمیم «${esc(o ? o.title : d.title)}» ثبت شده و کاری منتظر شما نیست. <button class="btn sm" data-a="tab" data-t="report">گزارش</button></div>`;
-  return `${ask}<div class="grid g3">
-   <div class="panel stat"><span class="small muted">کامل‌بودن داده</span><span class="v">${fa(suf.completeness)}٪</span><span class="small muted">${SUFF[suf.overall][0]}${suf.openConflicts ? ' • ' + fa(suf.openConflicts) + ' تعارض باز' : ''}</span></div>
-   <div class="panel stat"><span class="small muted">تصمیم</span><span class="v" style="font-size:1.05rem">${o ? esc(o.title) : 'ثبت نشده'}</span><span class="small muted">${d ? 'توسط ' + esc(d.by) + ' • ' + faTime(d.t) : 'با شما'}</span></div>
-   <div class="panel stat"><span class="small muted">خروجی‌ها</span><span class="v">${fa(b.outputs.filter((x) => x.status === 'approved').length)} از ${fa(b.outputs.length)}</span><span class="small muted">تأییدشده</span></div></div>
-   ${top.length ? `<div class="panel stack"><div class="panel-h"><h2>سه یافته اصلی</h2><button class="btn sm" data-a="tab" data-t="analysis">همه یافته‌ها</button></div>${top.map((f) => `<div class="finding"><div class="row"><span class="cat cat-${f.cat}">${CAT[f.cat]}</span></div><p>${esc(f.text)}</p><div class="row small"><span class="muted">سند:</span> ${refChips(f.refs)}</div></div>`).join('')}</div>` : ''}
+  return `${dashHero(b, ask)}
+   ${top.length ? `<div class="dh-h"><h2>سه یافته اصلی</h2><button class="btn sm" data-a="tab" data-t="analysis">همه یافته‌ها</button></div><div class="grid g3">${top.map((f) => `<div class="panel finding finding-card"><div class="row"><span class="cat cat-${f.cat}">${CAT[f.cat]}</span>${basisChips(f.basis)}</div><p>${esc(f.text)}</p><div class="row small"><span class="muted">سند:</span> ${refChips(f.refs)}</div></div>`).join('')}</div>` : ''}
    ${d ? monitorPanel(b) : ''}`;
 }
 
@@ -364,12 +382,7 @@ function tOverview(b) {
   const runs = b.runs.slice().reverse().slice(0, 14).map((r) => `<li><span class="who ${r.mode === 'rule' ? 'ag-rule' : 'ag-model'}">${esc(r.agent)}</span> <span class="small muted">(${r.mode === 'rule' ? 'قاعده قطعی' : MODE[r.mode] || r.mode} • ${faTime(r.t)})</span> ${r.status === 'error' || r.status === 'blocked' || r.status === 'failed' ? `<span class="pill s-bad">${r.status === 'blocked' ? 'متوقف' : 'خطا'}</span>` : ''}<br>${esc(r.summary)}${(r.data.rejected || []).length ? `<details style="margin-top:4px"><summary class="small">رد شده در راستی‌آزمایی (${fa(r.data.rejected.length)})</summary><div class="d-body rej">${r.data.rejected.map(esc).join('<br>')}</div></details>` : ''}</li>`).join('');
   const focus = (b.namedRuns || []).find((r) => r.family === 'focus' && r.status === 'published');
   const focusCard = focus ? `<div class="panel stack"><div class="panel-h"><div><span class="small muted">از داده فاکتور و کمپین • ${faTime(focus.t)}</span><h2>${esc(focus.data.title)}</h2></div><button class="btn sm" data-a="tab" data-t="ask">همه پاسخ‌ها</button></div>${answerBody(focus, true)}</div>` : '';
-  return `${modelNote}${next}${b.decision ? monitorPanel(b) + changeRequestsPanel(b) : ''}${focusCard}<div class="grid g4">
-   <div class="panel stat"><span class="small muted">کامل‌بودن داده</span><span class="v">${fa(suf.completeness)}٪</span><span class="small muted">${SUFF[suf.overall][0]} • ${fa(suf.items.filter((i) => i.st === 'ok').length)} از ${fa(suf.items.length)} تکه</span></div>
-   <div class="panel stat"><span class="small muted">اسناد</span><span class="v">${fa(b.evidence.length)}</span><span class="small muted">${fa(b.evidence.filter((e) => e.status === 'flagged').length)} پرچم‌خورده</span></div>
-   <div class="panel stat"><span class="small muted">تعارض باز</span><span class="v">${fa(suf.openConflicts)}</span><span class="small muted">بی‌صدا انتخاب نمی‌شود</span></div>
-   <div class="panel stat"><span class="small muted">تصمیم</span><span class="v" style="font-size:1.05rem">${o ? esc(o.title) : 'ثبت نشده'}</span><span class="small muted">${d ? 'توسط ' + esc(d.by) : 'در انتظار انسان'}</span></div></div>
-   <div class="panel"><div class="panel-h"><h2>کار عامل‌ها در این پروژه</h2><span class="small muted">آبی = قاعده قطعی • زرد = خروجی مدل (راستی‌آزمایی‌شده)</span></div><ul class="log">${runs || '<li class="muted">هنوز اجرایی ثبت نشده است.</li>'}</ul></div>`;
+  return `${modelNote}${dashHero(b, next)}${b.decision ? monitorPanel(b) + changeRequestsPanel(b) : ''}${focusCard}   <div class="panel"><div class="panel-h"><h2>کار عامل‌ها در این پروژه</h2><span class="small muted">آبی = قاعده قطعی • زرد = خروجی مدل (راستی‌آزمایی‌شده)</span></div><ul class="log">${runs || '<li class="muted">هنوز اجرایی ثبت نشده است.</li>'}</ul></div>`;
 }
 function tBrief(b) {
   const br = b.brief, vs = b.briefs.slice().reverse();

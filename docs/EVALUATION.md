@@ -95,7 +95,7 @@ A bug found while adding the official cases: findings and options were keyed by 
 ### What these tests do and do not prove
 
 - They prove the **rules, verification and workflow** behave as required, through the same HTTP API the UI uses.
-- In scripted mode the model's text is recorded, so they do **not** measure the live model's strategic quality. `npm run test:live` runs the same scenarios against Claude. **It was not run for this version (no API key in the build environment).** Live output may differ between runs, so AT-01 could fail live if the model's quotes do not match the files exactly. That would be the verifier working as intended and should be reported as such.
+- In scripted mode the model's text is recorded, so they do **not** measure the live model's strategic quality. `npm run test:live` runs the same scenarios against Claude; it was not run for this version (no Claude key). Instead, the brand cases were run end to end with a live model (DeepSeek V4 Pro) through the same verification; the honest result, including any rejected steps, is in [LIVE-RUN.md](evaluation/LIVE-RUN.md), and the demo video's analysis was produced live. Live output may differ between runs, so AT-01 could fail live if the model's quotes do not match the files exactly. That would be the verifier working as intended and should be reported as such.
 
 ## Strategic quality rubric (for human reviewers)
 
@@ -115,14 +115,14 @@ Reference judgement for the normal case: option «خلوص قابل ردیابی
 
 | Area | Limitation |
 | --- | --- |
-| Model | Recorded outputs exist only for the two sample cases; a new project needs an API key for analysis |
-| Live model | Not exercised in this build; quote matching is exact (after whitespace normalization), so paraphrased quotes are rejected |
+| Model | Recorded (fallback) outputs exist for the four brand cases; a new project needs an API key for analysis |
+| Live model | Run with DeepSeek V4 Pro on the brand cases (see [LIVE-RUN.md](evaluation/LIVE-RUN.md)); output differs between runs. Quote matching is exact (after whitespace normalization), so paraphrased quotes are rejected |
 | Injection scan | Pattern based (Persian and English); a novel phrasing may pass the scan, but it still cannot approve, decide or cross projects because those are enforced in code |
-| Files | No OCR for scanned PDFs; no Excel; CSV performance tables need the documented header format |
-| Users | No accounts or roles; reviewer name is free text |
-| Export | HTML only; PDF export not built |
-| Tracks | Four of five tracks are templates and examples only |
-| Data | Synthetic; not the official package |
+| Files | No OCR for scanned PDFs. CSV, TSV and Excel (xlsx) tables are read with any headers through the import step; the column mapping is proposed and a person confirms it |
+| Users | Test accounts and two roles (strategist, brand manager), enforced by the server; no password reset or account management screen |
+| Export | HTML report (print to PDF from the browser); no native PDF or Word export |
+| Tracks | Brand strategy runs end to end; the communications track has live content and marketing analysis; the other three tracks are labelled templates with examples, as the brief allows |
+| Data | Synthetic: the course's two official (fictional) cases run unchanged, plus generated sample cases; no real company data yet |
 | Conflicts | Detected only between numeric claims with the same key and period |
 | Promotion effect | 8-week pre-period baseline plus a control group (same SKU, channels without the promotion). Competitor activity and channel differences are not controlled; campaigns run in every channel have no control (confidence lowered). Invoices are sell-in, so retailer stockpiling and consumer pull-forward can't be separated |
 | Decision monitor | Compares 6-month windows; it is monitoring, not causal attribution. Season is not controlled |
