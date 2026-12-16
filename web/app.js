@@ -140,12 +140,46 @@ function journey(b) {
 function dashHero(b, head) {
   const suf = b.sufficiency, miss = suf.improve.slice(0, 3);
   const appr = b.outputs.filter((x) => x.status === 'approved').length, tot = b.outputs.length;
-  const say = suf.completeness >= 100 ? 'همه تکه‌های داده سر جایشان است.' : `تحلیل با همین داده انجام شده و قابل استفاده است. ${fa(suf.improve.length)} تکه هنوز غایب یا ناقص است؛ آمدن هرکدام نتیجه را دقیق‌تر می‌کند:`;
+  const say = suf.completeness >= 100 ? 'همه تکه‌های داده سر جایشان است.' : `${fa(suf.improve.length)} تکه هنوز غایب یا ناقص است؛ آمدن هرکدام نتیجه را دقیق‌تر می‌کند:`;
   return `<div class="panel dash-hero">
     <div class="dh-pz">${puzzleSVG(suf)}<div class="pz-meter"><b>${fa(suf.completeness)}٪</b><span>کامل‌بودن داده</span><i style="--p:${suf.completeness}%"></i></div></div>
     <div class="dh-mid">${head}<p class="small muted">${say}</p>${miss.length ? `<ul class="dh-miss">${miss.map((m) => `<li class="dh-${m.st}"><b>${esc(m.label)}</b><span>${esc(m.gain)}</span></li>`).join('')}</ul>` : ''}</div>
     <div class="dh-side">${journey(b)}${ring(tot ? appr / tot : 0, tot ? `${fa(appr)} از ${fa(tot)}` : '—', 'خروجی تأییدشده')}</div>
   </div>`;
+}
+/* visual blocks: every figure is a computed metric, never model text */
+const CH_FA = { traditional: 'سنتی', modern_trade: 'زنجیره‌ای', online: 'آنلاین', retail: 'خرده‌فروشی', wholesale: 'عمده' };
+function voiceViz(b) {
+  const counts = b.metrics.filter((m) => /\.count$/.test(m.id) && m.label === 'تعداد بازخورد').sort((a, z) => z.value - a.value);
+  if (!counts.length) return '';
+  const src = counts[0].id.replace(/\.count$/, ''), tot = counts[0].value;
+  const tags = b.metrics.filter((m) => m.id.startsWith(src + '.tag.')).sort((a, z) => z.value - a.value).slice(0, 5);
+  if (!tags.length) return '';
+  return `<div class="panel viz"><div class="viz-h"><span class="viz-eye">صدای مشتری</span><span class="small muted">${fa(tot)} بازخورد • ${esc(src)}</span></div>
+   <ul class="bars">${tags.map((m) => `<li><span class="bl">${esc(m.id.slice(src.length + 5))}</span><span class="bt"><i style="--w:${Math.round(m.value / tot * 100)}%"></i></span><b>${fa(m.value)}</b></li>`).join('')}</ul></div>`;
+}
+function growthViz(b) {
+  const pick = (f) => b.metrics.filter((m) => new RegExp(`\\.${f}\\.(h1\\.\\d+|l12)$`).test(m.id)).sort((a, z) => (/h1/.test(z.id) - /h1/.test(a.id)))[0];
+  const rev = pick('rev'), units = pick('units'), main = rev || units;
+  if (!main) return '';
+  const ch = b.metrics.filter((m) => m.id.startsWith(main.id + '.channel.')).map((m) => ({ n: m.id.split('.channel.')[1], v: m.value }));
+  const mx = Math.max(10, ...ch.map((c) => Math.abs(c.v))), both = ch.some((c) => c.v < 0), sc = both ? 50 : 100;
+  const big = (m, l) => m ? `<div class="gv"><b class="${m.value < 0 ? 'neg' : ''}">${esc(m.text)}</b><span>${l}</span></div>` : '';
+  return `<div class="panel viz"><div class="viz-h"><span class="viz-eye">فروش</span><span class="small muted">${esc(main.label.replace(/^رشد [^،]+، /, ''))}</span></div>
+   <div class="gv-row">${big(rev, 'ارزش فروش')}${big(units, 'تعداد فروش')}</div>
+   ${ch.length ? `<ul class="dbars ${both ? 'both' : ''}">${ch.map((c) => `<li><span class="bl">${esc(CH_FA[c.n] || c.n)}</span><span class="dt"><i class="${c.v < 0 ? 'neg' : ''}" style="--w:${(Math.abs(c.v) / mx * sc).toFixed(1)}%"></i></span><b class="${c.v < 0 ? 'neg' : ''}">${c.v < 0 ? '−' : '+'}${fa(Math.abs(c.v).toFixed(0))}٪</b></li>`).join('')}</ul><p class="small muted" style="margin:0">رشد ${main === rev ? 'ارزش' : 'تعداد'} به تفکیک کانال</p>` : ''}</div>`;
+}
+function optionsViz(b) {
+  if (!b.options.length) return '';
+  const d = b.decision;
+  return `<div class="panel viz"><div class="viz-h"><span class="viz-eye">${d ? 'تصمیم' : 'مسیرهای روی میز'}</span><button class="btn sm" data-a="tab" data-t="options">مقایسه ←</button></div>
+   <ol class="otiles">${b.options.map((o, i) => `<li class="${d && d.option === o.id ? 'sel' : d ? 'dim' : ''}"><span class="on">${fa(i + 1)}</span><b>${esc(o.title)}</b><span class="od"><span title="یافته پشتیبان">${'<i class="ds"></i>'.repeat(Math.min(o.refs.length, 6))}</span><span title="ریسک">${'<i class="dr"></i>'.repeat(Math.min(o.risks.length, 6))}</span></span>${d && d.option === o.id ? '<span class="pill s-ok">انتخاب‌شده</span>' : ''}</li>`).join('')}</ol>
+   <p class="small muted" style="margin:0"><i class="ds"></i> یافته پشتیبان • <i class="dr"></i> ریسک</p></div>`;
+}
+function vizRow(b) { const v = [voiceViz(b), growthViz(b), optionsViz(b)].filter(Boolean); return v.length ? `<div class="viz-row n${v.length}">${v.join('')}</div>` : ''; }
+const headline = (t) => { const m = String(t).match(/^(.{25,140}?)[.:؛](\s|$)/); return m ? m[1] : String(t).slice(0, 140) + (String(t).length > 140 ? '…' : ''); };
+function findingTiles(b, top) {
+  return `<div class="dh-h"><h2>سه یافته اصلی</h2><button class="btn sm" data-a="tab" data-t="analysis">همه یافته‌ها</button></div><div class="ftiles">${top.map((f) => `<div class="ftile ft-${f.cat}" data-a="tab" data-t="analysis" role="link" tabindex="0"><span class="cat cat-${f.cat}">${CAT[f.cat]}</span><p>${esc(headline(f.text))}</p><span class="row small">${refChips(f.refs.slice(0, 3))}</span></div>`).join('')}</div>`;
 }
 // The brand manager's desk: what waits for them, in one screen.
 function tDesk(b) {
@@ -159,7 +193,8 @@ function tDesk(b) {
   else if (nr.length) ask = `<div class="note bad"><b>${fa(nr.length)} خروجی پس از تغییر بریف باید دوباره بازبینی شود.</b> استراتژیست نسخه تازه را برای شما می‌فرستد.</div>`;
   else ask = `<div class="note ok">تصمیم «${esc(o ? o.title : d.title)}» ثبت شده و کاری منتظر شما نیست. <button class="btn sm" data-a="tab" data-t="report">گزارش</button></div>`;
   return `${dashHero(b, ask)}
-   ${top.length ? `<div class="dh-h"><h2>سه یافته اصلی</h2><button class="btn sm" data-a="tab" data-t="analysis">همه یافته‌ها</button></div><div class="grid g3">${top.map((f) => `<div class="panel finding finding-card"><div class="row"><span class="cat cat-${f.cat}">${CAT[f.cat]}</span>${basisChips(f.basis)}</div><p>${esc(f.text)}</p><div class="row small"><span class="muted">سند:</span> ${refChips(f.refs)}</div></div>`).join('')}</div>` : ''}
+   ${vizRow(b)}
+   ${top.length ? findingTiles(b, top) : ''}
    ${d ? monitorPanel(b) : ''}`;
 }
 
@@ -252,13 +287,13 @@ function viewProject() {
   // the communications track: content analysis is live, the rest of its outputs are templates
   const comms = t.id === 'comms';
   const tabs = comms ? [['content', 'عملکرد محتوا'], ...(b.marketing ? [['marketing', 'بودجه و تبلیغات']] : []), ...((b.operational || {}).skus || []).length ? [['test', 'آزمون اقدام']] : [], ['brief', 'بریف'], ['evidence', 'شواهد'], ['history', 'تاریخچه']]
-    : [['pipeline', 'مسیر اجرا'], ['overview', 'نمای مدیر'], ['brief', 'بریف'], ['evidence', 'شواهد'], ['ask', 'پرسش از داده'], ...(b.content ? [['content', 'عملکرد محتوا']] : []), ...(b.marketing ? [['marketing', 'بودجه و تبلیغات']] : []), ['analysis', 'تحلیل'], ['options', 'گزینه‌ها'], ['pulse', 'نبض مشتری'], ['test', 'آزمون اقدام'], ['report', 'گزارش و تصمیم'], ['history', 'تاریخچه']];
+    : [['pipeline', 'مسیر اجرا'], ['overview', 'داشبورد'], ['evidence', 'شواهد'], ['analysis', 'تحلیل'], ['options', 'گزینه‌ها'], ['report', 'گزارش و تصمیم'], ['brief', 'بریف', 1], ['ask', 'پرسش از داده', 1], ...(b.content ? [['content', 'عملکرد محتوا', 1]] : []), ...(b.marketing ? [['marketing', 'بودجه و تبلیغات', 1]] : []), ['pulse', 'نبض مشتری', 1], ['test', 'آزمون اقدام', 1], ['history', 'تاریخچه', 1]];
   if (isMgr()) { const keep = comms ? ['content', 'marketing', 'evidence', 'history'] : ['report', 'options', 'analysis', 'evidence', 'history']; tabs.splice(0, tabs.length, ...(comms ? [] : [['desk', 'میز مدیر']]), ...tabs.filter(([k]) => keep.includes(k))); }
   if (!tabs.some(([k]) => k === ui.tab)) ui.tab = tabs[0][0];
   const body = { desk: tDesk, pipeline: tPipeline, overview: tOverview, brief: tBrief, evidence: tEvidence, ask: tAsk, content: tContent, marketing: tMarketing, analysis: tAnalysis, options: tOptions, pulse: tPulse, test: tTest, report: tReport, history: tHistory }[ui.tab] || tOverview;
   return `<div class="phead"><div class="row" style="justify-content:space-between"><div><h1>${esc(p.org)}</h1><p class="muted">${esc(p.problem)}</p></div><div class="row"><span class="pill s-acc">${t.name}</span>${comms ? '' : pill(SUFF, b.sufficiency.overall)}${b.evidence.some((e) => e.synthetic) ? '<span class="pill s-warn">داده مصنوعی</span>' : ''}</div></div>
    ${comms ? `<div class="note small">${esc(t.partial || '')}</div>` : isMgr() ? '' : `<div class="steps">${steps}</div>`}
-   <div class="tabs" role="tablist">${tabs.map(([k, l]) => `<button class="tab" role="tab" data-a="tab" data-t="${k}" aria-selected="${ui.tab === k}">${l}${k === 'report' && nr ? '<span class="dot"></span>' : ''}${k === 'evidence' && b.evidence.some((e) => e.status === 'flagged') ? '<span class="dot" style="background:var(--ochre)"></span>' : ''}</button>`).join('')}</div></div>${body(b)}`;
+   <div class="tabs" role="tablist">${tabs.map(([k, l, sec], i) => `${sec && !(tabs[i - 1] || [])[2] ? '<span class="tab-sep" aria-hidden="true"></span>' : ''}<button class="tab${sec ? ' sec' : ''}" role="tab" data-a="tab" data-t="${k}" aria-selected="${ui.tab === k}">${l}${k === 'report' && nr ? '<span class="dot"></span>' : ''}${k === 'evidence' && b.evidence.some((e) => e.status === 'flagged') ? '<span class="dot" style="background:var(--ochre)"></span>' : ''}</button>`).join('')}</div></div>${body(b)}`;
 }
 
 /* ---------- the execution pipeline: the core screen of a project ---------- */
@@ -290,6 +325,7 @@ function kpis(b) {
   return `<div class="kpis">${k(b.evidence.length, 'سند خوانده‌شده')}${k(flagged, 'دستور پنهان پرچم‌خورده', flagged ? 'warn' : '')}${k(bad, open ? 'ردیف ناسازگار فروش' : bad ? 'ردیف ناسازگار • با تصمیم انسان' : 'ردیف ناسازگار فروش', open ? 'bad' : '')}${b.options.length ? k(b.options.length, 'گزینه با پشتوانه') : k(b.findings.length, 'یافته راستی‌آزمایی‌شده')}</div>`;
 }
 // the data puzzle: one piece per sufficiency item; a missing piece is an invitation to add data, not a stop sign
+const PZ_SHORT = { brief: 'بریف', audience: 'مخاطب', feedback: 'بازخورد', competitors: 'رقبا', messaging: 'پیام برند', table: 'جدول فروش', brand_health: 'سلامت برند', operational: 'فاکتورها', provenance: 'منبع اسناد' };
 const PZ_ORDER = ['brief', 'audience', 'feedback', 'competitors', 'messaging', 'table', 'brand_health', 'operational', 'provenance'];
 function pzPath(r, c, s, o) {
   const H = (rr, cc) => ((rr + cc) % 2 ? 1 : -1), V = (rr, cc) => ((rr + cc) % 2 ? -1 : 1), k = 0.24 * s;
@@ -307,7 +343,7 @@ function puzzleSVG(suf) {
   const s = 58, o = 16, by = Object.fromEntries(suf.items.map((i) => [i.id, i]));
   const ids = PZ_ORDER.filter((id) => by[id]).concat(suf.items.map((i) => i.id).filter((id) => !PZ_ORDER.includes(id))).slice(0, 9);
   const pieces = ids.map((id, n) => { const it = by[id], r = Math.floor(n / 3), c = 2 - (n % 3), cx = o + c * s + s / 2, cy = o + r * s + s / 2;
-    return `<g class="pz pz-${it.st}" style="--n:${n}" data-a="pz" data-id="${id}" tabindex="0" role="img" aria-label="${esc(it.label)}: ${{ ok: 'کامل', part: 'نسبی', miss: 'خالی' }[it.st]}"><title>${esc(it.label)}${it.detail ? ' • ' + esc(it.detail) : ''}</title><path d="${pzPath(r, c, s, o)}"/>${it.st === 'miss' ? `<text x="${cx}" y="${cy + 6}" text-anchor="middle">+</text>` : `<text class="pz-n" x="${cx}" y="${cy + 5}" text-anchor="middle">${fa(n + 1)}</text>`}</g>`; }).join('');
+    return `<g class="pz pz-${it.st}" style="--n:${n}" data-a="pz" data-id="${id}" tabindex="0" role="img" aria-label="${esc(it.label)}: ${{ ok: 'کامل', part: 'نسبی', miss: 'خالی' }[it.st]}"><title>${esc(it.label)}${it.detail ? ' • ' + esc(it.detail) : ''}</title><path d="${pzPath(r, c, s, o)}"/>${it.st === 'miss' ? `<text x="${cx}" y="${cy - 2}" text-anchor="middle">+</text><text class="pz-l" x="${cx}" y="${cy + 15}" text-anchor="middle">${esc(PZ_SHORT[id] || '')}</text>` : `<text class="pz-l" x="${cx}" y="${cy + 4}" text-anchor="middle">${esc(PZ_SHORT[id] || fa(n + 1))}</text>`}</g>`; }).join('');
   return `<svg class="puzzle" viewBox="0 0 ${3 * s + 2 * o} ${3 * s + 2 * o}" aria-label="پازل داده: ${fa(suf.completeness)}٪ کامل"><defs><pattern id="pz-hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="7" height="7" class="pz-hb"/><line x1="0" y1="0" x2="0" y2="7" class="pz-hl"/></pattern></defs>${pieces}</svg>`;
 }
 function puzzleBlock(b) {
@@ -382,7 +418,7 @@ function tOverview(b) {
   const runs = b.runs.slice().reverse().slice(0, 14).map((r) => `<li><span class="who ${r.mode === 'rule' ? 'ag-rule' : 'ag-model'}">${esc(r.agent)}</span> <span class="small muted">(${r.mode === 'rule' ? 'قاعده قطعی' : MODE[r.mode] || r.mode} • ${faTime(r.t)})</span> ${r.status === 'error' || r.status === 'blocked' || r.status === 'failed' ? `<span class="pill s-bad">${r.status === 'blocked' ? 'متوقف' : 'خطا'}</span>` : ''}<br>${esc(r.summary)}${(r.data.rejected || []).length ? `<details style="margin-top:4px"><summary class="small">رد شده در راستی‌آزمایی (${fa(r.data.rejected.length)})</summary><div class="d-body rej">${r.data.rejected.map(esc).join('<br>')}</div></details>` : ''}</li>`).join('');
   const focus = (b.namedRuns || []).find((r) => r.family === 'focus' && r.status === 'published');
   const focusCard = focus ? `<div class="panel stack"><div class="panel-h"><div><span class="small muted">از داده فاکتور و کمپین • ${faTime(focus.t)}</span><h2>${esc(focus.data.title)}</h2></div><button class="btn sm" data-a="tab" data-t="ask">همه پاسخ‌ها</button></div>${answerBody(focus, true)}</div>` : '';
-  return `${modelNote}${dashHero(b, next)}${b.decision ? monitorPanel(b) + changeRequestsPanel(b) : ''}${focusCard}   <div class="panel"><div class="panel-h"><h2>کار عامل‌ها در این پروژه</h2><span class="small muted">آبی = قاعده قطعی • زرد = خروجی مدل (راستی‌آزمایی‌شده)</span></div><ul class="log">${runs || '<li class="muted">هنوز اجرایی ثبت نشده است.</li>'}</ul></div>`;
+  return `${modelNote}${dashHero(b, next)}${vizRow(b)}${b.decision ? monitorPanel(b) + changeRequestsPanel(b) : ''}${focusCard}   <div class="panel"><div class="panel-h"><h2>کار عامل‌ها در این پروژه</h2><span class="small muted">آبی = قاعده قطعی • زرد = خروجی مدل (راستی‌آزمایی‌شده)</span></div><ul class="log">${runs || '<li class="muted">هنوز اجرایی ثبت نشده است.</li>'}</ul></div>`;
 }
 function tBrief(b) {
   const br = b.brief, vs = b.briefs.slice().reverse();

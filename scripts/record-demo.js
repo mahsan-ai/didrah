@@ -130,7 +130,9 @@ const W = 1600, H = 900;
   // ---- 6. the brand manager decides
   await signOut(); await signIn('avaye');
   await caption('نقش ۲ • مدیر برند', 'کاوه صدری، مدیر برند آوای دشت: فقط برند خودش را می‌بیند و مستقیم به میز مدیر می‌رسد'); await wait(7000);
-  await caption('میز مدیر', 'یک صفحه: چه چیزی منتظر تصمیم اوست، داده چقدر کامل است، سه یافته اصلی'); await wait(7000);
+  await caption('میز مدیر', 'یک صفحه: چه چیزی منتظر تصمیم اوست و پازل داده؛ هر تکه نام دارد و تکه‌های غایب خالی مانده‌اند'); await wait(6000);
+  if (await p.locator('.viz-row').count()) { await scrollTo('.viz-row', 'center'); await caption('میز مدیر • نگاه سریع', 'صدای مشتری، فروش به تفکیک کانال و مسیرهای روی میز؛ همه عددها را کد حساب کرده، نه مدل'); await wait(7000); }
+  await scrollTo('.ftiles', 'center'); await wait(2500); await scrollTo('.dash-hero');
   await click('.note [data-a="tab"][data-t="options"]'); await p.waitForSelector('.opt'); await overlay();
   await click('[data-a="pick"] >> nth=0'); await p.waitForSelector('#dc-why'); await overlay();
   await caption('گام ۶ • تصمیم انسانی', 'نام تصمیم‌گیر از حساب واردشده می‌آید و قابل تغییر نیست؛ دلیل الزامی است'); await wait(4000);
