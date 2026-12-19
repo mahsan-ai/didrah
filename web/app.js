@@ -124,7 +124,8 @@ async function boot() {
   document.documentElement.dataset.role = ME.role;
   await load().catch((e) => { $('#main').innerHTML = `<div class="empty">اتصال به سرور برقرار نشد: ${esc(e.message)}</div>`; });
   // a brand manager with one brand lands straight on its desk
-  if (isMgr() && ui.view === 'projects' && PROJECTS.length === 1) { ui.view = 'project'; ui.pid = PROJECTS[0].id; ui.tab = 'desk'; B = await api('GET', `/api/projects/${ui.pid}`); render(); }
+  const real = PROJECTS.filter((p) => !/^نمونه/.test(p.kind || ''));
+  if (isMgr() && ui.view === 'projects' && real.length === 1) { ui.view = 'project'; ui.pid = real[0].id; ui.tab = 'desk'; B = await api('GET', `/api/projects/${ui.pid}`); render(); }
 }
 let SU = null;
 async function showLogin(mode) {
@@ -139,7 +140,7 @@ async function showLogin(mode) {
     <label class="f">رمز<input id="lg-p" name="password" type="password" autocomplete="current-password" dir="ltr" required></label>
     <button class="btn primary" type="submit">ورود</button>
     ${su.open ? '<p class="small muted" style="margin:0">حساب ندارید؟ <button type="button" class="linkbtn" data-a="lgmode" data-m="register">در یک دقیقه بسازید</button>، بدون ایمیل.</p>' : ''}
-    ${acc.length ? `<details class="acc-list" open><summary class="small">حساب‌های نمایشی</summary><div class="stack d-body"><span class="small muted">${acc[0].password ? `رمز همه: <code dir="ltr">${esc(acc[0].password)}</code>` : 'رمز را صاحب پروژه به شما داده است'}</span>${acc.map((a) => `<button type="button" class="acct" data-a="acct" data-u="${esc(a.username)}" data-p="${esc(a.password || '')}"><b>${esc(a.name)}</b><span>${esc(a.roleFa)} • ${esc(a.orgs)}</span><code dir="ltr">${esc(a.username)}</code></button>`).join('')}</div></details>` : ''}
+    ${acc.length ? `<details class="acc-list" open><summary class="small">حساب‌های نمایشی</summary><div class="stack d-body"><span class="small muted">رمز هر حساب همان نام کاربری آن است؛ روی حساب بزنید تا پر شود</span>${acc.map((a) => `<button type="button" class="acct" data-a="acct" data-u="${esc(a.username)}" data-p="${esc(a.password || '')}"><b>${esc(a.name)}</b><span>${esc(a.roleFa)} • ${esc(a.orgs)}</span><code dir="ltr">${esc(a.username)}</code></button>`).join('')}</div></details>` : ''}
   </form>`;
   const register = `<form class="panel stack" id="regform" autocomplete="on">${seg}
     <div><span class="small muted">فضای کاری خصوصی</span><h1>ساخت حساب</h1></div>
@@ -239,10 +240,11 @@ function viewProjects() {
       <div class="small muted">مرحله ${fa(p.stage.cur + 1)} از ۸: ${STAGES[p.stage.cur]}${p.stage.stop ? ' • متوقف تا تکمیل داده' : ''}</div>
       <div class="bar"><i style="width:${((p.stage.cur + (p.stage.stop ? 0 : 1)) / 8 * 100).toFixed(0)}%"></i></div>`
       : `<div class="row"><span class="pill s-mute">نمونه نمایشی • قالب و مثال</span></div><div class="small muted">این مسیر در نسخه ۱ سرتاسری پیاده نشده است.</div>`;
-    return `<button class="panel pcard" data-a="open" data-p="${p.id}"><div class="row" style="justify-content:space-between;width:100%"><h3>${esc(p.org)}</h3><span class="pill ${live ? 's-acc' : 's-mute'}">${esc(p.track ? p.track.name : '')}</span></div><p>${esc(p.problem)}</p>${body}<span class="small muted">${esc(p.kind)} • ${fa(p.evidence)} سند • بریف نسخه ${fa(p.briefVersion)}</span></button>`;
+    return `<button class="panel pcard" data-a="open" data-p="${p.id}"><div class="row" style="justify-content:space-between;width:100%"><h3>${esc(p.org)}</h3><span class="row" style="gap:6px">${/^نمونه اجراشده/.test(p.kind || '') ? '<span class="pill s-ok">اجراشده تا خروجی</span>' : ''}<span class="pill ${live ? 's-acc' : 's-mute'}">${esc(p.track ? p.track.name : '')}</span></span></div><p>${esc(p.problem)}</p>${body}<span class="small muted">${esc(p.kind)} • ${fa(p.evidence)} سند • بریف نسخه ${fa(p.briefVersion)}</span></button>`;
   });
   // first-time visitors: what this is, and three guided starting points
-  const byOrg = (o) => PROJECTS.find((p) => p.org === o);
+  const byOrg = (o) => PROJECTS.find((p) => p.org === o && !/^نمونه/.test(p.kind || ''));
+  const done = PROJECTS.find((p) => p.org === 'آوای دشت' && /^نمونه/.test(p.kind || ''));
   const TOURS = [
     ['آوای دشت', 'pipeline', 'از فایل تا تصمیم', 'پرونده رسمی دوره. چهارده سند و یک جدول فروش که ۱۵ ردیفش هزار برابر اشتباه است. ببینید سیستم چطور آن را پیدا می‌کند، چه تحلیلی می‌سازد و تصمیم چطور ثبت می‌شود.', 'شروع: مسیر اجرا ← گام ۳'],
     ['پاکان', 'pipeline', 'وقتی داده کافی نیست', 'پرونده رسمی مسئله‌دار. سیستم به‌جای حدس زدن، تحلیل را متوقف می‌کند و هشت پرسش مشخص می‌پرسد.', 'شروع: مسیر اجرا'],
@@ -261,7 +263,7 @@ function viewProjects() {
   const hero = `<section class="hero" data-k="hero"><div class="hero-t"><span class="who">R-01 • DIDRAH AGENT</span><h1>دیدراه</h1><p class="hero-en">a strategic decision desk for brands</p>
     <p class="hero-lead">${'از فایل‌های خود شرکت تا تصمیم راهبردی ثبت‌شده. من می‌خوانم، می‌سنجم و هر جا داده غلط باشد می‌ایستم؛ تصمیم با شماست.'.split(' ').map((w, i) => `<span class="w" style="--w:${i}">${w}</span>`).join(' ')}</p>
     <ol class="rules">${[['01 • READ', 'هر ادعا به جمله‌ای از یک سند وصل است'], ['02 • MEASURE', 'هر عدد را کد حساب می‌کند، نه مدل'], ['03 • DECIDE', 'تصمیم و تأیید فقط با نام یک انسان']].map(([e, t], i) => `<li style="--w:${i + 22}"><span>${e}</span>${t}</li>`).join('')}</ol>
-    <div class="row">${byOrg('آوای دشت') ? `<button class="btn primary" data-a="tour" data-p="${byOrg('آوای دشت').id}" data-t="pipeline">اجرای پرونده رسمی را ببینید ←</button>` : ''}<button class="btn" data-a="gonew">با فایل‌های خودتان شروع کنید</button></div></div>
+    <div class="row">${done ? `<button class="btn primary" data-a="tour" data-p="${done.id}" data-t="report">پرونده اجراشده را ببینید ←</button>` : ''}${byOrg('آوای دشت') ? `<button class="btn${done ? '' : ' primary'}" data-a="tour" data-p="${byOrg('آوای دشت').id}" data-t="pipeline">اجرا از صفر</button>` : ''}<button class="btn" data-a="gonew">با فایل‌های خودتان شروع کنید</button></div></div>
     <img class="hero-img" src="img/r01.jpg" alt="R-01، عامل دیدراه" width="240" height="240"></section>`;
   return `${hero}${newRun}${intro}
   ${group('پرونده‌های رسمی دوره', 'داده آموزشی رسمی بوت‌کمپ، بدون تغییر', official)}
@@ -414,7 +416,7 @@ function tPipeline(b) {
     // 3 sufficiency, data decisions, conflicts
     `${puzzleBlock(b)}${dataIssuesPanel(b)}${b.conflicts.some((c) => !c.resolution) ? conflictsPanel(b) : ''}<div class="row">${detail('evidence', 'چک‌لیست کامل')}</div>`,
     // 4 analysis
-    b.findings.length ? `<p>${fa(b.findings.length)} یافته: ${fa(cats.fact)} واقعیت، ${fa(cats.hypothesis)} فرضیه، ${fa(cats.insight)} بینش${rej ? ` • ${fa(rej)} مورد در راستی‌آزمایی رد شد` : ' • همه از راستی‌آزمایی گذشتند'}</p>${basisNote(b.notes.analysis)}<ul class="small">${b.findings.slice(0, 3).map((f) => `<li><span class="cat cat-${f.cat}">${CAT[f.cat]}</span> ${esc(f.text)}</li>`).join('')}</ul>${stageLog(b, 3)}<div class="row">${runBtn('analyze', 'اجرای دوباره تحلیل')}${detail('analysis', 'همه یافته‌ها')}</div>`
+    b.findings.length ? `<p>${fa(b.findings.length)} یافته: ${fa(cats.fact)} واقعیت، ${fa(cats.hypothesis)} فرضیه، ${fa(cats.insight)} بینش${rej ? ` • ${fa(rej)} مورد در راستی‌آزمایی رد شد` : ' • همه از راستی‌آزمایی گذشتند'}</p>${basisNote(b.notes.analysis)}<ul class="small">${b.findings.slice(0, 3).map((f) => `<li><span class="cat cat-${f.cat}">${CAT[f.cat]}</span> ${esc(f.text)}</li>`).join('')}</ul>${stageLog(b, 3)}<div class="row">${runBtn('analyze', 'اجرای دوباره تحلیل')}${liveBtn(b)}${detail('analysis', 'همه یافته‌ها')}</div>`
       : `<p class="muted">هنوز اجرا نشده. یافته‌ها فقط به سند و عدد محاسبه‌شده استناد می‌کنند.</p>${stageLog(b, 3)}<div class="row">${canRun ? runBtn('analyze', 'اجرای تحلیل', true) : '<span class="small muted">پس از تصمیم داده در گام ۳</span>'}</div>`,
     // 5 options
     b.options.length ? `<div class="grid g3">${b.options.map((o) => `<div class="node stack" style="gap:6px"><b>${esc(o.title)}</b><span class="small">${esc(o.rationale)}</span><button class="btn sm ${d && d.option === o.id ? '' : 'primary'}" data-a="pick" data-o="${o.id}">${d && d.option === o.id ? 'انتخاب‌شده • تصمیم دوباره' : 'انتخاب این گزینه'}</button></div>`).join('')}</div>${crit ? `<p class="small">نقد انسجام: ${fa((crit.issues || []).length)} مورد${highs ? `، ${fa(highs)} مورد جدی` : ''}</p>` : ''}${stageLog(b, 4)}<div class="row">${detail('options', 'مقایسه و بوم جایگاه‌یابی')}</div>`
@@ -436,6 +438,8 @@ function tPipeline(b) {
    <ol class="pipeline">${STAGES.map((name, i) => `<li class="pl pl-${state(i)}" id="stage-${i}" data-k="stage-${b.project.id}-${i}" style="--i:${i}"><div class="pl-h"><span class="pl-n">${fa(i + 1)}</span><div class="pl-t"><span class="pl-eye">CHAPTER 0${i + 1} • ${STAGE_EN[i]}</span><h3>${name}</h3></div>${pill(SP, state(i))}</div><div class="pl-b stack">${body[i]}</div></li>`).join('')}</ol>`;
 }
 
+// an official case replays its recorded model run (instant, no API); this asks for a fresh live run instead
+const liveBtn = (b) => !isMgr() && b.recorded && b.llm && b.llm.mode !== 'scripted' ? `<button class="btn sm" data-a="run" data-task="all" data-live="1" title="تحلیل، گزینه‌ها، نقد و پاسخ با مدل زنده؛ چند دقیقه طول می‌کشد و هزینه API دارد">اجرای زنده با مدل</button>` : '';
 const runBtn = (task, label, primary) => isMgr() ? '' : `<button class="btn ${primary ? 'primary' : ''}" data-a="run" data-task="${task}">${label}</button>`;
 function tOverview(b) {
   const suf = b.sufficiency, d = b.decision, o = d && b.options.find((x) => x.id === d.option);
@@ -446,7 +450,7 @@ function tOverview(b) {
   if (!b.evidence.length) next = `<div class="note">گام بعد: اسناد را با منبع و تاریخ بارگذاری کنید. <button class="btn sm primary" data-a="tab" data-t="evidence">کتابخانه شواهد</button></div>`;
   else if (!suf.canAnalyze) next = `<div class="note">سندهای این پروژه هنوز متن خواندنی ندارند. یک فایل متنی یا جدول اضافه کنید تا تحلیل شروع شود. <button class="btn sm primary" data-a="tab" data-t="evidence">کتابخانه شواهد</button></div>`;
   else if ((b.dataIssues || []).some((d) => !d.resolution)) next = `<div class="note bad"><b>پیش از تحلیل، یک تصمیم داده لازم است.</b> ${fa(b.dataIssues.filter((d) => !d.resolution).map((d) => d.check.bad).reduce((a, x) => a + x, 0))} ردیف جدول فروش با «تعداد × قیمت» نمی‌خواند. سیستم آن‌ها را خودش اصلاح نمی‌کند. <button class="btn sm primary" data-a="tab" data-t="evidence">بررسی و تصمیم</button></div>`;
-    else if (!b.findings.length) next = `<div class="note">${suf.completeness < 100 ? `داده‌ها ${fa(suf.completeness)}٪ کامل‌اند و برای شروع کافی‌اند؛ هر داده تازه، تحلیل را دقیق‌تر می‌کند` : 'شواهد کامل است'}${suf.openConflicts ? ' (با تعارض باز که در گزارش ذکر می‌شود)' : ''}. ${runBtn('all', 'اجرای تحلیل، گزینه‌ها و نقد', true)}</div>`;
+    else if (!b.findings.length) next = `<div class="note">${suf.completeness < 100 ? `داده‌ها ${fa(suf.completeness)}٪ کامل‌اند و برای شروع کافی‌اند؛ هر داده تازه، تحلیل را دقیق‌تر می‌کند` : 'شواهد کامل است'}${suf.openConflicts ? ' (با تعارض باز که در گزارش ذکر می‌شود)' : ''}. ${runBtn('all', 'اجرای تحلیل، گزینه‌ها و نقد', true)} ${liveBtn(b)}</div>`;
   else if (!d) next = `<div class="note">${suf.openConflicts ? 'یک تعارض باز در شواهد هست و پیش از تأیید باید حل شود. ' : ''}گام بعد: مقایسه گزینه‌ها و ثبت تصمیم. <button class="btn sm primary" data-a="tab" data-t="options">مقایسه گزینه‌ها</button></div>`;
   else if (nr) next = `<div class="note bad">${fa(nr)} خروجی پس از تغییر ورودی نیازمند بازبینی است. هیچ‌کدام خودکار بازنویسی نشده‌اند. <button class="btn sm" data-a="tab" data-t="report">رفتن به گزارش</button></div>`;
   else next = `<div class="note ok">تصمیم ثبت شده: «${esc(o ? o.title : d.title)}». ${suf.openConflicts ? 'تعارض باز مانع تأیید است. ' : ''}<button class="btn sm" data-a="tab" data-t="report">مشاهده گزارش</button></div>`;
@@ -541,7 +545,7 @@ function tAnalysis(b) {
   const SUB = { fact: 'آنچه داده مستقیم نشان می‌دهد', insight: 'معنایی که از کنار هم گذاشتن واقعیت‌ها درمی‌آید', hypothesis: 'حدسی که هنوز باید آزموده شود' };
   const lane = (c) => { const L = F.filter((f) => f.cat === c); return `<section class="lane lane-${c}"><h3><i></i>${CAT[c]}‌ها <span class="muted">${fa(L.length)}</span></h3><p class="small muted">${SUB[c]}</p>${L.map(card).join('') || '<p class="small muted">موردی نیست</p>'}</section>`; };
   const tile = (title, arr, cls) => `<details class="vz-tile ${cls || ''}"><summary><b>${fa(arr.length)}</b><span>${title}</span></summary>${arr.length ? `<ul class="small">${arr.map((a) => `<li>${esc(a)}</li>`).join('')}</ul>` : ''}</details>`;
-  return `${basisNote(n, true)}<div class="row" style="justify-content:space-between"><span class="small muted">آخرین تحلیل: ${faTime(n.t)} • ${MODE[(lastAn || {}).mode] || ''}</span><div class="row">${runBtn('analyze', 'اجرای دوباره تحلیل')}${runBtn('critique', 'نقد انسجام')}</div></div>
+  return `${basisNote(n, true)}<div class="row" style="justify-content:space-between"><span class="small muted">آخرین تحلیل: ${faTime(n.t)} • ${MODE[(lastAn || {}).mode] || ''}</span><div class="row">${runBtn('analyze', 'اجرای دوباره تحلیل')}${runBtn('critique', 'نقد انسجام')}${liveBtn(b)}</div></div>
    ${conflictsPanel(b)}${strip}
    <div class="lanes">${lane('fact')}<div class="lanes-side">${lane('insight')}${lane('hypothesis')}</div></div>
    <div class="grid g3 an-bottom">
@@ -576,6 +580,7 @@ function tOptions(b) {
   return `<div class="grid opt-top"><div class="panel viz"><div class="viz-h"><span class="viz-eye">نقشه گزینه‌ها</span><span class="small muted">روی هر دایره بزنید</span></div>${VZ.optionMap(b)}</div>
     <div class="panel viz"><div class="viz-h"><span class="viz-eye">در یک نگاه</span></div><ol class="oglance">${b.options.map((o, i) => `<li class="${d && d.option === o.id ? 'sel' : ''}" data-a="optjump" data-o="${o.id}" role="button" tabindex="0"><span class="oc-n">${fa(i + 1)}</span><div><b>${esc(o.title)}</b><span class="small muted">${fa(o.refs.length)} یافته پشتوانه • ${fa(o.risks.length)} ریسک • ${fa(o.need.length)} داده لازم</span>${anyScore ? `<div class="vz-score"><i style="--w:${(score(o) / maxS * 100).toFixed(1)}%"></i></div>` : ''}</div></li>`).join('')}</ol>
     <p class="small muted" style="margin:0">${d ? `تصمیم ثبت شده: «${esc((b.options.find((x) => x.id === d.option) || d).title)}»` : 'انتخاب گزینه با مدیر برند است.'}</p></div></div>
+   ${answerPanel(b, 'coverage')}
    <div class="grid g3">${cards}</div>${matrix}`;
 }
 // the decision at a glance: what was chosen, why, what could go wrong, when it is looked at again
@@ -597,6 +602,64 @@ function decisionHero(b, compact) {
     ${mon.length ? `<div><span class="vz-eye">پایش شاخص‌ها</span>${VZ.stack([{ n: mv('better'), cls: 'k-ok', label: 'بهتر' }, { n: mv('worse'), cls: 'k-bad', label: 'بدتر' }, { n: mv('unchanged'), cls: 'k-mute', label: 'بی‌داده تازه' }, { n: mv('missing'), cls: 'k-warn', label: 'غایب' }].filter((s) => s.n))}</div>` : ''}
    </div></section>`;
 }
+// «پاسخ دیدراه»: the answer to the brief. Diagnosis, every problem the findings show with an action, whether
+// the chosen option covers it, a six-month timeline, the success check and what not to do. A problem that no
+// option covers stays on the page as a separate decision; nothing here is new analysis, only verified output.
+const SEVF = { high: ['زیاد', 'k-bad'], medium: ['متوسط', 'k-warn'], low: ['کم', 'k-mute'] };
+function monthsOf(s) {
+  const t = String(s || '').replace(/[۰-۹]/g, (x) => '۰۱۲۳۴۵۶۷۸۹'.indexOf(x)); const W = { اول: 1, دوم: 2, سوم: 3, چهارم: 4, پنجم: 5, ششم: 6 };
+  let m = t.match(/ماه\s*(\d+)(?:\s*(?:تا|-|–)\s*(\d+))?/); if (m) return [+m[1], +(m[2] || m[1])];
+  m = t.match(/ماه\s*(اول|دوم|سوم|چهارم|پنجم|ششم)/); return m ? [W[m[1]], W[m[1]]] : null;
+}
+function answerPanel(b, mode) {
+  const A = b.notes.answer; if (!A || !(A.problems || []).length) return '';
+  const d = b.decision, sel = d && d.option; const T = Object.fromEntries(b.options.map((o) => [o.id, o.title])); const M = Object.fromEntries(b.metrics.map((m) => [m.id, m]));
+  const fnum = (id) => fa(String(id).replace('f', ''));
+  if (mode === 'coverage') { // options tab: which option answers which problem, before anyone decides
+    return `<div class="panel viz ans-cov"><div class="viz-h"><span class="viz-eye">کدام گزینه کدام مسئله را حل می‌کند</span><span class="small muted">از پاسخ دیدراه • ${fa(A.problems.length)} مسئله</span></div>
+     <div class="tbl-wrap"><table class="cov"><tr><th>مسئله</th>${b.options.map((o, i) => `<th title="${esc(o.title)}">${fa(i + 1)}. ${esc(o.title)}</th>`).join('')}</tr>
+     ${A.problems.map((p) => `<tr><td><i class="sev ${SEVF[p.severity][1]}" title="اهمیت ${SEVF[p.severity][0]}"></i>${esc(headline(p.title))}</td>${b.options.map((o) => `<td>${p.covered_by.includes(o.id) ? '<span class="cv yes" aria-label="حل می‌کند">●</span>' : '<span class="cv no" aria-label="حل نمی‌کند">·</span>'}</td>`).join('')}</tr>`).join('')}
+     <tr class="cov-sum"><td><b>پوشش</b></td>${b.options.map((o) => { const n = A.problems.filter((p) => p.covered_by.includes(o.id)).length; return `<td><b>${fa(n)}</b> <span class="small muted">از ${fa(A.problems.length)}</span></td>`; }).join('')}</tr></table></div>
+     ${A.problems.some((p) => !p.covered_by.length) ? `<p class="small" style="margin:8px 0 0"><span class="pill s-warn">${fa(A.problems.filter((p) => !p.covered_by.length).length)} مسئله</span> را هیچ گزینه‌ای حل نمی‌کند و هر انتخابی باشد، تصمیم جدا می‌خواهد.</p>` : ''}</div>`;
+  }
+  const nCov = sel ? A.problems.filter((p) => p.covered_by.includes(sel)).length : 0, nOpen = A.problems.filter((p) => !p.covered_by.length).length;
+  const badge = (p) => sel && p.covered_by.includes(sel) ? '<span class="pill s-ok">✓ گزینه منتخب حل می‌کند</span>' : !p.covered_by.length ? '<span class="pill s-warn">هیچ گزینه‌ای؛ تصمیم جدا</span>' : `<span class="pill s-mute">فقط ${p.covered_by.map((x) => '«' + esc(T[x]) + '»').join('، ')}</span>`;
+  const kpi = (p) => { const k = M[p.kpi], g = M[p.target_metric]; if (!k) return ''; const per = (m) => esc(String(m.label).split('، ').pop());
+    if (!g) return `<div class="ans-kpi"><span class="muted">شاخص:</span> ${esc(String(k.label).split('،')[0])} <b>${esc(k.text)}</b></div>`;
+    const lo = Math.min(k.value, g.value), hi = Math.max(k.value, g.value), pad = (hi - lo) * 0.35 || 1, x = (v) => ((v - lo + pad) / (hi - lo + 2 * pad) * 100).toFixed(1);
+    return `<div class="ans-kpi"><span class="muted">${esc(String(k.label).split('،')[0])}</span><div class="vz-db flat" role="img" aria-label="اکنون ${esc(k.text)}، هدف ${esc(g.text)}"><span class="vz-db-line" style="--a:${Math.min(x(k.value), x(g.value))}%;--b:${Math.max(x(k.value), x(g.value))}%"></span><i class="now" style="--x:${x(k.value)}%"></i><i class="goal" style="--x:${x(g.value)}%"></i></div>
+      <div class="vz-db-l small"><span><i class="now"></i>اکنون <b>${esc(k.text)}</b></span><span><i class="goal"></i>هدف <b>${esc(g.text)}</b> <span class="muted">(سطح ${per(g)})</span></span></div></div>`; };
+  const oo = sel && b.options.find((o) => o.id === sel);
+  const rows = [...(oo ? (oo.out.plan || []).map((r) => ({ t: r.action, who: r.owner, when: r.when, k: 'plan' })) : []),
+    ...A.problems.filter((p) => !sel || !p.covered_by.includes(sel)).map((p) => ({ t: headline(p.action), who: p.owner, when: p.when, k: p.covered_by.length ? 'other' : 'open' }))];
+  const tl = rows.map((r) => ({ ...r, m: monthsOf(r.when) })); const on = tl.filter((r) => r.m), off = tl.filter((r) => !r.m);
+  const timeline = on.length ? `<div class="tl" role="list">${[1, 2, 3, 4, 5, 6].map((m) => `<span class="tl-m" style="grid-column:${m + 1}">ماه ${fa(m)}</span>`).join('')}
+     ${on.map((r, i) => `<div class="tl-r" role="listitem"><span class="tl-t" style="grid-row:${i + 2}">${esc(r.t)}<small>${esc(r.who)}</small></span><span class="tl-b tl-${r.k}" style="grid-row:${i + 2};grid-column:${Math.min(r.m[0], 6) + 1} / ${Math.min(r.m[1], 6) + 2}" title="${esc(r.when)}"></span></div>`).join('')}</div>
+     <div class="row small tl-leg"><span><i class="tl-plan"></i>برنامه گزینه منتخب</span><span><i class="tl-open"></i>مسئله بی‌پوشش: تصمیم جدا</span>${tl.some((r) => r.k === 'other') ? '<span><i class="tl-other"></i>از گزینه‌های دیگر</span>' : ''}</div>
+     ${off.length ? `<ul class="small">${off.map((r) => `<li>${esc(r.t)} <span class="muted">• ${esc(r.who)} • ${esc(r.when)}</span></li>`).join('')}</ul>` : ''}` : '';
+  const last = (b.runs || []).filter((r) => r.task === 'synthesize').slice(-1)[0];
+  return `<section class="panel ans" id="answer">
+   <div class="ans-h"><span class="viz-eye">پاسخ دیدراه • جمع‌بند${last ? ' • ' + (MODE[last.mode] || '') : ''}</span>
+    <h2>${esc(A.diagnosis)}</h2>
+    <div class="ans-sum">${VZ.stack([{ n: nCov, cls: 'k-ok', label: 'با گزینه منتخب حل می‌شود' }, { n: A.problems.length - nCov - nOpen, cls: 'k-mute', label: sel ? 'با گزینه‌های دیگر' : 'گزینه‌ها پوشش می‌دهند' }, { n: nOpen, cls: 'k-warn', label: 'هیچ گزینه‌ای؛ تصمیم جدا' }].filter((x) => x.n))}</div>
+    ${b.answerStale ? `<div class="note small">یافته‌ها یا گزینه‌ها بعد از این پاسخ عوض شده‌اند. ${runBtn('synthesize', 'ساخت دوباره پاسخ')}</div>` : ''}</div>
+   <ol class="ans-list">${A.problems.map((p) => `<li class="ans-p sev-${p.severity}"><div class="ans-l"><i class="sev ${SEVF[p.severity][1]}"></i><span class="small muted">اهمیت ${SEVF[p.severity][0]}</span></div>
+     <div class="ans-b"><h4>${esc(p.title)}</h4><p class="ans-do"><b>اقدام:</b> ${esc(p.action)}</p>
+      <div class="row small"><span class="muted">مسئول:</span> ${esc(p.owner) || '—'} <span class="muted">• زمان:</span> ${esc(p.when) || '—'} ${badge(p)}</div>
+      ${kpi(p)}
+      <div class="fc-src small"><span class="muted">مبتنی بر:</span> ${p.refs.map((r) => { const f = b.findings.find((x) => x.id === r); return f ? `<span class="cat cat-${f.cat}" title="${esc(f.text)}">${CAT[f.cat]} ${fnum(r)}</span>` : ''; }).join(' ')}</div></div></li>`).join('')}</ol>
+   ${timeline ? `<div class="ans-sec"><h3>شش ماه اول</h3>${timeline}</div>` : ''}
+   <div class="grid g2 ans-foot">
+    ${(A.avoid || []).length ? `<div class="ans-sec"><h3>چه نکنیم</h3><ul class="ans-avoid">${A.avoid.map((x) => `<li>${esc(x.text)}</li>`).join('')}</ul></div>` : '<div></div>'}
+    <div class="ans-sec"><h3>از کجا بفهمیم جواب داد</h3><p class="small">${d && d.review_date ? `در تاریخ بازبینی <b>${fa(d.review_date)}</b> شاخص‌ها با هدف مقایسه می‌شوند.` : 'پس از ثبت تصمیم، تاریخ بازبینی معیار سنجش است.'} ${A.fallback && T[A.fallback] ? `اگر به هدف نرسیدند، گزینه <b>«${esc(T[A.fallback])}»</b> دوباره بررسی شود.` : ''}</p>
+     <p class="small muted">پایش است نه اثبات علّی؛ اثر فصل و رقبا کنترل نشده است.</p></div></div>
+  </section>`;
+}
+
+// one line of each output's own content, so the board shows what is being approved, not only its title
+function snipOf(b, x) { const o = b.options.find((y) => y.id === x.option); if (!o || !o.out) return '';
+  const v = { positioning: o.out.pos, architecture: o.out.arch, messaging: o.out.msg, visual: o.out.vis, plan: (o.out.plan || []).map((r) => r.action).slice(0, 2).join('؛ ') }[x.key] || '';
+  const h = headline(v); return h.length > 150 ? h.slice(0, 148) + '…' : h; }
 const LANES = [['draft', 'پیش‌نویس', ['draft', 'rejected']], ['in_review', 'در بازبینی', ['in_review']], ['approved', 'تأییدشده', ['approved']], ['needs_review', 'نیازمند بازبینی', ['needs_review']]];
 function outputsBoard(b) {
   const outs = b.outputs; if (!outs.length) return '';
@@ -605,6 +668,7 @@ function outputsBoard(b) {
     ${x.status === 'rejected' ? `<button class="btn sm" data-a="st" data-id="${x.id}" data-to="draft">بازگشت به پیش‌نویس</button>` : ''}`;
   const card = (x) => `<article class="kcard ks-${x.status}"><div class="row" style="justify-content:space-between"><b>${esc(x.title)}</b><span class="small muted num">v${fa(x.version)}</span></div>
     <div class="row small">${pill(APPROVAL, x.status)}${x.basis && x.basis.missing && x.basis.missing.length ? `<span class="muted">بر پایه ${fa(x.basis.completeness)}٪ داده</span>` : ''}</div>
+    ${snipOf(b, x) ? `<p class="kc-snip">${esc(snipOf(b, x))}</p>` : ''}
     ${x.status === 'needs_review' ? `<div class="small muted">بریف نسخه ${fa(x.flaggedBy)} آن را تحت تأثیر قرار داد</div>` : ''}
     ${x.approvedBy ? `<div class="small muted">${esc(x.approvedBy)}</div>` : ''}<div class="row">${act(x)}</div></article>`;
   const lanes = LANES.filter(([k]) => k !== 'needs_review' || outs.some((x) => x.status === 'needs_review'));
@@ -619,6 +683,7 @@ function tReport(b) {
   return `${nr.length ? `<div class="note bad"><b>${fa(nr.length)} خروجی نیازمند بازبینی است</b> چون بریف از نسخه ${fa(used)} به ${fa(b.brief.version)} تغییر کرد. محتوای قبلی دست‌نخورده نگه داشته شده است. <button class="btn sm" data-a="regen">ساخت پیش‌نویس تازه از بریف نسخه ${fa(b.brief.version)}</button></div>` : ''}
   ${b.sufficiency.openConflicts ? `<div class="note">تعارض باز در شواهد مانع تأیید است. <button class="btn sm" data-a="tab" data-t="analysis">حل تعارض</button></div>` : ''}
   ${decisionHero(b)}
+  ${answerPanel(b)}
   ${outputsBoard(b)}
   ${monitorPanel(b)}${changeRequestsPanel(b)}
   <details class="panel"><summary><b>تصمیم کامل: دلایل، ریسک‌ها و رأی انسانی</b> <span class="small muted">نمای مدیرعامل • نسخه ${fa(outs[0] ? outs[0].version : 1)} • از بریف نسخه ${fa(used)}</span></summary><div class="d-body stack">
@@ -935,8 +1000,8 @@ document.addEventListener('click', async (ev) => {
     else if (a === 'theme') { ui.theme = ui.theme === 'light' ? 'dark' : 'light'; render(); }
     else if (a === 'ev') showEvidence(t.dataset.e, t.dataset.q);
     else if (a === 'autorun') {
-      for (const [task, stage] of [['analyze', 3], ['options', 4], ['critique', 4]]) {
-        if ((task === 'analyze' && B.findings.length) || (task === 'options' && B.options.length) || (task === 'critique' && B.notes.critique)) continue;
+      for (const [task, stage] of [['analyze', 3], ['options', 4], ['critique', 4], ['synthesize', 4]]) {
+        if ((task === 'analyze' && B.findings.length) || (task === 'options' && B.options.length) || (task === 'critique' && B.notes.critique) || (task === 'synthesize' && B.notes.answer && !B.answerStale)) continue;
         ui.running = { stage }; render(); const el = document.getElementById('stage-' + stage); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
         const [r] = await Promise.all([api('POST', `/api/projects/${ui.pid}/run/${task}`, { who: 'مدیر پروژه' }).catch((e) => ({ result: { ok: false, reason: e.message } })), new Promise((ok) => setTimeout(ok, 1400))]); // let each step be seen
         if (r.bundle) B = r.bundle; ui.running = null; render();
@@ -947,9 +1012,11 @@ document.addEventListener('click', async (ev) => {
     }
     else if (a === 'run') {
       const label = t.textContent; t.innerHTML = '<span class="spin"></span> در حال اجرا…';
-      const r = await act(api('POST', `/api/projects/${ui.pid}/run/${t.dataset.task}`, { who: 'مدیر پروژه' }));
+      if (t.dataset.live && !confirm('اجرای زنده با مدل چند دقیقه طول می‌کشد و هزینه API دارد. نتیجه جای اجرای فعلی این پرونده را می‌گیرد. ادامه؟')) return;
+      if (t.dataset.live) t.innerHTML = '<span class="spin"></span> مدل زنده در حال کار است (چند دقیقه)…';
+      const r = await act(api('POST', `/api/projects/${ui.pid}/run/${t.dataset.task}`, { who: 'مدیر پروژه', ...(t.dataset.live ? { live: true } : {}) }));
       const res = r.result; toast(res.ok === false ? res.reason : 'اجرا کامل شد' + (res.rejected && res.rejected.length ? ` • ${fa(res.rejected.length)} مورد در راستی‌آزمایی رد شد` : ''));
-      if (res.ok !== false && t.dataset.task !== 'critique' && ui.tab !== 'pipeline') { ui.tab = t.dataset.task === 'options' ? 'options' : 'analysis'; render(); }
+      if (res.ok !== false && !['critique', 'synthesize'].includes(t.dataset.task) && ui.tab !== 'pipeline') { ui.tab = t.dataset.task === 'options' ? 'options' : 'analysis'; render(); }
       void label;
     }
     else if (a === 'named') {
@@ -1096,11 +1163,11 @@ function intro(force) {
   const photo = el.querySelector('.in-photo'), stage = el.querySelector('.in-stage'), foot = el.querySelector('.in-foot');
   if (!calm) { PF.init(el.querySelector('.in-cv')); const im = new Image(); im.src = 'img/r01-cut.png';
     Promise.all([im.decode().catch(() => {}), document.fonts && document.fonts.load('800 40px "Alan Sans FA"', '×۱۰۰۰').catch(() => {})]).then(() => { PF.build(im); PF.to(BEATS[i][3]); }); PF.loop(); }
-  const avaId = () => (PROJECTS.find((p) => p.org === 'آوای دشت') || {}).id;
+  const avaId = () => ((PROJECTS || []).find((p) => p.org === 'آوای دشت' && /^نمونه/.test(p.kind || '')) || (PROJECTS || []).find((p) => p.org === 'آوای دشت') || {}).id;
   const close = (go) => { clearTimeout(timer); el.classList.add('out'); try { sessionStorage.setItem('didrah-intro', '1'); } catch (e) {} setTimeout(() => { el.hidden = true; el.classList.remove('out'); PF.stop(); el.innerHTML = ''; }, 600);
     document.removeEventListener('keydown', key);
     if (go === 'register' || go === 'login') { if (!ME) showLogin(go); return; }
-    if (go && avaId()) { const b = document.createElement('button'); b.dataset.a = 'tour'; b.dataset.p = avaId(); b.dataset.t = 'pipeline'; b.hidden = true; document.body.appendChild(b); b.click(); b.remove(); } };
+    if (go && avaId()) { const b = document.createElement('button'); b.dataset.a = 'tour'; b.dataset.p = avaId(); b.dataset.t = /^نمونه/.test(((PROJECTS || []).find((p) => p.id === avaId()) || {}).kind || '') ? 'report' : 'pipeline'; b.hidden = true; document.body.appendChild(b); b.click(); b.remove(); } };
   const show = () => {
     const [eye, line, sub, shape] = BEATS[i], last = i === BEATS.length - 1;
     if (!calm && PF.shapes.face) PF.to(shape);
@@ -1108,7 +1175,7 @@ function intro(force) {
     el.querySelector('.hud-b').textContent = `SIGNAL ${String(i + 1).padStart(2, '0')} / 05`;
     stage.className = 'in-stage' + (shape === 'stop' ? ' alarm' : ''); stage.dataset.i = i;
     stage.innerHTML = `<span class="in-eye">${eye}</span><h1 class="in-line">${line}</h1>${sub ? `<p class="in-sub">${sub}</p>` : ''}
-      ${last ? (ME ? `<div class="row in-cta"><button class="btn primary" data-in="go">اجرای پرونده رسمی را ببینید ←</button><button class="btn" data-in="desk">ورود به میز تصمیم</button></div>`
+      ${last ? (ME ? `<div class="row in-cta"><button class="btn primary" data-in="go">پرونده اجراشده را ببینید ←</button><button class="btn" data-in="desk">ورود به میز تصمیم</button></div>`
         : `<div class="row in-cta">${SU && SU.open ? '<button class="btn primary" data-in="register">ساخت حساب و شروع ←</button>' : ''}<button class="btn${SU && SU.open ? '' : ' primary'}" data-in="login">ورود</button></div>${SU && SU.open ? '<p class="in-sub small">رایگان و بدون ایمیل؛ با رونوشت خصوصی دو پرونده رسمی.</p>' : ''}`) : ''}`;
     foot.innerHTML = `<div class="in-dots">${BEATS.map((_, k) => `<button data-in="${k}" aria-label="بخش ${k + 1}" class="${k === i ? 'on' : k < i ? 'done' : ''}"></button>`).join('')}</div>
       <span class="small muted">${last ? '' : 'کلیک یا ← برای ادامه'}</span><button class="btn sm" data-in="skip">رد کردن</button>`;

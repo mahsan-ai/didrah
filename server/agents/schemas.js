@@ -45,6 +45,13 @@ exports.critique = S({
   overall: str,
 });
 
+exports.answer = S({
+  diagnosis: str,
+  problems: arr(S({ id: str, title: str, severity: { type: 'string', enum: ['high', 'medium', 'low'] }, refs: arr(str), action: str, owner: str, when: str, covered_by: arr(str), kpi: str, target_metric: str })),
+  avoid: arr(S({ text: str, refs: arr(str) })),
+  fallback: str,
+});
+
 exports.route = (families, skus, promos) => S({
   family: { type: 'string', enum: [...families, 'out_of_scope'] },
   sku: { type: 'string', enum: [...skus, ''] },

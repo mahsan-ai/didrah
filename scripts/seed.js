@@ -47,6 +47,9 @@ async function seed(db, log = console.log) {
       log(`  ${r.evidence.label} ${name} → ${r.evidence.kind} / ${r.evidence.status}`);
     }
   }
+  // a finished copy of each official case (recorded run, sample decisions) for anyone who wants to see the outputs first
+  const SAMPLE = require('../server/sample');
+  for (const snap of SAMPLE.officialSnaps(db)) { try { const id = await SAMPLE.build(db, snap, null, 'سیستم'); log(`نمونه اجراشده ${snap.projects[0].org} (${id})`); } catch (e) { log('نمونه اجراشده ساخته نشد: ' + e.message); } }
 }
 
 if (require.main === module) {

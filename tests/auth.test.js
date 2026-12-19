@@ -20,7 +20,7 @@ async function boot() {
       const set = r.headers.get('set-cookie'); if (set) cookie = set.split(';')[0];
       return { status: r.status, body: await r.json() };
     };
-    return { call, login: (username, password = 'didrah') => call('POST', '/api/login', { username, password }) };
+    return { call, login: (username, password = username) => call('POST', '/api/login', { username, password }) };
   };
   const close = () => new Promise((r) => { s.closeAllConnections && s.closeAllConnections(); s.close(() => { s.db.close(); r(); }); });
   return { client, close };
@@ -106,8 +106,13 @@ test('open sign-up: a new account works only in its own copies of the official c
     const r = await me.call('POST', '/api/register', { name: 'مهمان آزمون', username: 'tester', password: 'a-long-pass' });
     assert.equal(r.status, 200); assert.equal(r.body.user.own, true); assert.equal(r.body.user.role, 'strategist');
     assert.equal((await anon.call('POST', '/api/register', { name: 'دیگری', username: 'tester', password: 'a-long-pass' })).status, 409);
-    // its workspace: two private copies, same documents and the same data check, nothing shared
-    const mine = (await me.call('GET', '/api/projects')).body;
+    // its workspace: two private copies, same documents and the same data check, nothing shared,
+    // plus a finished copy of case A built from the recorded run, so outputs are visible without spending API
+    const every = (await me.call('GET', '/api/projects')).body;
+    const samples = every.filter((p) => /^نمونه اجراشده/.test(p.kind)); assert.equal(samples.length, 2, 'a finished sample of each official case'); const sample = samples.find((p) => p.org === 'آوای دشت');
+    const sb = (await me.call('GET', `/api/projects/${sample.id}`)).body;
+    assert.ok(sb.decision && sb.outputs.length && sb.notes.answer.problems.length, 'sample has decision, outputs and the answer');
+    const mine = every.filter((p) => !samples.includes(p));
     assert.deepEqual(mine.map((p) => p.org).sort(), ['آوای دشت', 'پاکان'].sort());
     const shared = app.client(); await shared.login('strategist');
     const all = (await shared.call('GET', '/api/projects')).body;
@@ -137,7 +142,7 @@ test('open sign-up: a new account works only in its own copies of the official c
     const made = await me.call('POST', '/api/projects', { org: 'برند من', problem: 'آزمون' });
     assert.equal(made.status, 200);
     assert.ok(!(await shared.call('GET', '/api/projects')).body.some((p) => p.id === made.body.project.id));
-    assert.equal((await me.call('GET', '/api/projects')).body.length, 3);
+    assert.equal((await me.call('GET', '/api/projects')).body.length, 5); // two copies, two finished samples, its own
     // built-in accounts cannot switch roles; a new session signs in with the chosen password
     assert.equal((await shared.call('POST', '/api/me/role', { role: 'manager' })).status, 403);
     assert.equal((await app.client().login('tester', 'a-long-pass')).status, 200);

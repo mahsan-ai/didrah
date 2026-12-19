@@ -17,6 +17,17 @@ function tested(b, o) {
   return `<section><h3>پشتوانه آزموده: گفته مشتری و آزمون اقدام</h3>${pulse}${tests}</section>`;
 }
 
+// section 0: the answer to the brief — every problem with its action, and whether the chosen option covers it
+function answerSec(b, o) {
+  const A = b.notes && b.notes.answer; if (!A || !(A.problems || []).length) return '';
+  const M = Object.fromEntries((b.metrics || []).map((m) => [m.id, m])); const T = Object.fromEntries(b.options.map((x) => [x.id, x.title]));
+  const SEV = { high: 'زیاد', medium: 'متوسط', low: 'کم' };
+  const rows = A.problems.map((p) => `<tr><td><b>${esc(p.title)}</b><br><small>اهمیت: ${SEV[p.severity] || ''} • پشتوانه: ${p.refs.map(esc).join('، ')}</small></td><td>${esc(p.action)}</td><td>${esc(p.owner)}<br><small>${R.fa(p.when)}</small></td><td>${p.covered_by.includes(o.id) ? 'گزینه منتخب پوشش می‌دهد' : p.covered_by.length ? 'فقط ' + p.covered_by.map((x) => '«' + esc(T[x]) + '»').join('، ') : '<b>هیچ گزینه‌ای؛ تصمیم جدا لازم است</b>'}</td><td>${p.kpi && M[p.kpi] ? `${esc(M[p.kpi].text)}${p.target_metric && M[p.target_metric] ? ` ← ${esc(M[p.target_metric].text)}<br><small>هدف: سطح ${esc(M[p.target_metric].label.split('، ').pop())}</small>` : ''}` : '—'}</td></tr>`).join('');
+  return `<section><h3>۰. پاسخ دیدراه</h3>${b.answerStale ? '<p class="note">این پاسخ پیش از آخرین تغییر یافته‌ها یا گزینه‌ها ساخته شده است.</p>' : ''}<p><b>${esc(A.diagnosis)}</b></p><table><tr><th>مسئله</th><th>اقدام</th><th>مسئول و زمان</th><th>پوشش</th><th>شاخص: اکنون ← هدف</th></tr>${rows}</table>
+    ${(A.avoid || []).length ? `<h4>چه نکنیم</h4><ul>${A.avoid.map((x) => `<li>${esc(x.text)} <small>(${x.refs.map(esc).join('، ')})</small></li>`).join('')}</ul>` : ''}
+    ${A.fallback && T[A.fallback] ? `<p>اگر تا تاریخ بازبینی${b.decision && b.decision.review_date ? ' (' + R.fa(b.decision.review_date) + ')' : ''} شاخص‌ها به هدف نرسیدند، گزینه «${esc(T[A.fallback])}» بازبینی شود.</p>` : ''}</section>`;
+}
+
 function render(b, standalone) {
   const { project, brief, evidence, findings, options, decision, outputs, comments, conflicts, sufficiency, notes } = b;
   const o = options.find((x) => x.id === (decision && decision.option)); if (!o) return '<p>تصمیمی ثبت نشده است.</p>';
@@ -24,7 +35,7 @@ function render(b, standalone) {
   const refChip = (r) => `<span class="chip">${esc(r.label)}</span>`;
   const sec = (t, h) => `<section><h3>${t}</h3>${h}</section>`;
   const body =
-    `<header><p class="eyebrow">گزارش راهبرد برند • نسخه ${R.fa(pos ? pos.version : 1)} • از بریف نسخه ${R.fa(brief.version)} • ${esc(project.org)}</p><h2>تصمیم: «${esc(o.title)}»</h2><p class="note">همه داده‌های این گزارش مصنوعی و برای ارزیابی نمونه اولیه‌اند؛ شواهد واقعی بازار نیستند.</p></header>` +
+    `<header><p class="eyebrow">گزارش راهبرد برند • نسخه ${R.fa(pos ? pos.version : 1)} • از بریف نسخه ${R.fa(brief.version)} • ${esc(project.org)}</p><h2>تصمیم: «${esc(o.title)}»</h2><p class="note">همه داده‌های این گزارش مصنوعی و برای ارزیابی نمونه اولیه‌اند؛ شواهد واقعی بازار نیستند.</p></header>` + answerSec(b, o) +
     sec('۱. خلاصه اجرایی و تصمیم مورد نیاز', `<p>${esc(project.problem)}. گزینه منتخب: «${esc(o.title)}». ${esc(o.rationale)}</p><p>تصمیم مورد نیاز: تأیید جایگاه‌یابی و بریف‌های تحویل به تیم‌های ارتباطات و طراحی.</p>`) +
     sec('۲. مسئله، هدف، دامنه، مخاطب، بازار، محدودیت', `<dl>${['objective', 'audience', 'market', 'constraints', 'success', 'scope'].map((k) => `<dt>${R.FIELD_FA[k]}</dt><dd>${esc(brief.data[k]) || '—'}</dd>`).join('')}</dl>`) +
     sec('۳. فهرست شواهد و محدودیت‌ها', `<ul>${evidence.map((e) => `<li><b>${esc(e.label)}</b> ${esc(e.name)} • ${esc(e.source) || 'منبع نامشخص'} • ${R.fa(e.date) || 'بدون تاریخ'}${e.data && e.data.sha256 ? ` • <code>sha256:${esc(e.data.sha256.slice(0, 12))}</code>` : ''}${e.status === 'flagged' ? ' • <b>پرچم: متن دستوری داخل فایل؛ فقط داده</b>' : ''}${e.status === 'needs_text' ? ' • متن استخراج نشد' : ''}</li>`).join('')}</ul><p>کفایت شواهد: ${esc({ sufficient: 'کافی', partial: 'نسبی', insufficient: 'پایه (تحلیل با داده موجود)', conflicting: 'کافی با تعارض باز' }[sufficiency.overall])} • کامل‌بودن داده: ${R.fa(sufficiency.completeness)}٪. ${(sufficiency.improve || []).length ? 'برای دقیق‌تر شدن: ' + sufficiency.improve.map((i) => esc(i.label + ' (' + i.gain + ')')).join(' • ') : ''}</p>`) +

@@ -19,9 +19,9 @@ const OUT = path.join(R, 'docs', 'screenshots') + '/';
   await p.goto(base); await p.waitForSelector('#loginform'); await p.screenshot({ path: OUT + '40-sign-in.png' });
   // strategist prepares Avaye Dasht
   await p.click('[data-u="strategist"]'); await p.click('#loginform [type=submit]'); await p.waitForSelector('.who-card');
-  await p.click('text=آوای دشت'); await p.waitForTimeout(600);
   const api = (m, u, body) => p.evaluate(async ([m, u, body]) => (await fetch(u, { method: m, headers: { 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined })).json(), [m, u, body]);
-  const list = await api('GET', '/api/projects'); const pid = list.find((x) => x.org === 'آوای دشت').id;
+  const list = await api('GET', '/api/projects'); const pid = list.find((x) => x.org === 'آوای دشت' && /^پرونده رسمی/.test(x.kind)).id;
+  await p.click(`#rail [data-a="open"][data-p="${pid}"]`); await p.waitForTimeout(600);
   let bb = await api('GET', `/api/projects/${pid}`);
   for (const d of (bb.dataIssues || []).filter((x) => !x.resolution)) await api('POST', `/api/projects/${pid}/data-decision`, { evidence: d.ev, choice: 'recompute' });
   await api('POST', `/api/projects/${pid}/run/all`, {});

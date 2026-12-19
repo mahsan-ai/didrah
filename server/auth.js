@@ -15,13 +15,13 @@ const ROLE_FA = { strategist: 'استراتژیست', manager: 'مدیر برن�
 const SALT = 'didrah-test-accounts';
 const hash = (p) => crypto.scryptSync(String(p), SALT, 32).toString('hex');
 const ACCOUNTS = [
-  { username: 'strategist', password: 'didrah', name: 'نگار رحیمی', role: 'strategist', orgs: '*' },
-  { username: 'avaye', password: 'didrah', name: 'کاوه صدری', role: 'manager', orgs: ['آوای دشت'] },
-  { username: 'nova', password: 'didrah', name: 'سارا مقدم', role: 'manager', orgs: ['قهوه نوا'] },
+  { username: 'strategist', password: 'strategist', name: 'نگار رحیمی', role: 'strategist', orgs: '*' },
+  { username: 'avaye', password: 'avaye', name: 'کاوه صدری', role: 'manager', orgs: ['آوای دشت'] },
+  { username: 'nova', password: 'nova', name: 'سارا مقدم', role: 'manager', orgs: ['قهوه نوا'] },
 ];
-// Hosted copy: DIDRAH_PASSWORD replaces the documented test password, and the login page stops showing it.
-const HOSTED_PW = process.env.DIDRAH_PASSWORD || '';
-if (HOSTED_PW) for (const a of ACCOUNTS) a.password = HOSTED_PW;
+// Demo accounts: each password is the account's own username, shown on the login page, locally and hosted.
+// The hosted spend stays capped in the gateway; a model run on an official case replays its recorded run.
+const HOSTED_PW = '';
 const USERS = ACCOUNTS.map(({ password, ...u }) => ({ ...u, hash: hash(password), roleFa: ROLE_FA[u.role] }));
 const publicUser = (u) => u && { username: u.username, name: u.name, role: u.role, roleFa: u.roleFa, orgs: u.orgs, ...(u.own ? { own: true } : {}) };
 const TEST_ACCOUNTS = ACCOUNTS.map((a) => ({ username: a.username, ...(HOSTED_PW ? {} : { password: a.password }), name: a.name, roleFa: ROLE_FA[a.role], orgs: a.orgs === '*' ? 'همه برندها' : a.orgs.join('، ') }));

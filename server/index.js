@@ -7,6 +7,9 @@ const { open } = require('./db');
 const { handle, HttpError } = require('./routes');
 const auth = require('./auth');
 const WS = require('./workspace');
+const SAMPLE = require('./sample');
+const LLM = require('./agents/llm');
+const C = require('./agents/coordinator');
 
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2', '.jpg': 'image/jpeg' };
 const WEB = path.join(__dirname, '..', 'web');
@@ -44,6 +47,7 @@ function createServer(dbFile, opts = {}) {
           const r = auth.register(db, body, ipOf(req));
           if (r.error) return send(r.status, { error: r.error });
           for (const snap of templates()) WS.clone(db, snap, r.user.username, r.user.name);
+          for (const snap of templates()) await SAMPLE.build(db, snap, r.user.username, r.user.name).catch((e) => console.error('sample', e.message));
           const token = auth.openSession(r.user.username);
           return send(200, { user: auth.publicUser(r.user) }, undefined, { 'Set-Cookie': auth.cookieFor(token) });
         }
@@ -64,7 +68,9 @@ function createServer(dbFile, opts = {}) {
         } else if (seg[1] === 'me') return send(200, { username: 'local', name: 'کاربر', role: 'strategist', roleFa: 'بدون ورود', orgs: '*', noAuth: true });
         // Hosted copy: a cap on model runs per signed-in user (DIDRAH_RUN_LIMIT); the spending cap itself sits in the gateway
         const LIMIT = user && user.own ? OWN_LIMIT : RUN_LIMIT;
-        if (user && LIMIT && req.method === 'POST' && seg[1] === 'projects' && ['run', 'ask', 'evidence'].includes(seg[3])) {
+        // replaying a case's recorded run costs nothing, so it is not counted
+        const replay = seg[3] === 'run' && !(body && body.live) && (() => { const p = db.project(seg[2]); return !!(p && LLM.hasRecorded(C.caseSlug(p), 'analyze')); })();
+        if (user && LIMIT && !replay && req.method === 'POST' && seg[1] === 'projects' && ['run', 'ask', 'evidence'].includes(seg[3])) {
           const n = (runsBy.get(user.username) || 0) + 1;
           if (n > LIMIT) return send(429, { error: `سقف اجرای مدل برای این حساب در نسخه آزمایشی پر شد (${LIMIT} اجرا)` });
           runsBy.set(user.username, n);

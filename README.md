@@ -46,6 +46,14 @@ In recorded mode, the strategic text for case A comes from `data/scripted/avaye-
 
 ![Focus card from operational data](docs/screenshots/04b-focus.png)
 
+## The answer: «پاسخ دیدراه»
+
+After options, a sixth model task (**جمع‌بند**, `run/synthesize`, also part of "run all") answers the brief: one diagnosis; every problem the findings show, with an action, owner and month, which options cover it, and the current value and target of its indicator; what not to do; and the option to revisit if targets are missed. A problem no option covers stays on the page as "needs a separate decision". Code verifies it like the findings: every problem must cite existing findings, numbers come only from computed metrics, an indicator's target must be the same indicator in another period, and unknown options are dropped. The report tab shows it right after the decision, with a six-month timeline; the options tab shows which option answers which problem; the HTML report opens with it. If findings or options change later, it is marked out of date.
+
+## Recorded runs and live runs
+
+The official cases ship with a recorded run of the real model. Running a model step on them replays that run (instant, no API cost, not counted against run limits), even when a live model is configured. "اجرای زنده با مدل" on those cases asks for a fresh live run instead; the user's own data always uses the live model. Demo accounts sign in with their username as the password (`strategist`, `avaye`, `nova`).
+
 ## Quick start
 
 Requirements: **Node.js 22.9 or later**. Optional: Python 3 with `pypdf` for PDF text extraction.
@@ -76,7 +84,7 @@ DIDRAH_MODE=live docker compose up --build
 
 ### Test accounts and roles
 
-Sign-in is required. All test accounts use the password `didrah`; the sign-in page lists them.
+Sign-in is required. Each test account's password is its own username (`strategist`, `avaye`, `nova`); the sign-in page lists them.
 
 | User | Name | Role | Sees |
 |---|---|---|---|
@@ -96,6 +104,7 @@ The server enforces the roles on every request, not just the page:
 Anyone can make an account on the sign-in page (name, username, password; no email). The new account gets a private workspace:
 
 - its own copy of the two official cases (Avaye Dasht, Pakan) as they were seeded: brief v1, the documents and the tables read from them. The copy is a row-level clone with fresh ids, so signing up never calls a model;
+- a finished copy of each official case ("نمونه اجراشده"), driven through every step with the recorded model run and sample human decisions signed «(نمونه)», so the outputs can be seen at once;
 - any brand project it creates;
 - both roles, switched from the side menu. Each role keeps its limits on the server: as strategist it cannot decide, as brand manager it cannot add data or run agents.
 

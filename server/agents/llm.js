@@ -120,7 +120,10 @@ function loadScripted(caseSlug) {
 }
 
 // scriptedKey: {case, task, item} where item is a file name for extraction
-async function run({ task, schema, userText, scripted }) {
+async function run({ task, schema, userText, scripted, recorded }) {
+  // a case that ships with a recorded run of the real model (the official cases) replays it by default,
+  // so looking at a known case never spends API budget; `live` on the request asks for a fresh call
+  if (recorded && MODE !== 'scripted') { const out = scriptedOut(scripted); if (out) return { mode: 'scripted', output: out, recorded: true }; }
   if (MODE === 'anthropic') {
     const Anthropic = require('@anthropic-ai/sdk').default;
     try { return { mode: 'anthropic', ...(await callAnthropic(task, schema, userText)) }; }
@@ -158,4 +161,5 @@ const BUDGET_MSG = 'سقف هزینه آزمایش مدل زنده پر شد؛ �
 // shown when a new project's prose needs a live model; the recorded outputs only cover the sample cases
 const NEEDS_MODEL = 'این بخش برای داده تازه به مدل زنده نیاز دارد: خواندن متن اسناد و ساختن یافته‌ها و گزینه‌ها. کلید ANTHROPIC_API_KEY را در فایل .env بگذارید و سرور را دوباره اجرا کنید. بقیه بخش‌ها (جدول فروش، فاکتور، محتوا، تبلیغات، نظرسنجی، آزمون، بررسی‌ها و تصمیم) بدون مدل کار می‌کنند.';
 
-module.exports = { run, BUDGET_MSG, MODE, MODEL, PROVIDER, loadScripted, NEEDS_MODEL, conform, extractJson };
+const hasRecorded = (slug, task) => { const s = slug && loadScripted(slug); return !!(s && s[task]); };
+module.exports = { run, hasRecorded, BUDGET_MSG, MODE, MODEL, PROVIDER, loadScripted, NEEDS_MODEL, conform, extractJson };

@@ -33,7 +33,9 @@ function bundle(db, pid) {
         return { ...i, now: m.value, nowText: m.text, status: !moved ? 'unchanged' : better ? 'better' : 'worse' }; }); })(),
     outputs: Object.values(latest).sort((a, b) => R.OUT_DEFS.findIndex((d) => d.key === a.key) - R.OUT_DEFS.findIndex((d) => d.key === b.key)), allOutputs: outputs,
     comments: db.comments(pid), changes: db.changes(pid), audit: db.audit(pid), runs: db.runs(pid),
-    notes: { analysis: db.note(pid, 'analysis'), critique: db.note(pid, 'critique') },
+    notes: { analysis: db.note(pid, 'analysis'), critique: db.note(pid, 'critique'), answer: db.note(pid, 'answer') },
+    answerStale: (() => { const a = db.note(pid, 'answer'); return !!a && a.basis !== C.answerBasis(db.findings(pid), db.options(pid)); })(),
+    recorded: !!(C.caseSlug(project) && llm.hasRecorded(C.caseSlug(project), 'analyze')),
     namedRuns: db.namedRuns(pid).slice(-40).reverse(), families: RUNS.FAMILIES,
     operational: (() => { const k = RUNS.known(db, pid); return { skus: k.skus, promos: k.promos }; })(),
     pulse: pulseView(db, project), ...(() => { const experiments = experimentsView(db, project); return { experiments, marketing: marketingView(db, pid, g.ev, experiments.list) }; })(), content: contentView(g.ev),
@@ -263,10 +265,12 @@ async function handle(db, method, url, body) {
   }
   if (sub === 'run' && method === 'POST') {
     const task = seg[4]; let r;
-    if (task === 'analyze') r = await C.analyze(db, project, actor);
-    else if (task === 'options') r = await C.options(db, project, actor);
-    else if (task === 'critique') r = await C.critique(db, project, actor);
-    else if (task === 'all') { r = await C.analyze(db, project, actor); if (r.ok) { const o = await C.options(db, project, actor); if (o.ok) await C.critique(db, project, actor); r = { ...r, options: o }; } }
+    const opts = { live: !!body.live };
+    if (task === 'analyze') r = await C.analyze(db, project, actor, opts);
+    else if (task === 'options') r = await C.options(db, project, actor, opts);
+    else if (task === 'critique') r = await C.critique(db, project, actor, opts);
+    else if (task === 'synthesize') r = await C.synthesize(db, project, actor, opts);
+    else if (task === 'all') { r = await C.analyze(db, project, actor, opts); if (r.ok) { const o = await C.options(db, project, actor, opts); if (o.ok) { await C.critique(db, project, actor, opts); await C.synthesize(db, project, actor, opts); } r = { ...r, options: o }; } }
     else throw new HttpError(404, 'وظیفه ناشناخته');
     return { result: r, bundle: bundle(db, pid) };
   }
