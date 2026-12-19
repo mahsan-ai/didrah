@@ -19,9 +19,12 @@ const ACCOUNTS = [
   { username: 'avaye', password: 'didrah', name: 'کاوه صدری', role: 'manager', orgs: ['آوای دشت'] },
   { username: 'nova', password: 'didrah', name: 'سارا مقدم', role: 'manager', orgs: ['قهوه نوا'] },
 ];
+// Hosted copy: DIDRAH_PASSWORD replaces the documented test password, and the login page stops showing it.
+const HOSTED_PW = process.env.DIDRAH_PASSWORD || '';
+if (HOSTED_PW) for (const a of ACCOUNTS) a.password = HOSTED_PW;
 const USERS = ACCOUNTS.map(({ password, ...u }) => ({ ...u, hash: hash(password), roleFa: ROLE_FA[u.role] }));
 const publicUser = (u) => u && { username: u.username, name: u.name, role: u.role, roleFa: u.roleFa, orgs: u.orgs };
-const TEST_ACCOUNTS = ACCOUNTS.map((a) => ({ username: a.username, password: a.password, name: a.name, roleFa: ROLE_FA[a.role], orgs: a.orgs === '*' ? 'همه برندها' : a.orgs.join('، ') }));
+const TEST_ACCOUNTS = ACCOUNTS.map((a) => ({ username: a.username, ...(HOSTED_PW ? {} : { password: a.password }), name: a.name, roleFa: ROLE_FA[a.role], orgs: a.orgs === '*' ? 'همه برندها' : a.orgs.join('، ') }));
 
 const TTL = 12 * 3600 * 1000;
 const sessions = new Map();

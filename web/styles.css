@@ -478,3 +478,10 @@ i.ds{background:var(--accent);box-shadow:0 0 6px var(--glow)}i.dr{background:var
 .tab.sec{font-size:.8rem;color:var(--muted);padding-inline:9px}
 .tab.sec[aria-selected="true"]{color:var(--accent)}
 .viz-row.n1{grid-template-columns:minmax(0,640px)}
+
+/* hosted copy: spending meter of the live model */
+.budget-bar{position:sticky;top:0;z-index:50;padding:6px 16px;font-size:13px;text-align:center;border-bottom:1px solid var(--line,#2a3550)}
+.budget-bar b{unicode-bidi:isolate;font-variant-numeric:tabular-nums}
+.budget-bar.ok{background:rgba(70,160,120,.12);color:inherit}
+.budget-bar.warn{background:#f2c14e;color:#1b1b1b;font-weight:600}
+.budget-bar.stop{background:#d9534f;color:#fff;font-weight:600}

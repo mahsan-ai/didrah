@@ -20,7 +20,7 @@ const COMPAT_URL = (process.env.OPENAI_COMPAT_BASE_URL || SHORT[1] || '').replac
 // `--scripted` (used by `npm run demo`) forces recorded output, so the demo opens in seconds even with a key in .env
 const MODE = (process.argv.includes('--scripted') ? 'scripted' : process.env.DIDRAH_LLM || (process.env.ANTHROPIC_API_KEY ? 'anthropic' : COMPAT_KEY && COMPAT_URL ? 'openai' : 'scripted')).toLowerCase();
 const MODEL = process.env.DIDRAH_MODEL || (MODE === 'openai' ? (process.env.OPENAI_COMPAT_API_KEY ? 'gpt-4o-mini' : SHORT[2]) : 'claude-opus-5-5');
-const PROVIDER = MODE === 'openai' ? (() => { try { return new URL(COMPAT_URL).host; } catch (e) { return COMPAT_URL; } })() : MODE === 'anthropic' ? 'api.anthropic.com' : '';
+const PROVIDER = process.env.DIDRAH_PROVIDER || (MODE === 'openai' ? (() => { try { return new URL(COMPAT_URL).host; } catch (e) { return COMPAT_URL; } })() : MODE === 'anthropic' ? 'api.anthropic.com' : '');
 const SCRIPTED_DIR = process.env.DIDRAH_SCRIPTED_DIR || path.join(__dirname, '..', '..', 'data', 'scripted');
 
 const SYSTEM = `تو یک وظیفهٔ محدود در سامانهٔ «دیدراه» (پشتیبان تصمیم راهبردی) هستی و فقط پیشنهاد می‌دهی؛ تصمیم و تأیید با انسان است.
@@ -87,6 +87,7 @@ async function callCompat(task, schema, userText) {
     const body = { model: MODEL, messages, temperature: 0.2, max_tokens: maxTokens, ...(jsonMode ? { response_format: { type: 'json_object' } } : {}) };
     const r = await fetch(`${COMPAT_URL}/chat/completions`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${COMPAT_KEY}` }, body: JSON.stringify(body), signal: AbortSignal.timeout(300000) });
     const j = await r.json().catch(() => ({}));
+    if (r.status === 402 && j.code === 'budget') { const e = new Error(BUDGET_MSG); e.code = 'BUDGET'; throw e; } // hosted gateway: the spending cap is reached
     if (r.status === 401 || r.status === 403) throw new Error('کلید API نامعتبر است یا دسترسی ندارد');
     if ((r.status === 429 || r.status >= 500) && attempt < 3) { await new Promise((ok) => setTimeout(ok, [5000, 15000, 30000][attempt])); return ask(messages, maxTokens, attempt + 1); } // busy or briefly down: wait and retry
     if (r.status === 429) throw new Error('محدودیت نرخ API؛ کمی بعد دوباره اجرا کنید');
@@ -131,16 +132,30 @@ async function run({ task, schema, userText, scripted }) {
       throw e;
     }
   }
-  if (MODE === 'openai') return { mode: 'openai', ...(await callCompat(task, schema, userText)) };
+  if (MODE === 'openai') {
+    try { return { mode: 'openai', ...(await callCompat(task, schema, userText)) }; }
+    catch (e) {
+      if (e.code !== 'BUDGET') throw e;
+      // the hosted test budget is spent: use the recorded output when this case has one, so the app keeps working
+      const out = scriptedOut(scripted);
+      if (out) return { mode: 'scripted', output: out, note: BUDGET_MSG };
+      throw e;
+    }
+  }
   if (MODE === 'scripted') {
-    const s = scripted && loadScripted(scripted.case);
-    const out = s && s[scripted.task] && (scripted.item ? s[scripted.task][scripted.item] : s[scripted.task]);
+    const out = scriptedOut(scripted);
     if (!out) { const e = new Error(NEEDS_MODEL); e.code = 'NO_MODEL'; e.detail = scripted ? `${scripted.case}/${scripted.task}${scripted.item ? '/' + scripted.item : ''}` : ''; throw e; }
-    return { mode: 'scripted', output: JSON.parse(JSON.stringify(out)) };
+    return { mode: 'scripted', output: out };
   }
   const e = new Error(NEEDS_MODEL); e.code = 'NO_MODEL'; throw e;
 }
+function scriptedOut(scripted) {
+  const s = scripted && loadScripted(scripted.case);
+  const out = s && s[scripted.task] && (scripted.item ? s[scripted.task][scripted.item] : s[scripted.task]);
+  return out ? JSON.parse(JSON.stringify(out)) : null;
+}
+const BUDGET_MSG = 'سقف هزینه آزمایش مدل زنده پر شد؛ از این پس خروجی ضبط‌شده نمایش داده می‌شود.';
 // shown when a new project's prose needs a live model; the recorded outputs only cover the sample cases
 const NEEDS_MODEL = 'این بخش برای داده تازه به مدل زنده نیاز دارد: خواندن متن اسناد و ساختن یافته‌ها و گزینه‌ها. کلید ANTHROPIC_API_KEY را در فایل .env بگذارید و سرور را دوباره اجرا کنید. بقیه بخش‌ها (جدول فروش، فاکتور، محتوا، تبلیغات، نظرسنجی، آزمون، بررسی‌ها و تصمیم) بدون مدل کار می‌کنند.';
 
-module.exports = { run, MODE, MODEL, PROVIDER, loadScripted, NEEDS_MODEL, conform, extractJson };
+module.exports = { run, BUDGET_MSG, MODE, MODEL, PROVIDER, loadScripted, NEEDS_MODEL, conform, extractJson };

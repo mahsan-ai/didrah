@@ -14,6 +14,7 @@ function createServer(dbFile, opts = {}) {
   // Sign-in is on unless turned off for the API test suite (DIDRAH_AUTH=off or opts.auth false).
   const AUTH = opts.auth !== undefined ? !!opts.auth : process.env.DIDRAH_AUTH !== 'off';
   const db = open(dbFile);
+  const RUN_LIMIT = Number(process.env.DIDRAH_RUN_LIMIT || 0); const runsBy = new Map();
   const server = http.createServer(async (req, res) => {
     const send = (status, body, type = 'application/json; charset=utf-8', extra = {}) => { res.writeHead(status, { 'Content-Type': type, 'Cache-Control': 'no-store', ...extra }); res.end(type.startsWith('application/json') ? JSON.stringify(body) : body); };
     try {
@@ -40,6 +41,12 @@ function createServer(dbFile, opts = {}) {
           if (denied) return send(denied.status, { error: denied.error });
           if (req.method === 'POST' || req.method === 'PUT') body = auth.stamp(user, body);
         } else if (seg[1] === 'me') return send(200, { username: 'local', name: 'کاربر', role: 'strategist', roleFa: 'بدون ورود', orgs: '*', noAuth: true });
+        // Hosted copy: a cap on model runs per signed-in user (DIDRAH_RUN_LIMIT); the spending cap itself sits in the gateway
+        if (user && RUN_LIMIT && req.method === 'POST' && seg[1] === 'projects' && ['run', 'ask', 'evidence'].includes(seg[3])) {
+          const n = (runsBy.get(user.username) || 0) + 1;
+          if (n > RUN_LIMIT) return send(429, { error: `سقف اجرای مدل برای این حساب در نسخه آزمایشی پر شد (${RUN_LIMIT} اجرا)` });
+          runsBy.set(user.username, n);
+        }
         let out = await handle(db, req.method, req.url, body);
         if (user && seg[1] === 'projects' && seg.length === 2 && Array.isArray(out)) out = out.filter((p) => auth.sees(user, p));
         if (out && out.html && req.url.endsWith('report.html') && new URL(req.url, 'http://x').searchParams.get('download')) return send(200, out.html, 'text/html; charset=utf-8');

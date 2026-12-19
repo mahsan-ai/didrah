@@ -102,7 +102,23 @@ function afterRender(root) {
 /* ---------- sign-in and roles ---------- */
 // The server decides who sees what; this only shows the sign-in page and
 // fills name fields with the signed-in person (the server stamps it anyway).
+// Hosted copy only: the gateway in front of the live model reports what the test has spent (USD).
+// Elsewhere /__budget does not exist and nothing is shown.
+async function budgetCheck() {
+  try {
+    const r = await fetch('/__budget', { cache: 'no-store' }); if (!r.ok) return;
+    const j = await r.json(); if (typeof j.spent !== 'number') return;
+    let el = document.getElementById('budget-bar');
+    if (!el) { el = document.createElement('div'); el.id = 'budget-bar'; el.setAttribute('role', 'status'); document.body.prepend(el); }
+    const usd = (x) => `<b dir="ltr">$${x.toFixed(2)}</b>`;
+    el.className = 'budget-bar ' + (j.stopped ? 'stop' : j.warn ? 'warn' : 'ok');
+    el.innerHTML = j.stopped ? `سقف هزینه آزمایش (${usd(j.limit)}) پر شد؛ مدل زنده خاموش است و خروجی ضبط‌شده نمایش داده می‌شود.`
+      : j.warn ? `هشدار: هزینه مدل زنده به ${usd(j.spent)} از سقف ${usd(j.limit)} رسید؛ در سقف، خودکار قطع می‌شود.`
+      : `مدل زنده روشن است • هزینه آزمایش تا اینجا ${usd(j.spent)} از سقف ${usd(j.limit)}`;
+  } catch (e) { /* no gateway here */ }
+}
 async function boot() {
+  budgetCheck(); setInterval(budgetCheck, 30000);
   try { ME = await api('GET', '/api/me'); }
   catch (e) { if (!ME) return showLogin(); }
   document.documentElement.dataset.role = ME.role;
@@ -119,7 +135,7 @@ async function showLogin() {
     <label class="f">نام کاربری<input id="lg-u" name="username" autocomplete="username" dir="ltr" required></label>
     <label class="f">رمز<input id="lg-p" name="password" type="password" autocomplete="current-password" dir="ltr" required></label>
     <button class="btn primary" type="submit">ورود</button>
-    ${acc.length ? `<div class="stack"><span class="small muted">حساب‌های آزمایشی (رمز همه: <code dir="ltr">${esc(acc[0].password)}</code>)</span>${acc.map((a) => `<button type="button" class="acct" data-a="acct" data-u="${esc(a.username)}" data-p="${esc(a.password)}"><b>${esc(a.name)}</b><span>${esc(a.roleFa)} • ${esc(a.orgs)}</span><code dir="ltr">${esc(a.username)}</code></button>`).join('')}</div>` : ''}
+    ${acc.length ? `<div class="stack"><span class="small muted">${acc[0].password ? `حساب‌های آزمایشی (رمز همه: <code dir="ltr">${esc(acc[0].password)}</code>)` : 'حساب‌های آزمایشی؛ رمز را صاحب پروژه به شما داده است'}</span>${acc.map((a) => `<button type="button" class="acct" data-a="acct" data-u="${esc(a.username)}" data-p="${esc(a.password || '')}"><b>${esc(a.name)}</b><span>${esc(a.roleFa)} • ${esc(a.orgs)}</span><code dir="ltr">${esc(a.username)}</code></button>`).join('')}</div>` : ''}
   </form></div>`;
 }
 function fillNames(root) {
@@ -830,7 +846,7 @@ document.addEventListener('click', async (ev) => {
   const t = ev.target.closest('[data-a]'); if (!t) return; const a = t.dataset.a;
   if (a === 'close') { if (t.classList.contains('scrim') && ev.target !== t) return; closeModal(); return; }
   try {
-    if (a === 'acct') { $('#lg-u').value = t.dataset.u; $('#lg-p').value = t.dataset.p; $('#lg-p').focus(); return; }
+    if (a === 'acct') { $('#lg-u').value = t.dataset.u; if (t.dataset.p) $('#lg-p').value = t.dataset.p; $('#lg-p').focus(); return; }
     if (a === 'logout') { await api('POST', '/api/logout'); ME = null; ui.view = 'projects'; ui.pid = null; saveUi(); showLogin(); return; }
     if (a === 'present') { ui.present = !ui.present; render(); return; }
     if (a === 'nav') { ui.view = t.dataset.v; if (ui.view === 'tests') EVAL = await api('GET', '/api/system/evaluation').catch(() => null); render(); scrollTo(0, 0); }
