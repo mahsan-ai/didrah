@@ -94,7 +94,9 @@ function analyze(text) {
     const near = (x, f) => Math.abs(x / f - 1) < 0.05;
     const factor = bad.length && [1000, 0.001, 10, 0.1, 100, 0.01].find((f) => bad.every((b) => near(b.ratio, f))) || null;
     check = { tolerance: TOL, rows: rows.length, bad: bad.map((b) => ({ line: b.r.line, period: b.r.p.key, dims: b.r.dims, reported: b.r.rev, computed: Math.round(b.calc * 10) / 10, ratio: Math.round(b.ratio * 1000) / 1000 })), factor,
-      maxRounding: Math.max(0, ...rows.filter((r) => !bad.some((b) => b.r === r)).map((r) => Math.abs(r.rev / (r.units * r.price * k) - 1))) };
+      maxRounding: Math.max(0, ...rows.filter((r) => !bad.some((b) => b.r === r)).map((r) => Math.abs(r.rev / (r.units * r.price * k) - 1))),
+      // every row as [computed, reported] for the scatter view; a bad row is marked 1
+      points: rows.filter((r) => r.units * r.price * k > 0 && r.rev > 0).slice(0, 600).map((r) => { const c = r.units * r.price * k; return [Math.round(c * 10) / 10, r.rev, Math.abs(r.rev / c - 1) > TOL ? 1 : 0]; }) };
   }
   return { columns: { period: t.pcol, units: t.units, revenue: t.revenue, realized: t.realized, list: t.list, dims: t.dims, indicators: t.indicators },
     revUnit, priceUnit, rows, periods, keyOf, missing, check, calendar: rows[0].p.cal,
@@ -181,7 +183,7 @@ function summary(a) {
   if (!a) return null;
   return { rows: a.rows.length, periods: a.periods.length, from: a.keyOf[a.periods[0]], to: a.keyOf[a.periods[a.periods.length - 1]], calendar: a.calendar,
     columns: a.columns, revenueUnit: a.revUnit ? a.revUnit.label : null, priceUnit: a.priceUnit ? a.priceUnit.label : null, missing: a.missing,
-    check: a.check ? { rows: a.check.rows, bad: a.check.bad.length, factor: a.check.factor, sample: a.check.bad.slice(0, 20), maxRounding: a.check.maxRounding } : null,
+    check: a.check ? { rows: a.check.rows, bad: a.check.bad.length, factor: a.check.factor, sample: a.check.bad.slice(0, 20), maxRounding: a.check.maxRounding, points: a.check.points } : null,
     dims: Object.fromEntries(Object.entries(a.dimValues).map(([k, v]) => [k, v.length])) };
 }
 // issues a person must look at (shown in sufficiency)
