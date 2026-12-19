@@ -92,3 +92,55 @@ test('roles: strategist prepares, manager decides and approves, names come from 
     assert.equal((await mg.call('GET', '/api/projects')).status, 401);
   } finally { await app.close(); }
 });
+
+test('open sign-up: a new account works only in its own copies of the official cases', async () => {
+  const app = await boot();
+  try {
+    const anon = app.client();
+    const info = (await anon.call('GET', '/api/signup')).body;
+    assert.equal(info.open, true); assert.equal(info.cases, 2);
+    assert.equal((await anon.call('POST', '/api/register', { name: 'آزمون', username: 'Bad Name', password: '12345678' })).status, 400);
+    assert.equal((await anon.call('POST', '/api/register', { name: 'آزمون', username: 'tester', password: 'short' })).status, 400);
+    assert.equal((await anon.call('POST', '/api/register', { name: 'آزمون', username: 'avaye', password: '12345678' })).status, 409);
+    const me = app.client();
+    const r = await me.call('POST', '/api/register', { name: 'مهمان آزمون', username: 'tester', password: 'a-long-pass' });
+    assert.equal(r.status, 200); assert.equal(r.body.user.own, true); assert.equal(r.body.user.role, 'strategist');
+    assert.equal((await anon.call('POST', '/api/register', { name: 'دیگری', username: 'tester', password: 'a-long-pass' })).status, 409);
+    // its workspace: two private copies, same documents and the same data check, nothing shared
+    const mine = (await me.call('GET', '/api/projects')).body;
+    assert.deepEqual(mine.map((p) => p.org).sort(), ['آوای دشت', 'پاکان'].sort());
+    const shared = app.client(); await shared.login('strategist');
+    const all = (await shared.call('GET', '/api/projects')).body;
+    assert.ok(mine.every((p) => !all.some((q) => q.id === p.id)), 'shared users never see a private copy');
+    assert.equal((await me.call('GET', `/api/projects/${all[0].id}`)).status, 404, 'and the private account never sees a shared case');
+    const orig = (await shared.call('GET', `/api/projects/${all.find((p) => p.org === 'آوای دشت').id}`)).body;
+    const copy = (await me.call('GET', `/api/projects/${mine.find((p) => p.org === 'آوای دشت').id}`)).body;
+    assert.equal(copy.evidence.length, orig.evidence.length);
+    assert.deepEqual(copy.evidence.map((e) => e.label), orig.evidence.map((e) => e.label));
+    assert.ok(copy.evidence.every((e) => !orig.evidence.some((o) => o.id === e.id)), 'fresh ids');
+    assert.equal(copy.dataIssues.length, 1); assert.equal(copy.dataIssues[0].check.bad, 15);
+    assert.equal(copy.findings.length, 0); assert.equal(copy.decision, null);
+    // as strategist it prepares; switching role lets the same person decide, and role limits still hold
+    const pid = copy.project.id;
+    assert.equal((await me.call('POST', `/api/projects/${pid}/data-decision`, { evidence: copy.dataIssues[0].ev, choice: 'recompute' })).status, 200);
+    assert.equal((await me.call('POST', `/api/projects/${pid}/run/all`, {})).status, 200);
+    assert.equal((await me.call('POST', `/api/projects/${pid}/decision`, { option: 'o1', rationale: 'x' })).status, 403);
+    assert.equal((await me.call('POST', '/api/me/role', { role: 'manager' })).body.role, 'manager');
+    assert.equal((await me.call('POST', `/api/projects/${pid}/run/all`, {})).status, 403);
+    const d = await me.call('POST', `/api/projects/${pid}/decision`, { option: 'o1', rationale: 'آزمون', by: 'someone else' });
+    assert.equal(d.status, 200); assert.equal(d.body.decision.by, 'مهمان آزمون');
+    // the shared case is untouched
+    assert.equal((await shared.call('GET', `/api/projects/${orig.project.id}`)).body.findings.length, 0);
+    // a project it creates is its own too
+    const np = await me.call('POST', '/api/me/role', { role: 'strategist' });
+    assert.equal(np.body.role, 'strategist');
+    const made = await me.call('POST', '/api/projects', { org: 'برند من', problem: 'آزمون' });
+    assert.equal(made.status, 200);
+    assert.ok(!(await shared.call('GET', '/api/projects')).body.some((p) => p.id === made.body.project.id));
+    assert.equal((await me.call('GET', '/api/projects')).body.length, 3);
+    // built-in accounts cannot switch roles; a new session signs in with the chosen password
+    assert.equal((await shared.call('POST', '/api/me/role', { role: 'manager' })).status, 403);
+    assert.equal((await app.client().login('tester', 'a-long-pass')).status, 200);
+    assert.equal((await app.client().login('tester', 'wrong-pass')).status, 401);
+  } finally { await app.close(); }
+});

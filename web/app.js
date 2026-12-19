@@ -56,7 +56,7 @@ async function act(promise, okMsg) {
 function rail() {
   const v = ui.view;
   const b = (id, label, cnt) => `<button class="navbtn" data-a="nav" data-v="${id}" aria-current="${v === id}">${label}${cnt !== undefined ? `<span class="cnt">${cnt}</span>` : ''}</button>`;
-  let h = ME ? `<div class="who-card"><div><b>${esc(ME.name)}</b><span class="small muted">${esc(ME.roleFa)}${ME.orgs !== '*' ? ' • ' + esc(ME.orgs.join('، ')) : ''}</span></div>${ME.noAuth ? '' : '<button class="btn sm" data-a="logout">خروج</button>'}</div>` : '';
+  let h = ME ? `<div class="who-card"><div><b>${esc(ME.name)}</b><span class="small muted">${esc(ME.roleFa)}${ME.orgs !== '*' ? ' • ' + esc(ME.orgs.join('، ')) : ''}</span></div>${ME.noAuth ? '' : '<button class="btn sm" data-a="logout">خروج</button>'}</div>${ME.own ? `<div class="role-sw" role="group" aria-label="نقش"><span class="small muted">نقش شما</span><div class="seg sm"><button data-a="role" data-r="strategist" aria-pressed="${ME.role === 'strategist'}">استراتژیست</button><button data-a="role" data-r="manager" aria-pressed="${ME.role === 'manager'}">مدیر برند</button></div></div>` : ''}` : '';
   h += `<div class="lbl">میز کار</div>${b('projects', 'پروژه‌ها', fa(PROJECTS.length))}`;
   PROJECTS.forEach((p) => { h += `<button class="navbtn" data-a="open" data-p="${p.id}" aria-current="${v === 'project' && ui.pid === p.id}" style="padding-inline-start:22px"><span>${esc(p.org)}</span><span class="cnt">${esc(p.kind)}</span></button>`; });
   if (!isMgr()) h += `<div class="lbl">سیستم</div>${b('tracks', 'پنج مسیر راهبردی', '۵')}${b('tests', 'آزمون‌های پذیرش', '۸')}${b('design', 'طراحی و مرزها')}`;
@@ -106,7 +106,7 @@ function afterRender(root) {
 // Elsewhere /__budget does not exist and nothing is shown.
 async function budgetCheck() {
   try {
-    const r = await fetch('/__budget', { cache: 'no-store' }); if (!r.ok) return;
+    const r = await fetch('/__budget', { cache: 'no-store' }); if (!r.ok || r.status === 204) return;
     const j = await r.json(); if (typeof j.spent !== 'number') return;
     let el = document.getElementById('budget-bar');
     if (!el) { el = document.createElement('div'); el.id = 'budget-bar'; el.setAttribute('role', 'status'); document.body.prepend(el); }
@@ -126,17 +126,33 @@ async function boot() {
   // a brand manager with one brand lands straight on its desk
   if (isMgr() && ui.view === 'projects' && PROJECTS.length === 1) { ui.view = 'project'; ui.pid = PROJECTS[0].id; ui.tab = 'desk'; B = await api('GET', `/api/projects/${ui.pid}`); render(); }
 }
-async function showLogin() {
+let SU = null;
+async function showLogin(mode) {
   document.documentElement.dataset.role = 'out'; B = null;
-  const acc = await fetch('/api/accounts').then((r) => r.json()).catch(() => []);
+  const [acc, su] = await Promise.all([fetch('/api/accounts').then((r) => r.json()).catch(() => []), fetch('/api/signup').then((r) => (r.ok ? r.json() : {})).catch(() => ({}))]);
+  SU = su; const reg = !!su.open && mode === 'register';
   $('#rail').innerHTML = '';
-  $('#main').innerHTML = `<div class="login"><form class="panel stack" id="loginform" autocomplete="on">
+  const seg = su.open ? `<div class="seg" role="tablist"><button type="button" role="tab" aria-selected="${!reg}" data-a="lgmode" data-m="login">ورود</button><button type="button" role="tab" aria-selected="${reg}" data-a="lgmode" data-m="register">ساخت حساب</button></div>` : '';
+  const login = `<form class="panel stack" id="loginform" autocomplete="on">${seg}
     <div><span class="small muted">میز تصمیم راهبردی</span><h1>ورود به دیدراه</h1><p class="small muted">هر نقش فقط همان چیزی را می‌بیند و انجام می‌دهد که کارش است. این قاعده روی سرور اعمال می‌شود، نه فقط در صفحه.</p></div>
     <label class="f">نام کاربری<input id="lg-u" name="username" autocomplete="username" dir="ltr" required></label>
     <label class="f">رمز<input id="lg-p" name="password" type="password" autocomplete="current-password" dir="ltr" required></label>
     <button class="btn primary" type="submit">ورود</button>
-    ${acc.length ? `<div class="stack"><span class="small muted">${acc[0].password ? `حساب‌های آزمایشی (رمز همه: <code dir="ltr">${esc(acc[0].password)}</code>)` : 'حساب‌های آزمایشی؛ رمز را صاحب پروژه به شما داده است'}</span>${acc.map((a) => `<button type="button" class="acct" data-a="acct" data-u="${esc(a.username)}" data-p="${esc(a.password || '')}"><b>${esc(a.name)}</b><span>${esc(a.roleFa)} • ${esc(a.orgs)}</span><code dir="ltr">${esc(a.username)}</code></button>`).join('')}</div>` : ''}
-  </form></div>`;
+    ${su.open ? '<p class="small muted" style="margin:0">حساب ندارید؟ <button type="button" class="linkbtn" data-a="lgmode" data-m="register">در یک دقیقه بسازید</button>، بدون ایمیل.</p>' : ''}
+    ${acc.length ? `<details class="acc-list" open><summary class="small">حساب‌های نمایشی</summary><div class="stack d-body"><span class="small muted">${acc[0].password ? `رمز همه: <code dir="ltr">${esc(acc[0].password)}</code>` : 'رمز را صاحب پروژه به شما داده است'}</span>${acc.map((a) => `<button type="button" class="acct" data-a="acct" data-u="${esc(a.username)}" data-p="${esc(a.password || '')}"><b>${esc(a.name)}</b><span>${esc(a.roleFa)} • ${esc(a.orgs)}</span><code dir="ltr">${esc(a.username)}</code></button>`).join('')}</div></details>` : ''}
+  </form>`;
+  const register = `<form class="panel stack" id="regform" autocomplete="on">${seg}
+    <div><span class="small muted">فضای کاری خصوصی</span><h1>ساخت حساب</h1></div>
+    <ul class="su-perks"><li><b>رونوشت دو پرونده رسمی</b><span>آوای دشت و پاکان، با همه اسناد و همان مشکل‌های داده. فقط شما می‌بینیدشان.</span></li>
+     <li><b>هر دو نقش</b><span>استراتژیست آماده می‌کند، مدیر برند تصمیم می‌گیرد. از منوی کناری جابه‌جا شوید؛ مرز هر نقش روی سرور می‌ماند.</span></li>
+     <li><b>برند خودتان</b><span>پروژه تازه بسازید و فایل‌هایتان را بدهید.${su.runs ? ` تا ${fa(su.runs)} اجرای مدل زنده.` : ''}</span></li></ul>
+    <label class="f">نام شما<input id="rg-n" autocomplete="name" required maxlength="60" placeholder="مثلاً سارا"></label>
+    <label class="f">نام کاربری<input id="rg-u" autocomplete="username" dir="ltr" required pattern="[a-zA-Z0-9][a-zA-Z0-9_.\-]{2,23}" placeholder="sara.k"><span class="small muted">حروف انگلیسی، عدد، نقطه یا خط تیره</span></label>
+    <label class="f">رمز<input id="rg-p" type="password" autocomplete="new-password" dir="ltr" required minlength="8"><span class="small muted">دست‌کم ۸ نویسه</span></label>
+    ${su.hosted ? `<div class="note small su-warn"><b>نسخه آزمایشی است.</b> سرور پس از ${fa(su.idleMinutes || 45)} دقیقه بی‌فعالیت می‌خوابد و همه حساب‌ها و داده‌ها پاک می‌شوند. اطلاعات واقعی یا محرمانه وارد نکنید.</div>` : ''}
+    <button class="btn primary" type="submit">ساخت حساب و ورود</button></form>`;
+  $('#main').innerHTML = `<div class="login">${reg ? register : login}</div>`;
+  const first = $(reg ? '#rg-n' : '#lg-u'); if (first) first.focus({ preventScroll: true });
 }
 function fillNames(root) {
   if (!ME || ME.noAuth) return;
@@ -903,6 +919,8 @@ document.addEventListener('click', async (ev) => {
   const t = ev.target.closest('[data-a]'); if (!t) return; const a = t.dataset.a;
   if (a === 'close') { if (t.classList.contains('scrim') && ev.target !== t) return; closeModal(); return; }
   try {
+    if (a === 'lgmode') { showLogin(t.dataset.m); return; }
+    if (a === 'role') { try { ME = await api('POST', '/api/me/role', { role: t.dataset.r }); document.documentElement.dataset.role = ME.role; await load(); if (ui.view === 'project') { B = await api('GET', `/api/projects/${ui.pid}`); ui.tab = isMgr() ? 'desk' : 'pipeline'; } render(); toast(`اکنون در نقش ${ME.roleFa} هستید`); } catch (err) { toast(err.message); } return; }
     if (a === 'acct') { $('#lg-u').value = t.dataset.u; if (t.dataset.p) $('#lg-p').value = t.dataset.p; $('#lg-p').focus(); return; }
     if (a === 'logout') { await api('POST', '/api/logout'); ME = null; ui.view = 'projects'; ui.pid = null; saveUi(); showLogin(); return; }
     if (a === 'present') { ui.present = !ui.present; render(); return; }
@@ -973,6 +991,12 @@ document.addEventListener('change', async (e) => {
 });
 document.addEventListener('submit', async (e) => {
   e.preventDefault(); const f = e.target;
+  if (f.id === 'regform') {
+    const btn = f.querySelector('[type=submit]'); btn.disabled = true;
+    try { const r = await api('POST', '/api/register', { name: $('#rg-n').value, username: $('#rg-u').value, password: $('#rg-p').value }); ME = r.user; ui.view = 'projects'; ui.pid = null; ui.tab = 'overview'; await boot(); toast(`خوش آمدید، ${ME.name}. فضای کاری شما آماده است`); }
+    catch (err) { toast(err.message); btn.disabled = false; }
+    return;
+  }
   if (f.id === 'loginform') {
     try { const r = await api('POST', '/api/login', { username: $('#lg-u').value, password: $('#lg-p').value }); ME = r.user; ui.view = 'projects'; ui.pid = null; ui.tab = 'overview'; await boot(); toast(`خوش آمدید، ${ME.name}`); }
     catch (err) { toast(err.message); }
@@ -1061,7 +1085,7 @@ const PF = {
   stop() { cancelAnimationFrame(this.raf); onresize = null; },
 };
 function intro(force) {
-  let seen = false; try { seen = localStorage.getItem('didrah-intro') === '1'; } catch (e) {}
+  let seen = false; try { seen = sessionStorage.getItem('didrah-intro') === '1'; } catch (e) {} // once per visit (tab), not once ever
   if (!force && (seen || /nointro/.test(location.search))) return;
   let el = document.getElementById('intro'); if (!el) { el = document.createElement('div'); el.id = 'intro'; document.body.appendChild(el); }
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -1073,8 +1097,9 @@ function intro(force) {
   if (!calm) { PF.init(el.querySelector('.in-cv')); const im = new Image(); im.src = 'img/r01-cut.png';
     Promise.all([im.decode().catch(() => {}), document.fonts && document.fonts.load('800 40px "Alan Sans FA"', '×۱۰۰۰').catch(() => {})]).then(() => { PF.build(im); PF.to(BEATS[i][3]); }); PF.loop(); }
   const avaId = () => (PROJECTS.find((p) => p.org === 'آوای دشت') || {}).id;
-  const close = (go) => { clearTimeout(timer); el.classList.add('out'); try { localStorage.setItem('didrah-intro', '1'); } catch (e) {} setTimeout(() => { el.hidden = true; el.classList.remove('out'); PF.stop(); el.innerHTML = ''; }, 600);
+  const close = (go) => { clearTimeout(timer); el.classList.add('out'); try { sessionStorage.setItem('didrah-intro', '1'); } catch (e) {} setTimeout(() => { el.hidden = true; el.classList.remove('out'); PF.stop(); el.innerHTML = ''; }, 600);
     document.removeEventListener('keydown', key);
+    if (go === 'register' || go === 'login') { if (!ME) showLogin(go); return; }
     if (go && avaId()) { const b = document.createElement('button'); b.dataset.a = 'tour'; b.dataset.p = avaId(); b.dataset.t = 'pipeline'; b.hidden = true; document.body.appendChild(b); b.click(); b.remove(); } };
   const show = () => {
     const [eye, line, sub, shape] = BEATS[i], last = i === BEATS.length - 1;
@@ -1083,7 +1108,8 @@ function intro(force) {
     el.querySelector('.hud-b').textContent = `SIGNAL ${String(i + 1).padStart(2, '0')} / 05`;
     stage.className = 'in-stage' + (shape === 'stop' ? ' alarm' : ''); stage.dataset.i = i;
     stage.innerHTML = `<span class="in-eye">${eye}</span><h1 class="in-line">${line}</h1>${sub ? `<p class="in-sub">${sub}</p>` : ''}
-      ${last ? `<div class="row in-cta"><button class="btn primary" data-in="go">اجرای پرونده رسمی را ببینید ←</button><button class="btn" data-in="desk">ورود به میز تصمیم</button></div>` : ''}`;
+      ${last ? (ME ? `<div class="row in-cta"><button class="btn primary" data-in="go">اجرای پرونده رسمی را ببینید ←</button><button class="btn" data-in="desk">ورود به میز تصمیم</button></div>`
+        : `<div class="row in-cta">${SU && SU.open ? '<button class="btn primary" data-in="register">ساخت حساب و شروع ←</button>' : ''}<button class="btn${SU && SU.open ? '' : ' primary'}" data-in="login">ورود</button></div>${SU && SU.open ? '<p class="in-sub small">رایگان و بدون ایمیل؛ با رونوشت خصوصی دو پرونده رسمی.</p>' : ''}`) : ''}`;
     foot.innerHTML = `<div class="in-dots">${BEATS.map((_, k) => `<button data-in="${k}" aria-label="بخش ${k + 1}" class="${k === i ? 'on' : k < i ? 'done' : ''}"></button>`).join('')}</div>
       <span class="small muted">${last ? '' : 'کلیک یا ← برای ادامه'}</span><button class="btn sm" data-in="skip">رد کردن</button>`;
     clearTimeout(timer); if (!last) timer = setTimeout(next, i === 0 ? 5200 : 4800);
@@ -1091,7 +1117,7 @@ function intro(force) {
   const next = () => { if (i < BEATS.length - 1) { i++; show(); } };
   const key = (e) => { if (['ArrowLeft', ' ', 'Enter', 'PageDown'].includes(e.key)) { e.preventDefault(); next(); } else if (e.key === 'ArrowRight' && i) { i--; show(); } else if (e.key === 'Escape') close(); };
   el.onclick = (e) => { const t = e.target.closest('[data-in]'); if (!t) return next(); const v = t.dataset.in;
-    if (v === 'skip' || v === 'desk') close(); else if (v === 'go') close(true); else { i = Number(v); show(); } };
+    if (v === 'skip' || v === 'desk') close(); else if (v === 'go') close(true); else if (v === 'register' || v === 'login') close(v); else { i = Number(v); show(); } };
   document.addEventListener('keydown', key);
   el.hidden = false; show();
 }

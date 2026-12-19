@@ -28,6 +28,9 @@ CREATE TABLE IF NOT EXISTS named_runs (id TEXT PRIMARY KEY, project_id TEXT NOT 
 -- import profiles hold only a source system's column layout (no data), so they are shared across projects
 CREATE TABLE IF NOT EXISTS experiments (id TEXT PRIMARY KEY, project_id TEXT NOT NULL, t TEXT, status TEXT, data TEXT);
 CREATE TABLE IF NOT EXISTS import_profiles (signature TEXT PRIMARY KEY, kind TEXT, t TEXT, data TEXT);
+-- open sign-up: an account made on the sign-in page, and which projects belong to it (no row = shared case)
+CREATE TABLE IF NOT EXISTS accounts (username TEXT PRIMARY KEY, name TEXT, salt TEXT, hash TEXT, role TEXT, created TEXT, ip TEXT);
+CREATE TABLE IF NOT EXISTS owners (project_id TEXT PRIMARY KEY, owner TEXT);
 `;
 
 function open(file) {
@@ -50,8 +53,16 @@ function open(file) {
     raw: db,
     close: () => db.close(),
     // projects
-    projects: () => q('SELECT * FROM projects ORDER BY created').all().map(r => ({ ...r, criteria: JSON.parse(r.criteria || 'null') })),
-    project: (id) => { const r = q('SELECT * FROM projects WHERE id=?').get(id); return r ? { ...r, criteria: JSON.parse(r.criteria || 'null') } : null; },
+    projects: () => q('SELECT p.*, o.owner FROM projects p LEFT JOIN owners o ON o.project_id = p.id ORDER BY p.created').all().map(r => ({ ...r, criteria: JSON.parse(r.criteria || 'null') })),
+    project: (id) => { const r = q('SELECT p.*, o.owner FROM projects p LEFT JOIN owners o ON o.project_id = p.id WHERE p.id=?').get(id); return r ? { ...r, criteria: JSON.parse(r.criteria || 'null') } : null; },
+    setOwner: (pid, owner) => q('INSERT OR REPLACE INTO owners VALUES (?,?)').run(pid, owner),
+    // sign-up accounts
+    account: (u) => q('SELECT * FROM accounts WHERE username=?').get(u) || null,
+    insertAccount: (a) => q('INSERT INTO accounts VALUES (?,?,?,?,?,?,?)').run(a.username, a.name, a.salt, a.hash, a.role, a.created, a.ip || ''),
+    setAccountRole: (u, role) => q('UPDATE accounts SET role=? WHERE username=?').run(role, u),
+    accountsSince: (iso) => q('SELECT COUNT(*) AS n FROM accounts WHERE created > ?').get(iso).n,
+    accountsFromIpSince: (ip, iso) => q('SELECT COUNT(*) AS n FROM accounts WHERE ip = ? AND created > ?').get(ip, iso).n,
+    accountCount: () => q('SELECT COUNT(*) AS n FROM accounts').get().n,
     insertProject: (p) => q('INSERT INTO projects VALUES (?,?,?,?,?,?,?)').run(p.id, p.org, p.problem, p.track, p.kind, p.created, JSON.stringify(p.criteria || null)),
     setCriteria: (pid, c) => q('UPDATE projects SET criteria=? WHERE id=?').run(JSON.stringify(c), pid),
     // briefs

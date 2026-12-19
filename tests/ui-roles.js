@@ -14,7 +14,7 @@ const OUT = path.join(R, 'docs', 'screenshots') + '/';
   await new Promise((r) => s.listen(0, '127.0.0.1', r)); const base = `http://127.0.0.1:${s.address().port}`;
   const b = await chromium.launch(); const errs = [];
   const ctx = await b.newContext({ viewport: { width: 1360, height: 860 } });
-  await ctx.addInitScript(() => localStorage.setItem('didrah-intro', '1'));
+  await ctx.addInitScript(() => { localStorage.setItem('didrah-intro', '1'); sessionStorage.setItem('didrah-intro', '1'); });
   const p = await ctx.newPage(); p.on('pageerror', (e) => errs.push(e.message)); p.on('console', (m) => { if (m.type() === 'error' && !/fonts|401|403/.test(m.text())) errs.push(m.text()); });
   await p.goto(base); await p.waitForSelector('#loginform'); await p.screenshot({ path: OUT + '40-sign-in.png' });
   // strategist prepares Avaye Dasht
@@ -37,7 +37,7 @@ const OUT = path.join(R, 'docs', 'screenshots') + '/';
   assert.equal(await p.inputValue('#dc-who'), 'کاوه صدری');
   await p.fill('#dc-why', 'آزمون مرورگر');
   await p.screenshot({ path: OUT + '43-manager-decision.png' });
-  await p.click('#decform [type=submit]'); await p.waitForSelector('text=تصمیم انسانی');
+  await p.click('#decform [type=submit]'); await p.waitForSelector('.dhero:has-text("تصمیم ثبت‌شده")');
   assert.ok((await p.textContent('#main')).includes('کاوه صدری'));
   assert.deepEqual(errs, []); console.log('✓ sign-in and role views');
   await b.close(); s.close(); process.exit(0);

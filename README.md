@@ -91,6 +91,18 @@ The server enforces the roles on every request, not just the page:
 - A project outside your brand answers 404, so another brand's data, documents, report and even its existence stay hidden.
 - The name on every decision, approval and comment is the signed-in person; a typed or forged name is ignored.
 
+### Open sign-up
+
+Anyone can make an account on the sign-in page (name, username, password; no email). The new account gets a private workspace:
+
+- its own copy of the two official cases (Avaye Dasht, Pakan) as they were seeded: brief v1, the documents and the tables read from them. The copy is a row-level clone with fresh ids, so signing up never calls a model;
+- any brand project it creates;
+- both roles, switched from the side menu. Each role keeps its limits on the server: as strategist it cannot decide, as brand manager it cannot add data or run agents.
+
+A private account never sees the shared cases, and the shared accounts never see its projects (both answer 404). Limits: `DIDRAH_SIGNUP_RUNS` live-model runs per account (5 on the hosted copy, none locally), `DIDRAH_SIGNUPS_PER_HOUR` (40) and `DIDRAH_SIGNUPS_PER_IP` (5) new accounts per hour, `DIDRAH_SIGNUP_MAX` (500) accounts in all; `DIDRAH_SIGNUP=off` closes it. On the hosted copy everything is wiped when the server sleeps after 45 idle minutes, and the sign-up page says so.
+
+The intro (R-01) plays at the start of every visit (once per browser tab) and ends on "create account" or "sign in".
+
 `DIDRAH_AUTH=off` turns sign-in off (used by the API test suite).
 
 ### Bringing your own data
@@ -127,7 +139,7 @@ npm test
 This runs **50 tests**:
 
 - 10 rule unit tests.
-- 3 account and role tests: sign-in required, brand isolation (404 for another brand's project, document and report), strategist vs manager permissions, names stamped from the session.
+- 4 account and role tests (one covers open sign-up: private copies, isolation both ways, role switching): sign-in required, brand isolation (404 for another brand's project, document and report), strategist vs manager permissions, names stamped from the session.
 - The brief's 8 acceptance tests (AT-01 … AT-08).
 - 26 operational, import, pulse, experiment, official-case, content and marketing tests (X-01 … X-27). These cover the defined question set, independent recomputation of pull-forward and of the control-group adjustment from the raw CSV, currency units and scale, data gaps and confidence, governance rejection, the answer shape, project scope, strategy findings citing operational answers, decision monitoring with new data, superseded versions, file fingerprints with evidence types, imports from three formats, the pulse instrument and its analysis (recomputed independently from the answers file), experiment design determinism and the registration lock, the experiment read-out (recomputed independently from the raw invoices, plus a placebo test that must not find an effect), the official cases (sales check recomputed independently, CR-A1 after the decision, case B analysed on partial data with its gaps declared, cross-case isolation), an unseen third case, content performance (two platforms, independent recomputation, an export with no views), and marketing (spend recomputed, plan lines without data, platform claims, the official budget check, a hold-back test).
 

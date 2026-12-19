@@ -23,7 +23,7 @@ const ACCOUNTS = [
 const HOSTED_PW = process.env.DIDRAH_PASSWORD || '';
 if (HOSTED_PW) for (const a of ACCOUNTS) a.password = HOSTED_PW;
 const USERS = ACCOUNTS.map(({ password, ...u }) => ({ ...u, hash: hash(password), roleFa: ROLE_FA[u.role] }));
-const publicUser = (u) => u && { username: u.username, name: u.name, role: u.role, roleFa: u.roleFa, orgs: u.orgs };
+const publicUser = (u) => u && { username: u.username, name: u.name, role: u.role, roleFa: u.roleFa, orgs: u.orgs, ...(u.own ? { own: true } : {}) };
 const TEST_ACCOUNTS = ACCOUNTS.map((a) => ({ username: a.username, ...(HOSTED_PW ? {} : { password: a.password }), name: a.name, roleFa: ROLE_FA[a.role], orgs: a.orgs === '*' ? 'همه برندها' : a.orgs.join('، ') }));
 
 const TTL = 12 * 3600 * 1000;
@@ -38,16 +38,45 @@ function login(username, password) {
 }
 const COOKIE = 'didrah_sid';
 function tokenOf(req) { const m = String(req.headers.cookie || '').match(new RegExp(`(?:^|;\\s*)${COOKIE}=([a-f0-9]{64})`)); return m ? m[1] : null; }
-function userOf(req) {
+function userOf(req, db) {
   const t = tokenOf(req); const s = t && sessions.get(t);
   if (!s || s.exp < Date.now()) { if (s) sessions.delete(t); return null; }
-  return USERS.find((u) => u.username === s.username) || null;
+  return USERS.find((u) => u.username === s.username) || (db ? ownUser(db.account(s.username)) : null);
 }
+
+// Open sign-up. An account made on the sign-in page works only in its own workspace: it sees the
+// projects it owns and nothing else, and the shared cases never see it. Its holder can switch between
+// the two roles (one person playing both sides of the desk), but each role keeps its own limits.
+const ownUser = (a) => a && { username: a.username, name: a.name, role: a.role, roleFa: ROLE_FA[a.role], orgs: '*', own: true };
+const scryptHex = (p, salt) => crypto.scryptSync(String(p), salt, 32).toString('hex');
+const RESERVED = new Set(['admin', 'root', 'system', 'local', 'didrah', 'r-01', 'r01']);
+function register(db, body, ip) {
+  const name = String(body.name || '').trim().slice(0, 60), username = String(body.username || '').trim().toLowerCase(), password = String(body.password || '');
+  if (process.env.DIDRAH_SIGNUP === 'off') return { status: 403, error: 'ساخت حساب در این نسخه بسته است' };
+  if (name.length < 2) return { status: 400, error: 'نام را بنویسید' };
+  if (!/^[a-z0-9][a-z0-9_.-]{2,23}$/.test(username)) return { status: 400, error: 'نام کاربری: ۳ تا ۲۴ حرف انگلیسی کوچک، عدد، نقطه، خط تیره یا زیرخط' };
+  if (password.length < 8) return { status: 400, error: 'رمز دست‌کم ۸ نویسه باشد' };
+  if (RESERVED.has(username) || USERS.some((u) => u.username === username) || db.account(username)) return { status: 409, error: 'این نام کاربری گرفته شده است' };
+  const hourAgo = new Date(Date.now() - 3600e3).toISOString();
+  if (db.accountCount() >= Number(process.env.DIDRAH_SIGNUP_MAX || 500)) return { status: 429, error: 'ظرفیت حساب‌های این نسخه پر شده است' };
+  if (db.accountsSince(hourAgo) >= Number(process.env.DIDRAH_SIGNUPS_PER_HOUR || 40)) return { status: 429, error: 'در این ساعت حساب زیادی ساخته شده؛ کمی بعد دوباره امتحان کنید' };
+  if (ip && db.accountsFromIpSince(ip, hourAgo) >= Number(process.env.DIDRAH_SIGNUPS_PER_IP || 5)) return { status: 429, error: 'از این نشانی در این ساعت حساب کافی ساخته شده است' };
+  const salt = crypto.randomBytes(16).toString('hex');
+  db.insertAccount({ username, name, salt, hash: scryptHex(password, salt), role: 'strategist', created: new Date().toISOString(), ip });
+  return { user: ownUser(db.account(username)) };
+}
+function loginAny(db, username, password) {
+  const t = login(username, password); if (t) return t;
+  const a = db && db.account(String(username || '').trim().toLowerCase()); if (!a) return null;
+  if (!crypto.timingSafeEqual(Buffer.from(scryptHex(password || '', a.salt), 'hex'), Buffer.from(a.hash, 'hex'))) return null;
+  return openSession(a.username);
+}
+function openSession(username) { const token = crypto.randomBytes(32).toString('hex'); sessions.set(token, { username, exp: Date.now() + TTL }); return token; }
 function logout(req) { const t = tokenOf(req); if (t) sessions.delete(t); }
 const cookieFor = (token) => `${COOKIE}=${token}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${TTL / 1000}`;
 const clearCookie = () => `${COOKIE}=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0`;
 
-const sees = (u, project) => u.orgs === '*' || u.orgs.includes(project.org);
+const sees = (u, project) => u.own ? project.owner === u.username : !project.owner && (u.orgs === '*' || u.orgs.includes(project.org));
 
 // Writes each role may make inside a project it can see, by sub-route.
 const MANAGER_WRITES = new Set(['decision', 'criteria', 'outputs-status', 'comments', 'ask', 'conflicts']);
@@ -78,4 +107,4 @@ function stamp(u, body) {
   return { ...body, who: u.name, by: u.name, author: u.name, actor_type: 'human' };
 }
 
-module.exports = { login, logout, userOf, publicUser, cookieFor, clearCookie, check, stamp, sees, TEST_ACCOUNTS, ROLE_FA };
+module.exports = { register, loginAny, openSession, login, logout, userOf, publicUser, cookieFor, clearCookie, check, stamp, sees, TEST_ACCOUNTS, ROLE_FA };

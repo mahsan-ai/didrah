@@ -6,6 +6,7 @@ const path = require('node:path');
 const { open } = require('./db');
 const { handle, HttpError } = require('./routes');
 const auth = require('./auth');
+const WS = require('./workspace');
 
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2', '.jpg': 'image/jpeg' };
 const WEB = path.join(__dirname, '..', 'web');
@@ -15,6 +16,12 @@ function createServer(dbFile, opts = {}) {
   const AUTH = opts.auth !== undefined ? !!opts.auth : process.env.DIDRAH_AUTH !== 'off';
   const db = open(dbFile);
   const RUN_LIMIT = Number(process.env.DIDRAH_RUN_LIMIT || 0); const runsBy = new Map();
+  // a signed-up account gets a few live-model runs on the hosted copy; locally there is no cap
+  const OWN_LIMIT = Number(process.env.DIDRAH_SIGNUP_RUNS || (process.env.DIDRAH_MODE === 'hosted' ? 5 : 0));
+  const HOSTED = process.env.DIDRAH_MODE === 'hosted';
+  let TEMPLATES = null; const templates = () => (TEMPLATES && TEMPLATES.length ? TEMPLATES : (TEMPLATES = WS.templates(db)));
+  if (AUTH) try { templates(); } catch (e) { console.error(e); }
+  const ipOf = (req) => String(req.headers['cf-connecting-ip'] || String(req.headers['x-forwarded-for'] || '').split(',')[0] || req.socket.remoteAddress || '').trim();
   const server = http.createServer(async (req, res) => {
     const send = (status, body, type = 'application/json; charset=utf-8', extra = {}) => { res.writeHead(status, { 'Content-Type': type, 'Cache-Control': 'no-store', ...extra }); res.end(type.startsWith('application/json') ? JSON.stringify(body) : body); };
     try {
@@ -27,31 +34,49 @@ function createServer(dbFile, opts = {}) {
         }
         const seg = new URL(req.url, 'http://x').pathname.split('/').filter(Boolean);
         if (seg[1] === 'login' && req.method === 'POST') {
-          const token = auth.login(body.username, body.password);
+          const token = auth.loginAny(db, body.username, body.password);
           if (!token) return send(401, { error: 'نام کاربری یا رمز درست نیست' });
-          return send(200, { user: auth.publicUser(auth.userOf({ headers: { cookie: 'didrah_sid=' + token } })) }, undefined, { 'Set-Cookie': auth.cookieFor(token) });
+          return send(200, { user: auth.publicUser(auth.userOf({ headers: { cookie: 'didrah_sid=' + token } }, db)) }, undefined, { 'Set-Cookie': auth.cookieFor(token) });
+        }
+        if (seg[1] === 'signup' && req.method === 'GET') return send(200, { open: AUTH && process.env.DIDRAH_SIGNUP !== 'off', runs: OWN_LIMIT, hosted: HOSTED, idleMinutes: HOSTED ? 45 : 0, cases: AUTH ? templates().length : 0 });
+        if (seg[1] === 'register' && req.method === 'POST') {
+          if (!AUTH) return send(404, { error: 'not found' });
+          const r = auth.register(db, body, ipOf(req));
+          if (r.error) return send(r.status, { error: r.error });
+          for (const snap of templates()) WS.clone(db, snap, r.user.username, r.user.name);
+          const token = auth.openSession(r.user.username);
+          return send(200, { user: auth.publicUser(r.user) }, undefined, { 'Set-Cookie': auth.cookieFor(token) });
         }
         if (seg[1] === 'logout' && req.method === 'POST') { auth.logout(req); return send(200, { ok: true }, undefined, { 'Set-Cookie': auth.clearCookie() }); }
         if (seg[1] === 'accounts' && req.method === 'GET') return send(200, AUTH ? auth.TEST_ACCOUNTS : []);
         let user = null;
         if (AUTH) {
-          user = auth.userOf(req);
+          user = auth.userOf(req, db);
+          if (seg[1] === 'me' && seg[2] === 'role' && req.method === 'POST') {
+            if (!user || !user.own) return send(403, { error: 'نقش حساب‌های آزمایشی ثابت است' });
+            if (!['strategist', 'manager'].includes(body.role)) return send(400, { error: 'نقش نامعتبر' });
+            db.setAccountRole(user.username, body.role); return send(200, auth.publicUser(auth.userOf(req, db)));
+          }
           if (seg[1] === 'me') return user ? send(200, auth.publicUser(user)) : send(401, { error: 'برای ادامه وارد شوید' });
           const denied = auth.check(user, req.method, seg, body, db);
           if (denied) return send(denied.status, { error: denied.error });
           if (req.method === 'POST' || req.method === 'PUT') body = auth.stamp(user, body);
         } else if (seg[1] === 'me') return send(200, { username: 'local', name: 'کاربر', role: 'strategist', roleFa: 'بدون ورود', orgs: '*', noAuth: true });
         // Hosted copy: a cap on model runs per signed-in user (DIDRAH_RUN_LIMIT); the spending cap itself sits in the gateway
-        if (user && RUN_LIMIT && req.method === 'POST' && seg[1] === 'projects' && ['run', 'ask', 'evidence'].includes(seg[3])) {
+        const LIMIT = user && user.own ? OWN_LIMIT : RUN_LIMIT;
+        if (user && LIMIT && req.method === 'POST' && seg[1] === 'projects' && ['run', 'ask', 'evidence'].includes(seg[3])) {
           const n = (runsBy.get(user.username) || 0) + 1;
-          if (n > RUN_LIMIT) return send(429, { error: `سقف اجرای مدل برای این حساب در نسخه آزمایشی پر شد (${RUN_LIMIT} اجرا)` });
+          if (n > LIMIT) return send(429, { error: `سقف اجرای مدل برای این حساب در نسخه آزمایشی پر شد (${LIMIT} اجرا)` });
           runsBy.set(user.username, n);
         }
         let out = await handle(db, req.method, req.url, body);
+        if (user && user.own && req.method === 'POST' && seg[1] === 'projects' && seg.length === 2 && out && out.project) { db.setOwner(out.project.id, user.username); out.project.owner = user.username; }
         if (user && seg[1] === 'projects' && seg.length === 2 && Array.isArray(out)) out = out.filter((p) => auth.sees(user, p));
         if (out && out.html && req.url.endsWith('report.html') && new URL(req.url, 'http://x').searchParams.get('download')) return send(200, out.html, 'text/html; charset=utf-8');
         return send(200, out);
       }
+      // the budget meter lives in the hosted gateway; here there is none, so answer empty instead of 404
+      if (req.url.startsWith('/__budget')) { res.writeHead(204, { 'Cache-Control': 'no-store' }); return res.end(); }
       let f = path.normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname));
       if (f === '/' || f === '\\') f = '/index.html';
       const full = path.join(WEB, f);

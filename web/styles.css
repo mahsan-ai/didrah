@@ -681,3 +681,16 @@ details.crit>.tbl-wrap,details.crit .tbl-wrap{padding:0 14px 14px}
 @media (max-width:640px){.dh-side{flex-direction:column;align-items:flex-start;min-width:0}.dh-side .journey{max-width:100%}}
 @media (max-width:640px){.dash-hero{grid-template-columns:minmax(0,1fr)}.dh-side>*{min-width:0}}
 .mono{overflow-wrap:anywhere}
+/* sign-in / sign-up */
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;padding:4px;border:1px solid var(--line);border-radius:10px;background:var(--sunk)}
+.seg button{border:0;background:transparent;color:var(--muted);font-weight:700;padding:8px 10px;border-radius:7px;cursor:pointer}
+.seg button[aria-selected="true"],.seg button[aria-pressed="true"]{background:var(--surface);color:var(--ink);box-shadow:0 0 0 1px var(--line),0 1px 4px rgba(0,0,0,.18)}
+.seg.sm button{padding:5px 8px;font-size:.8rem}
+.linkbtn{border:0;background:none;padding:0;color:var(--accent);font-weight:700;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.su-perks{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.su-perks li{display:grid;gap:1px;padding:8px 12px;border-inline-start:3px solid var(--accent);background:var(--sunk);border-radius:6px}
+.su-perks b{font-size:.88rem}.su-perks span{font-size:.8rem;color:var(--muted)}
+.su-warn{margin:0;border-color:var(--warn)}
+.acc-list{background:transparent}.acc-list>summary{color:var(--muted);font-weight:600}
+.role-sw{display:grid;gap:6px;margin:10px 0 4px;padding:10px 12px;border:1px dashed var(--line);border-radius:12px}
+.in-cta+.in-sub{margin-top:10px}
