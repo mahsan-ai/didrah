@@ -93,11 +93,11 @@ const VZ = {
     const WHO = ['human', 'code', 'code', 'model', 'model', 'human', 'model', 'code'];
     const open = (b.dataIssues || []).filter((x) => !x.resolution), bad = (b.dataIssues || []).reduce((a, x) => a + x.check.bad, 0);
     const flagged = b.evidence.filter((e) => e.status === 'flagged').length;
-    const state = (i) => i === 2 && open.length ? 'stop' : i === st.cur ? 'cur' : i < st.cur || (i === 7 && b.changes.length) ? 'done' : 'todo';
+    const state = (i) => open.length && i === 2 ? 'stop' : open.length && i > 2 ? 'todo' : i === st.cur ? 'cur' : i < st.cur || (i === 7 && b.changes.length) ? 'done' : 'todo';
     const node = (i, x, yy, ww, hh) => { const s = state(i); return `<g class="fm-n fm-${s} fm-w-${WHO[i]}" data-a="tab" data-t="${STAGE_TAB[i]}" role="button" tabindex="0" aria-label="${fa(i + 1)}. ${esc(STAGES[i])}${s === 'cur' ? ' (مرحله فعلی)' : ''}">
       <rect x="${x - ww / 2}" y="${yy - hh / 2}" width="${ww}" height="${hh}" rx="3"/><rect class="fm-who" x="${x + ww / 2 - 9}" y="${yy - hh / 2 + 5}" width="5" height="5"/>
       <text class="fm-en" x="${x}" y="${yy - 5}" text-anchor="middle">${String(i + 1).padStart(2, '0')} / ${STAGE_EN[i]}</text><text class="fm-fa" x="${x}" y="${yy + 13}" text-anchor="middle">${esc(STAGES[i])}</text></g>`; };
-    const edge = (i) => { const a = cx(i) - w / 2, z = cx(i + 1) + w / 2; const s = state(i) === 'stop' ? 'stop' : i + 1 === st.cur ? 'live' : i + 1 < st.cur ? 'done' : 'todo';
+    const edge = (i) => { const a = cx(i) - w / 2, z = cx(i + 1) + w / 2; const s = state(i) === 'stop' ? 'stop' : open.length && i >= 2 ? 'todo' : i + 1 === st.cur ? 'live' : i + 1 < st.cur ? 'done' : 'todo';
       return `<line class="fm-e fm-e-${s}" x1="${a}" y1="${y}" x2="${z}" y2="${y}"/>${s === 'live' ? `<circle class="fm-pulse" r="3.5" cx="${z + 4}" cy="${y}"/>` : ''}`; };
     // side checks: forks above the spine, joined with elbows like a wiring diagram
     const fork = (i, label, cls, dx) => { const x = cx(i) + (dx || 0), yy = 22; return `<path class="fm-e fm-e-${cls === 'bad' ? 'stop' : 'done'}" d="M${cx(i)} ${y - h / 2} V${yy + 24} H${x} V${yy + 14}"/>

@@ -694,3 +694,4 @@ details.crit>.tbl-wrap,details.crit .tbl-wrap{padding:0 14px 14px}
 .acc-list{background:transparent}.acc-list>summary{color:var(--muted);font-weight:600}
 .role-sw{display:grid;gap:6px;margin:10px 0 4px;padding:10px 12px;border:1px dashed var(--line);border-radius:12px}
 .in-cta+.in-sub{margin-top:10px}
+.fm-stop rect:first-child{fill:var(--bad-soft);animation:fmStop 1.8s ease-in-out infinite}@keyframes fmStop{50%{stroke-width:3.5}}@media (prefers-reduced-motion:reduce){.fm-stop rect:first-child{animation:none}}
