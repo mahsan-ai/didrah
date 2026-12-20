@@ -10,7 +10,7 @@ Rules now: **6 minutes**, the presentation is cut at exactly 6:00, then **at mos
 
 **The video to send:** `docs/video/didrah-6min.mp4` (5:48). It is complete on its own: the R-01 particle intro (25 s, the app's own intro screen); sign-in; the strategist running official case A with the **live model** (only the model's waiting time is cut, and the screen says so); the incomplete-data case; the brand manager deciding and approving under their own name; a second brand's manager who cannot see case A; a closing card. Narration: `docs/video/NARRATION-6min.md`.
 
-**The three slides:** `docs/slides/didrah-slides.pdf` (the problem, how it works, the result: an action plan; source `docs/slides/slides.html`). The course gave no template, so they use Didrah's own look.
+**The slides:** `docs/slides/didrah-slides.pdf` (the problem, how it works, the agents, the result: an action plan; demo day used the first, second and last; source `docs/slides/slides.html`). The course gave no template, so they use Didrah's own look.
 
 **On the day (6 minutes):**
 
