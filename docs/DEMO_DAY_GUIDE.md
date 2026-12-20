@@ -10,7 +10,7 @@ Rules now: **6 minutes**, the presentation is cut at exactly 6:00, then **at mos
 
 **The video to send:** `docs/video/didrah-6min.mp4` (5:48). It is complete on its own: the R-01 particle intro (25 s, the app's own intro screen); sign-in; the strategist running official case A with the **live model** (only the model's waiting time is cut, and the screen says so); the incomplete-data case; the brand manager deciding and approving under their own name; a second brand's manager who cannot see case A; a closing card. Narration: `docs/video/NARRATION-6min.md`.
 
-**The three slides:** `docs/slides/didrah-slides.pdf` (problem, architecture, results; source `docs/slides/slides.html`). The course gave no template, so they use Didrah's own look.
+**The three slides:** `docs/slides/didrah-slides.pdf` (the problem, how it works, the result: an action plan; source `docs/slides/slides.html`). The course gave no template, so they use Didrah's own look.
 
 **On the day (6 minutes):**
 
@@ -23,7 +23,7 @@ If you start late, skip lines in the narration, never pause the video: at 6:00 y
 
 Questions (3 minutes): answer in one or two sentences each; the short answers are at the top of [JUDGE_QA.md](JUDGE_QA.md).
 
-Backup if the video won't play: the app itself (`npm run demo` or `docker compose up`; sign in as `strategist` / `didrah`, then the «آوای دشت» card; switch to `avaye` to decide and approve). The longer 7:52 video (`didrah-demo.mp4`) stays for anyone who wants the full walkthrough.
+Backup if the video won't play: the app itself (`npm run demo` or `docker compose up`; sign in as `strategist` / `strategist`, then the «آوای دشت» card; switch to `avaye` to decide and approve). The longer 7:52 video (`didrah-demo.mp4`) stays for anyone who wants the full walkthrough.
 
 Present with confidence; don't list weaknesses unprompted. Before the day: fill the iCourse form (who presents, who joins online); the order is final on Wednesday; stay until the end of the session.
 
